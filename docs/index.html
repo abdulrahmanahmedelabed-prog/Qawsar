@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>قوسر — رماية القوس بفيزياء حقيقية</title>
+<meta name="description" content="قوسر: محاكي رماية بالواقع المعزز. أقواس عربية وتاريخية وحديثة، ورياح وحرارة ورطوبة حقيقية، وصيد غزلان وطيور، ومدرّب ذكي. يعمل دون إنترنت.">
+<meta name="theme-color" content="#14110d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="play/manifest.webmanifest">
+<style>
+:root {
+  --bg: #f7f1e6; --surface: #fffaf1; --text: #241b10; --muted: #6d5d47; --line: #e4d6bd;
+  --gold: #b07a1e; --gold-soft: #f3e2bd; --accent: #8f2f1f; --ok: #2f7a3a; --bad: #a3392a;
+  --font: "Noto Kufi Arabic", "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14110d; --surface: #1d1812; --text: #f3ead9; --muted: #b9ab92; --line: #3a3024;
+  --gold: #e3b45c; --gold-soft: #3a2d17; --accent: #e0664f; --ok: #7cc27a; --bad: #e0664f;
+} }
+:root[data-theme="dark"] { --bg: #14110d; --surface: #1d1812; --text: #f3ead9; --muted: #b9ab92; --line: #3a3024; --gold: #e3b45c; --gold-soft: #3a2d17; --accent: #e0664f; --ok: #7cc27a; --bad: #e0664f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.8; }
+a { color: var(--gold); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+nav { display: flex; align-items: center; gap: 16px; padding: 18px 0; }
+nav .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; text-decoration: none; color: var(--text); }
+nav .logo img { width: 36px; height: 36px; }
+nav .links { margin-inline-start: auto; display: flex; gap: 18px; font-size: 15px; }
+nav .links a { color: var(--muted); text-decoration: none; }
+@media (max-width: 640px) { nav .links { display: none; } }
+
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 70px; }
+@media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding-top: 10px; } }
+.eyebrow { display: inline-block; background: var(--gold-soft); color: var(--gold); border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 700; }
+h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.25; margin: 14px 0; }
+h1 em { font-style: normal; color: var(--gold); }
+.lead { font-size: 18px; color: var(--muted); max-width: 34em; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.btn { display: inline-block; padding: 12px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+.btn.primary { background: var(--gold); color: #1b1408; border-color: transparent; }
+.badges { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 22px; color: var(--muted); font-size: 14px; }
+.badges span::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+
+.hero-art { aspect-ratio: 1; border-radius: 28px; background: radial-gradient(circle at 50% 60%, #f6d58c 0 12%, #d8382f 12% 24%, #2f8fd6 24% 36%, #1c1c1c 36% 48%, #f5f3ee 48% 60%, transparent 60%), linear-gradient(180deg, #a9c9dc, #e9d2a3 70%, #c8a86e 70%); position: relative; overflow: hidden; border: 1px solid var(--line); }
+.hero-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-art .stat { position: absolute; background: rgba(20,17,13,.82); color: #f3ead9; border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.5; }
+.hero-art .stat b { color: #f0c46a; font-size: 17px; display: block; }
+
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(26px, 4vw, 36px); margin: 0 0 8px; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 46em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.card .ic { font-size: 26px; }
+.bows .card h3 { color: var(--gold); }
+.bows .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.bows .nums { display: flex; gap: 12px; margin-top: 10px; font-size: 13px; }
+.bows .nums b { color: var(--text); }
+
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 14px; overflow: hidden; font-size: 15px; }
+th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+th { background: var(--gold-soft); }
+td.y { color: var(--ok); font-weight: 700; } td.n { color: var(--bad); } td.p { color: var(--muted); }
+.scroll { overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); }
+
+.truth { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.truth .card .lvl { font-weight: 800; }
+.lvl.hi { color: var(--bad); } .lvl.mid { color: var(--gold); } .lvl.lo { color: var(--muted); }
+.weak td:first-child { font-weight: 700; }
+.road ol { padding-inline-start: 20px; margin: 0; }
+.road li { margin: 8px 0; }
+.road li b { color: var(--gold); }
+footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./"><img src="icon.svg" alt="">قوسر</a>
+    <div class="links"><a href="#features">المزايا</a><a href="#bows">الأقواس</a><a href="#science">العلم</a><a href="#compare">المقارنة</a><a href="#roadmap">الخطة</a></div>
+    <a class="btn primary" href="play/">جرّب الآن</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow">واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
+      <h1>ارمِ كما رمى <em>الأوّلون</em>،<br>وتعلّم بعلم اليوم.</h1>
+      <p class="lead">قوسر ميدان رماية في جيبك: أقواس عربية ومغولية وتركية ورومية وغيرها، وسهام تطير وفق قوانين الفيزياء مع الريح والحرارة، وأهداف ثابتة ومتحركة ورحلات صيد للغزلان والطيور. ومعك مدرّب ذكي يشرح لك سبب كل رمية.</p>
+      <div class="cta">
+        <a class="btn primary" href="play/">افتح الميدان (نسخة تجريبية)</a>
+        <a class="btn" href="#roadmap">خطة التطبيق</a>
+      </div>
+      <div class="badges"><span>يعمل دون إنترنت</span><span>عربي أولاً</span><span>13 قوساً</span><span>مدرّب ذكي</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 400 400"><path d="M 40 360 Q 200 40 300 238" fill="none" stroke="#7fe3ff" stroke-width="3" stroke-dasharray="10 7"/><g transform="translate(300 238) rotate(38)"><line x1="-60" y1="0" x2="0" y2="0" stroke="#3b2a12" stroke-width="4"/><path d="M0 0 l-12 -6 v12z" fill="#333"/><path d="M-60 0 l-12 -7 M-60 0 l-12 7" stroke="#d33c2a" stroke-width="4"/></g></svg>
+      <div class="stat" style="top:16px;inset-inline-start:16px"><b>59.9 م/ث</b>سرعة الإطلاق: القوس العربي</div>
+      <div class="stat" style="top:16px;inset-inline-end:16px"><b>18 سم ←</b>انحراف الريح على 50 م</div>
+      <div class="stat" style="bottom:16px;inset-inline-start:16px"><b>«صوّب أمامه 2.7 م»</b>المدرّب، مع غزال يعبر</div>
+    </div>
+  </header>
+
+  <section id="features">
+    <h2>ما الذي يميّز قوسر؟</h2>
+    <p class="sub">التطبيقات الحالية إمّا ألعاب بفيزياء مبسّطة، أو أدوات تسجيل نقاط بلا محاكاة، أو تجارب واقع افتراضي تحتاج نظارة غالية. قوسر يجمع المحاكاة الدقيقة والتدريب الجاد والمتعة على جوالك.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🎯</div><h3>فيزياء مقذوفات حقيقية</h3><p>تكامل عددي (RK4) للجاذبية ومقاومة الهواء والريح، وطاقة القوس تُحسب من قوة السحب وطوله وكفاءة الأذرع وكتلة السهم.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>واقع معزز</h3><p>يظهر الهدف في ساحتك الحقيقية، وتصوّب بتحريك الجوال. ثبات يدك الحقيقي جزء من التدريب.</p></div>
+      <div class="card"><div class="ic">🦌</div><h3>صيد أخلاقي</h3><p>غزلان وطيور تتحرك وتفزع. يفرّق بين الإصابة القاتلة والجرح، ويقيس طاقة الاصطدام ليعلّمك متى تتجنّب الرمي.</p></div>
+      <div class="card"><div class="ic">🌬️</div><h3>طقس حقيقي</h3><p>ريح بهبّات متقلّبة وضعيفة قرب الأرض، وحرارة وارتفاع يغيّران كثافة الهواء، ورطوبة تُضعف الأقواس المركّبة كما في التاريخ.</p></div>
+      <div class="card"><div class="ic">🧠</div><h3>مدرّب ذكي</h3><p>يحلّل تجمّع سهامك وطول سحبك ومدة إمساكك والريح، ثم يخبرك بالسبب الحقيقي للخطأ: سحب ناقص؟ تعب؟ ريح؟ نقطة تصويب؟</p></div>
+      <div class="card"><div class="ic">👁️</div><h3>كل المناظير</h3><p>منظور أول، وثالث، وكاميرا تلاحق السهم، وإعادة بطيئة، ومسار متوقَّع للمبتدئ، ورماية فطرية بلا مساعدة للخبير.</p></div>
+      <div class="card"><div class="ic">🏹</div><h3>أهداف بكل الحركات</h3><p>ثابتة، وعابرة يميناً ويساراً، ومُقبلة نحوك، ومُدبرة عنك، مع التحكم في السرعة والمسافة حتى 150 م.</p></div>
+      <div class="card"><div class="ic">✈️</div><h3>بلا إنترنت</h3><p>كل شيء يعمل على الجهاز: الفيزياء والرسوم والتحليل والتخزين. خذه إلى البرّ أو المزرعة.</p></div>
+    </div>
+  </section>
+
+  <section id="bows" class="bows">
+    <h2>ثلاثة عشر قوساً من الشرق والغرب</h2>
+    <p class="sub">لكل قوس منحنى سحب، وكفاءة، وكتلة أذرع، وحساسية للرطوبة، وطريقة إطلاق (بالإبهام أو بالأصابع). الأرقام تقديرات تعليمية مبنية على تجارب النسخ المعاد صنعها.</p>
+    <div class="grid" id="bowGrid"></div>
+  </section>
+
+  <section id="science">
+    <h2>ما الذي يؤثّر فعلاً في السهم؟</h2>
+    <p class="sub">نحاكي ما يؤثر حقاً، ونقول لك بصراحة ما أثره ضئيل.</p>
+    <div class="truth">
+      <div class="card"><h3>الريح</h3><p class="lvl hi">أثر كبير</p><p>ريح جانبية بسرعة 5 م/ث تحرف السهم نحو 15–25 سم على 50 م، وأكثر بكثير على المسافات الطويلة. نحاكي الهبّات وضعف الريح قرب الأرض.</p></div>
+      <div class="card"><h3>طول السحب وثباته</h3><p class="lvl hi">أثر كبير</p><p>الطاقة تتناسب تقريباً مع مربع طول السحب، فنقص 5% منه يُسقط السهم سنتيمترات كثيرة. لهذا يتابعه المدرّب في كل رمية.</p></div>
+      <div class="card"><h3>الحرارة والارتفاع</h3><p class="lvl mid">أثر متوسط</p><p>يغيّران كثافة الهواء، ففي 2000 م فوق البحر تقلّ الكثافة نحو 20% ويطير السهم أبعد. يظهر الفرق في المسافات الطويلة.</p></div>
+      <div class="card"><h3>الرطوبة</h3><p class="lvl lo">ضئيل على الطيران، حقيقي على القوس</p><p>الهواء الرطب أخف بأقل من 1% فقط. لكن القرن والعصب والغراء تمتص الرطوبة فتضعف الأقواس المركّبة، ولهذا كانت تُحفظ في أغلفة جافة.</p></div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <h2>مقارنة مع ما في السوق</h2>
+    <p class="sub">هذه مقارنة بالفئات لا بأسماء بعينها، فالسوق يتغيّر باستمرار.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>الميزة</th><th>ألعاب الرماية على الجوال</th><th>ألعاب الواقع الافتراضي</th><th>تطبيقات النقاط والحساسات</th><th>قوسر</th></tr></thead>
+      <tbody>
+        <tr><td>فيزياء واقعية (مقاومة الهواء وريح متغيرة)</td><td class="n">مبسّطة</td><td class="p">جزئية</td><td class="n">لا محاكاة</td><td class="y">كاملة</td></tr>
+        <tr><td>أقواس تاريخية بأرقام حقيقية</td><td class="n">شكلية</td><td class="p">قليلة</td><td class="n">لا</td><td class="y">13 قوساً</td></tr>
+        <tr><td>واقع معزز على الجوال</td><td class="n">نادر</td><td class="n">نظارة مطلوبة</td><td class="n">لا</td><td class="y">نعم</td></tr>
+        <tr><td>تحليل أخطاء ومدرّب</td><td class="n">لا</td><td class="n">لا</td><td class="y">إحصاءات</td><td class="y">تحليل وأسباب</td></tr>
+        <tr><td>صيد بمعايير أخلاقية</td><td class="p">صيد بلا معايير</td><td class="p">نادر</td><td class="n">لا</td><td class="y">طاقة ومقتل</td></tr>
+        <tr><td>يعمل بلا إنترنت</td><td class="p">غالباً لا</td><td class="y">نعم</td><td class="p">جزئياً</td><td class="y">نعم</td></tr>
+        <tr><td>عربي أولاً وتراث الرماية العربية</td><td class="n">لا</td><td class="n">لا</td><td class="n">لا</td><td class="y">نعم</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="weak" class="weak">
+    <h2>نقاط الضعف، وكيف نغلقها</h2>
+    <p class="sub">نكتبها علناً لأنها قائمة عملنا.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>الضعف</th><th>الحل</th><th>الحالة</th></tr></thead>
+      <tbody>
+        <tr><td>الجوال ليس قوساً، فلا مقاومة عضلية</td><td>ملحق قوس بشريط مطاطي يُثبَّت فيه الجوال، ووضع يُركَّب فيه الجوال على قوس حقيقي ويقيس الاهتزاز والإطلاق بالحساسات</td><td>مخطط</td></tr>
+        <tr><td>تتبّع الواقع المعزز يضعف في الشمس الحادة والمسافات البعيدة</td><td>الأهداف البعيدة افتراضية بالكامل، ونثبّت فقط مستوى الأرض القريب</td><td>في النموذج</td></tr>
+        <tr><td>الواقع المعزز في المتصفح غير مدعوم على iPhone</td><td>التطبيق الأصلي مبني بـ Unity و AR Foundation، أي ARKit و ARCore</td><td>المرحلة 2</td></tr>
+        <tr><td>البطارية وحرارة الجهاز</td><td>جلسات قصيرة، ووضع توفير يقلّل معدل الإطارات وجودة الظلال</td><td>مخطط</td></tr>
+        <tr><td>أرقام الأقواس التاريخية تقديرية</td><td>معايرتها بقياسات حقيقية (كرونوغراف) بالتعاون مع صنّاع أقواس تقليدية</td><td>مخطط</td></tr>
+        <tr><td>يُنظر إليه كلعبة لا كأداة تدريب</td><td>وضع «مدرّب» منفصل بخطط تدريب وإحصاءات جادة، وتحليل وضعية الجسم بالكاميرا (MediaPipe، بلا إنترنت)</td><td>المرحلة 3</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="roadmap" class="road">
+    <h2>الخطة</h2>
+    <div class="grid">
+      <div class="card"><h3>المرحلة 1 — الآن</h3><ol><li><b>✓</b> محرك فيزياء مختبَر</li><li><b>✓</b> ميدان ويب ثلاثي الأبعاد بلا إنترنت</li><li><b>✓</b> واقع معزز WebXR على Android</li><li><b>✓</b> مدرّب ومنظوران وإعادة بطيئة</li></ol></div>
+      <div class="card"><h3>المرحلة 2 — التطبيق الأصلي</h3><ol><li>Unity + AR Foundation</li><li>نقل محرك الفيزياء نفسه</li><li>نماذج ثلاثية الأبعاد احترافية وأصوات</li><li>النشر على iOS و Android</li></ol></div>
+      <div class="card"><h3>المرحلة 3 — التدريب الجاد</h3><ol><li>تحليل وضعية الجسم بالكاميرا</li><li>خطط تدريب متدرّجة</li><li>ملحق القوس والحساسات</li><li>تحديات ولوحات صدارة محلية</li></ol></div>
+    </div>
+  </section>
+
+  <footer>قوسر © 2026 · نموذج أولي. أرقام الأقواس تقديرات تعليمية. · <a href="play/">افتح الميدان</a></footer>
+</div>
+<script type="module">
+  import { BOWS, ARROWS, launch } from './play/physics.js';
+  const g = document.getElementById('bowGrid');
+  for (const b of Object.values(BOWS)) {
+    const L = launch(b, ARROWS[b.arrow]);
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<h3></h3><div class="meta"></div><p></p><div class="nums"><span>السحب <b>${b.drawWeight} رطل</b></span><span>السرعة <b>${L.speed.toFixed(0)} م/ث</b></span><span>الطاقة <b>${L.energy.toFixed(0)} ج</b></span></div>`;
+    el.querySelector('h3').textContent = b.name;
+    el.querySelector('.meta').textContent = `${b.en} · ${b.era} · ${b.release === 'thumb' ? 'إطلاق بالإبهام' : b.release === 'trigger' ? 'زناد' : 'إطلاق بالأصابع'}`;
+    el.querySelector('p').textContent = b.note;
+    g.appendChild(el);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
