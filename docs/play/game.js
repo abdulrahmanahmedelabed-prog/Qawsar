@@ -9,8 +9,10 @@ import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlock
 import { drawCertificate, saveImage } from './certificate.js';
 import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
+import { Effects, MATERIALS } from './effects.js';
+import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 
-const APP_VERSION = '0.3.2';
+const APP_VERSION = '0.4.0';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -26,7 +28,7 @@ const DEFAULTS = {
   bow: 'arabic', arrow: 'cane', drawWeight: 60,
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
-  assist: 'mid', sway: true, slow: false, strength: 45,
+  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, backstop: 0,
 };
 const S = { ...DEFAULTS, ...store.get('settings', {}) };
 if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
@@ -51,6 +53,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true;
 $('app').appendChild(renderer.domElement);
 
@@ -65,6 +69,12 @@ const hemi = new THREE.HemisphereLight('#fff6e0', '#7a6440', 1.4);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffffff', 1.6);
 sun.position.set(-40, 80, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 160 });
+sun.shadow.bias = -0.0008;
+scene.add(sun.target);
+const SUN_OFFSET = new THREE.Vector3(-30, 60, 22);
 scene.add(sun);
 
 const world = new THREE.Group(); // hidden in AR
@@ -84,7 +94,9 @@ const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...ext
     cols.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  world.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  const groundMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  groundMesh.receiveShadow = true;
+  world.add(groundMesh);
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 170), mat('#b89a62'));
   lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.01, -85);
   world.add(lane);
@@ -163,13 +175,42 @@ makeSock(-5.5, -8); makeSock(5.5, -40);
 
 // ───────────────────────────── wind (with gusts) ─────────────────────────────
 let clock = 0;
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+function windWorld(w) {
+  const v = P.windVector(w.speed, w.from);
+  const yawR = targetRoot.rotation.y;
+  if (!yawR) return v;
+  const r = new THREE.Vector3(v.x, 0, v.z).applyAxisAngle(Y_AXIS, yawR);
+  return { x: r.x, y: 0, z: r.z };
+}
 function currentWind() {
   const t = challenge ? clock - challenge.t0 : clock;
   return CH.windAt({ windSpeed: S.windSpeed, windFrom: S.windFrom, gust: S.gust, windShift: !!mech.windShift }, t);
 }
 
 // ───────────────────────────── targets ─────────────────────────────
-const targetRoot = new THREE.Group();
+const targetRoot = new THREE.Group(); // the range's frame: moved and turned when the target is placed in AR
+const effects = new Effects(scene);
+let debugDepth = false; // test hook: simulate a phone depth map in the 3D range
+let backstop = null; // optional wall behind the target: { group, z }
+function buildBackstop() {
+  if (backstop) backstop.group.removeFromParent();
+  backstop = null;
+  if (!S.backstop || !T.obj || mech.arena) return;
+  const z = -(T.dist + S.backstop);
+  const g = new THREE.Group();
+  // in the 3D range it is a mud-brick wall; in AR it is invisible but still hides
+  // the buried tip of an arrow and catches shadows, standing in for a real wall
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(12, 4, 0.5), arMode ? new THREE.MeshBasicMaterial({ colorWrite: false }) : mat('#b48a5a'));
+  wall.position.set(0, 2, z - 0.25); wall.receiveShadow = true; if (arMode) wall.renderOrder = -2;
+  g.add(wall);
+  if (arMode) {
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), new THREE.ShadowMaterial({ opacity: 0.3 }));
+    sh.position.set(0, 2, z + 0.004); sh.receiveShadow = true; g.add(sh);
+  }
+  targetRoot.add(g);
+  backstop = { group: g, z };
+}
 scene.add(targetRoot);
 const T = { kind: null, obj: null, dir: 1, state: 'alive', timer: 0, baseZ: -30, flee: 0, legs: [], wings: [], vital: null };
 
@@ -221,16 +262,19 @@ function resetTarget() {
   T.state = 'alive'; T.timer = 0; T.flee = 0; T.fall = 0; T.dir = 1; T.zig = 1;
   T.flying = T.kind === 'bird' && S.motion !== 'static';
   placeTarget();
+  T.obj.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; });
+  buildBackstop();
 }
 
 function placeTarget() {
   const o = T.obj;
   o.position.set(T.x || 0, 0, -T.dist);
   o.rotation.set(0, 0, 0);
-  targetRoot.position.y = groundY + (mech.elevation || 0);
-  if (isFace(T.kind)) o.position.y = 1.3;
+  T.baseY = mech.elevation || 0;
+  o.position.y = T.baseY;
+  if (isFace(T.kind)) o.position.y = 1.3 + T.baseY;
   else if (T.kind === 'bird') {
-    o.position.y = S.motion === 'static' ? 3 : 6 + Math.random() * 4;
+    o.position.y = T.baseY + (S.motion === 'static' ? 3 : 6 + Math.random() * 4);
     if (S.motion === 'static') { // perched on a post
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 3), mat('#6b4a24'));
       post.position.y = -1.5 - 0.07; o.add(post);
@@ -295,7 +339,7 @@ function updateTarget(dt) {
   }
   if (A) {
     animate(A, clock, speed, T.flying);
-    if (!T.flying && T.kind !== 'bird') o.position.y = A.hop || 0;
+    if (!T.flying && T.kind !== 'bird') o.position.y = (T.baseY || 0) + (A.hop || 0);
   }
 }
 
@@ -431,6 +475,7 @@ function maxDrawFor(b) {
 
 function startDraw() {
   sfx.unlock();
+  if (xrPlacing) return;
   if (phase === 'flying' || phase === 'replay') return;
   if (lesson && lesson.shots >= lesson.L.arrows) return;
   if (challenge && challenge.shots.length >= CH.ARROWS_PER_ROUND) return;
@@ -451,7 +496,7 @@ function releaseShot(originOverride, dirOverride) {
     shotDraw = q[3]; dir = P.aimVector(q[1], q[2]); w = CH.windAt(challenge.cfg, q[0]);
   }
   const L = P.launch(b, a, shotDraw, env());
-  const params = P.flightParams(a, { ...env(), wind: P.windVector(w.speed, w.from) });
+  const params = P.flightParams(a, { ...env(), wind: windWorld(w) });
   const origin = originOverride || { ...SHOT_ORIGIN };
   flight = {
     s: P.initialState(origin, dir, L.speed), params, path: [{ ...origin }], origin, dir, launch: L,
@@ -480,10 +525,23 @@ function segSphere(p0, p1, c, r) {
 }
 
 function testHit(p0w, p1w) {
-  // trees, walls, roofs, hills
+  // real walls, furniture and floor seen by the phone's depth sensor (WebXR)
+  if (arMode === 'xr' || debugDepth) {
+    const q = arWorld.realHit(p1w);
+    if (q) return q.y - groundY < 0.12 ? { kind: 'ground', point: q, material: 'sand' } : { kind: 'obstacle', name: 'سطح حقيقي', material: 'stone', real: true, point: q };
+  }
+  // trees, walls, roofs, hills and the back wall, tested in the range's own frame
+  const r0 = targetRoot.worldToLocal(p0w.clone()), r1 = targetRoot.worldToLocal(p1w.clone());
   if (arena) for (const ob of arena.obstacles) {
-    const q = ob.test(p0w, p1w);
-    if (q) return { kind: ob.ground ? 'ground' : 'obstacle', name: ob.name, point: q };
+    const q = ob.test(r0, r1);
+    if (q) return { kind: ob.ground ? 'ground' : 'obstacle', name: ob.name, material: ob.material, point: targetRoot.localToWorld(q.clone()) };
+  }
+  if (backstop) {
+    const z = backstop.z;
+    if (r0.z > z && r1.z <= z) {
+      const q = r0.clone().lerp(r1, (r0.z - z) / (r0.z - r1.z));
+      if (Math.abs(q.x) < 6 && q.y < 4) return { kind: 'obstacle', name: 'الحائط', material: 'stone', point: targetRoot.localToWorld(q) };
+    }
   }
   // ground
   if (p1w.y <= groundY) {
@@ -500,17 +558,18 @@ function testHit(p0w, p1w) {
   const o = T.obj;
   if (!o || T.state === 'down' || T.kind === 'flight' || T.kind === 'clout') return null;
   if (isFace(T.kind) || T.kind === 'gwan' || T.kind === 'endwall') {
-    const wp = o.getWorldPosition(new THREE.Vector3());
-    const tz = wp.z;
-    if (p0w.z > tz && p1w.z <= tz) {
-      const t = (p0w.z - tz) / (p0w.z - p1w.z);
-      const pt = p0w.clone().lerp(p1w, t);
-      const dx = pt.x - wp.x, dy = pt.y - wp.y;
-      if (T.kind === 'gwan') return Math.abs(dx) <= 1 && dy >= 0 && dy <= 2.67 ? { kind: 'target', point: pt, dx, dy: dy - 1.4, r: Math.hypot(dx, dy - 1.4), score: 10 } : null;
-      if (T.kind === 'endwall') return Math.abs(dx) <= 2.2 && dy >= 0 && dy <= 5 ? { kind: 'target', point: pt, dx, dy: dy - 1.4, r: Math.hypot(dx, dy - 1.4), score: 10 } : null;
-      const sc = o.scale.x, ux = dx / sc, uy = dy / sc;
-      if (Math.abs(ux) <= 0.675 && Math.abs(uy) <= 0.675) {
-        return { kind: 'target', point: pt, dx, dy, r: Math.hypot(dx, dy), score: CH.faceScore(T.kind, Math.hypot(ux, uy)) };
+    // the target's face is its local z = 0 plane, whatever way the range is turned
+    o.updateMatrixWorld(true);
+    const l0 = o.worldToLocal(p0w.clone()), l1 = o.worldToLocal(p1w.clone());
+    if (l0.z > 0 && l1.z <= 0) {
+      const lp = l0.clone().lerp(l1, l0.z / (l0.z - l1.z));
+      const pt = o.localToWorld(lp.clone());
+      const sc = o.scale.x;
+      if (T.kind === 'gwan') return Math.abs(lp.x) <= 1 && lp.y >= 0 && lp.y <= 2.67 ? { kind: 'target', point: pt, dx: lp.x, dy: lp.y - 1.4, r: Math.hypot(lp.x, lp.y - 1.4), score: 10 } : null;
+      if (T.kind === 'endwall') return Math.abs(lp.x) <= 2.2 && lp.y >= 0 && lp.y <= 5 ? { kind: 'target', point: pt, dx: lp.x, dy: lp.y - 1.4, r: Math.hypot(lp.x, lp.y - 1.4), score: 10 } : null;
+      if (Math.abs(lp.x) <= 0.675 && Math.abs(lp.y) <= 0.675) {
+        const r = Math.hypot(lp.x, lp.y);
+        return { kind: 'target', point: pt, dx: lp.x * sc, dy: lp.y * sc, r: r * sc, score: CH.faceScore(T.kind, r) };
       }
     }
     return null;
@@ -553,19 +612,59 @@ function updateFlight(dt) {
   flyingArrow.lookAt(flyingArrow.position.clone().add(v));
 }
 
+function impactMaterial(hit) {
+  if (hit.material) return hit.material;
+  if (hit.kind === 'target') return T.kind === 'gwan' || T.kind === 'endwall' ? 'wood' : T.kind === 'clout' ? 'sand' : 'straw';
+  if (hit.kind === 'animal') return T.kind === 'bird' || T.kind === 'houbara' ? 'feather' : 'flesh';
+  return 'sand';
+}
+function surfaceNormal(hit, v) {
+  if (hit.kind === 'ground' || hit.kind === 'flight' || (hit.kind === 'target' && T.kind === 'clout')) return new THREE.Vector3(0, 1, 0);
+  if (hit.kind === 'target' && T.obj) return new THREE.Vector3(0, 0, 1).transformDirection(T.obj.matrixWorld);
+  return v.clone().negate();
+}
+
 function land(hit) {
   const f = flight;
   phase = 'idle';
   flyingArrow.visible = false;
-  // stick a copy of the arrow
+  const v = new THREE.Vector3(f.s.vx, f.s.vy, f.s.vz);
+  const impactSpeed = v.length();
+  v.normalize();
+  const impactEnergy = 0.5 * arrow().mass * impactSpeed * impactSpeed;
+  const matName = impactMaterial(hit), M = MATERIALS[matName];
+  const normal = surfaceNormal(hit, v);
+  const facing = Math.max(0, -v.dot(normal)); // 1 = straight in, 0 = grazing
   const a = makeArrowMesh();
-  a.position.copy(hit.point);
-  const v = new THREE.Vector3(f.s.vx, f.s.vy, f.s.vz).normalize();
-  a.lookAt(hit.point.clone().add(v));
-  a.position.addScaledVector(v, 0.12); // embed the point
-  if (hit.kind === 'target' || hit.kind === 'animal') { T.obj.attach(a); stuck.push(a); }
-  else { scene.add(a); stuck.push(a); }
+  a.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  const lying = M.bounce || (matName === 'sand' && hit.kind !== 'target' && facing < 0.17);
+  if (lying) {
+    // stone: the arrow glances off and drops; grazing sand: it skids along
+    const along = new THREE.Vector3(v.x, 0, v.z).normalize();
+    const pos = hit.point.clone();
+    if (M.bounce) pos.addScaledVector(along, -0.4 - Math.random() * 0.6); else pos.addScaledVector(along, Math.min(4, impactSpeed * 0.05));
+    pos.y = groundY + 0.009;
+    along.applyAxisAngle(Y_AXIS, (Math.random() - 0.5) * (M.bounce ? 2.4 : 0.5));
+    a.position.copy(pos);
+    a.lookAt(pos.clone().add(along));
+    scene.add(a);
+  } else {
+    // penetration grows with the arrow's energy and depends on the material
+    const depth = THREE.MathUtils.clamp(0.04 + impactEnergy / 160, 0.06, 0.5) * M.embed * (0.4 + 0.6 * facing);
+    a.position.copy(hit.point).addScaledVector(v, depth);
+    a.lookAt(a.position.clone().add(v));
+    if (hit.kind === 'target' || hit.kind === 'animal') T.obj.attach(a); else scene.add(a);
+    effects.wobble(a, impactEnergy / 50);
+  }
+  stuck.push(a);
   while (stuck.length > 14) { const old = stuck.shift(); old.removeFromParent(); }
+  effects.burst(matName, hit.point, normal, impactEnergy / 50);
+  if (hit.kind === 'target' && T.kind !== 'clout') effects.shake(T.obj, impactEnergy / 60);
+  // sound: delayed and quieter with distance, placed left or right
+  const camPos = new THREE.Vector3(); camera.getWorldPosition(camPos);
+  const toHit = hit.point.clone().sub(camPos);
+  const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+  sfx.impact(matName, { distance: toHit.length(), energy: impactEnergy, pan: toHit.clone().normalize().dot(camRight) });
 
   // trail
   const pts = f.path.filter((_, i) => i % 3 === 0).map((p) => new THREE.Vector3(p.x, p.y, p.z));
@@ -576,16 +675,15 @@ function land(hit) {
   while (trails.length > 3) trails.shift().removeFromParent();
   trails.forEach((t, i) => { t.material.opacity = 0.25 + 0.65 * ((i + 1) / trails.length); });
 
-  const impactSpeed = Math.hypot(f.s.vx, f.s.vy, f.s.vz);
-  const impactEnergy = 0.5 * arrow().mass * impactSpeed * impactSpeed;
-  const dist = Math.hypot(hit.point.x - f.origin.x, hit.point.z - f.origin.z);
-  // wind drift: re-fly the same shot in still air to the same range
-  const still = P.simulate(f.origin, f.dir, f.launch.speed, { ...f.params, wind: { x: 0, y: 0, z: 0 } }, { untilRange: -hit.point.z, sampleEvery: 1e9 });
-  const drift = hit.point.x - still.end.x;
-  // drop below the line of the arrow
-  const along = -hit.point.z / Math.max(1e-3, -f.dir.z);
-  const lineY = f.origin.y + f.dir.y * along;
-  const drop = lineY - hit.point.y;
+  const H = hit.point, O = f.origin, D = f.dir;
+  const dist = Math.hypot(H.x - O.x, H.z - O.z);
+  // wind drift: the same shot in still air for the same time, measured sideways
+  const still = P.simulate(O, D, f.launch.speed, { ...f.params, wind: { x: 0, y: 0, z: 0 } }, { maxTime: f.s.t, sampleEvery: 1e9 });
+  const right = new THREE.Vector3(-D.z, 0, D.x).normalize();
+  const drift = new THREE.Vector3(H.x - still.end.x, 0, H.z - still.end.z).dot(right);
+  // drop below the straight line the arrow was pointing along
+  const lineY = O.y + D.y * (dist / Math.max(1e-6, Math.hypot(D.x, D.z)));
+  const drop = lineY - H.y;
 
   const res = scoreShot(hit, impactEnergy, f);
   if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) setTimeout(() => { if (phase !== 'flying') resetTarget(); }, 1200);
@@ -618,11 +716,9 @@ function scoreShot(hit, energy, f) {
     st.bestFlight = Math.max(st.bestFlight, shotDist);
     text = `بلغ السهم ${shotDist.toFixed(0)} م`;
     if (mech.stele) text += shotDist >= mech.stele[0] ? ` — تجاوزت ${mech.stele[1]}!` : ` · ${mech.stele[1]} على ${mech.stele[0]} م`;
-    sfx.impact('ground');
     if (mech.stele && shotDist >= mech.stele[0]) sfx.chime(3);
   } else if (hit.kind === 'obstacle') {
     text = `اصطدم السهم بـ${hit.name}`;
-    sfx.impact('ground');
   } else if (hit.kind === 'target') {
     pts = hit.score;
     good = pts >= 7; clean = pts >= 9;
@@ -643,11 +739,9 @@ function scoreShot(hit, energy, f) {
     }
     extra.hit = pts > 0;
     if (isFace(T.kind)) history.push({ dx: hit.dx, dy: hit.dy, draw: f.draw, hold: f.hold, wx: f.params.wind.x, kind: T.kind, dist: T.dist });
-    sfx.impact('target');
     if (!extra.split && (pts >= 9 || T.kind === 'gwan' || T.kind === 'endwall')) sfx.chime(pts === 10 ? 2 : 1);
   } else if (hit.kind === 'animal') {
     const name = A.name, enough = energy >= A.energy, small = T.kind !== 'deer';
-    sfx.impact('animal');
     extra.hit = true;
     if ((hit.zone === 'vital' || T.kind === 'bird') && enough) {
       pts = 10; good = clean = true;
@@ -665,7 +759,6 @@ function scoreShot(hit, energy, f) {
     history.push({ kind: T.kind, zone: hit.zone });
   } else {
     text = 'خطأ';
-    sfx.impact('ground');
     if (A && T.obj && hit.point.distanceTo(T.obj.getWorldPosition(new THREE.Vector3())) < 6 && T.state === 'alive') { text = `خطأ قريب: فزِع ${A.name} وهرب`; scare(2.5); }
     history.push({ kind: T.kind, miss: true });
   }
@@ -752,7 +845,7 @@ function updateGhost() {
   if (!show) return;
   const L = P.launch(bow(), arrow(), draw, env());
   const w = currentWind();
-  const params = P.flightParams(arrow(), { ...env(), wind: P.windVector(w.speed, w.from) });
+  const params = P.flightParams(arrow(), { ...env(), wind: windWorld(w) });
   const { origin, dir } = aimNow();
   const r = P.simulate(origin, dir, L.speed, params, { dt: 1 / 120, sampleEvery: 3, maxTime: 12 });
   ghost.geometry.dispose();
@@ -871,6 +964,8 @@ bindSelect('assistSel', 'assist');
 bindCheck('swayIn', 'sway');
 bindCheck('slowIn', 'slow');
 bindCheck('goldenIn', 'golden');
+bindCheck('pipIn', 'pip');
+bindSelect('backstopSel', 'backstop', Number);
 bindRange('strIn', 'strOut', 'strength');
 
 function onSettings(key) {
@@ -882,6 +977,7 @@ function onSettings(key) {
   }
   if (['target', 'distance', 'motion'].includes(key)) resetTarget();
   if (key === 'golden') lastDrawBuilt = -1;
+  if (key === 'backstop') buildBackstop();
   if (key === 'assist' && T.vital) T.vital.visible = S.assist === 'beginner';
   refreshSpecs();
 }
@@ -953,7 +1049,7 @@ function applyMech(m) {
   mech = m || {};
   resetTarget();
   arena = buildArena(mech, { distance: T.dist });
-  scene.add(arena.group);
+  targetRoot.add(arena.group);
   markers.visible = !mech.hideDistance;
   Object.assign(rider, { x: 0, dir: 1, speed: mech.archerMove?.speed || 0, span: mech.archerMove?.span || 0 });
   if (!mech.freeYaw) yaw = Math.max(-80, Math.min(80, yaw));
@@ -1250,20 +1346,57 @@ $('verifyBtn').addEventListener('click', () => showPanel('رمز تحدٍّ', '�
 
 // ───────────────────────────── AR ─────────────────────────────
 const camAR = new CameraAR($('arVideo'));
+const arWorld = new ARWorld(renderer, scene, camera);
+let xrPlacing = false, ignoreSelectEnd = false;
+
+/** Stand the range on the real floor at H, facing away from the archer. */
+function placeRange(H) {
+  const cam = new THREE.Vector3(); renderer.xr.getCamera().getWorldPosition(cam);
+  const U = new THREE.Vector3(cam.x, H.y, cam.z);
+  const d = H.clone().sub(U); d.y = 0;
+  let len = d.length();
+  if (len < 0.5) d.set(0, 0, -1); d.normalize();
+  len = Math.max(1.5, len);
+  targetRoot.position.copy(U);
+  targetRoot.rotation.set(0, Math.atan2(-d.x, -d.z), 0);
+  groundY = H.y; arWorld.floor.position.y = H.y;
+  if (!lesson && !challenge) {
+    if (arDistanceBefore == null) arDistanceBefore = S.distance;
+    S.distance = Math.round(len * 10) / 10; syncControls();
+  }
+  resetTarget();
+  xrPlacing = false;
+  $('recenterBtn').textContent = 'نقل الهدف';
+  showToast(`الهدف على الأرض الحقيقية على بُعد ${len.toFixed(1)} م`);
+}
+function placeAhead() {
+  const cam = new THREE.Vector3(), q = new THREE.Quaternion();
+  const c = renderer.xr.getCamera(); c.getWorldPosition(cam); c.getWorldQuaternion(q);
+  const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q); f.y = 0; f.normalize();
+  const dist = lesson || challenge ? T.dist : Math.min(S.distance, 10);
+  placeRange(new THREE.Vector3(cam.x, groundY, cam.z).addScaledVector(f, dist));
+}
 
 function enterAR(mode) {
   arMode = mode;
   world.visible = false; archer.visible = false; vm.visible = false;
   scene.background = null; scene.fog = null;
+  arWorld.floor.visible = true; arWorld.floor.position.y = groundY;
+  buildBackstop();
   $('arBtn').textContent = 'إيقاف الواقع المعزز';
-  $('recenterBtn').hidden = mode !== 'cam';
+  $('recenterBtn').hidden = false;
+  $('recenterBtn').textContent = mode === 'xr' ? 'ضع الهدف أمامي' : 'توسيط';
   document.body.classList.add('ar');
   updateDrawUI();
 }
 function leaveAR() {
   if (arMode === 'cam') camAR.stop();
   setTimeout(restoreDistanceAfterAR, 0);
-  arMode = false; groundY = 0; targetRoot.position.y = 0;
+  if (arMode === 'xr') arWorld.end();
+  arMode = false; groundY = 0; xrPlacing = false;
+  targetRoot.position.set(0, 0, 0); targetRoot.rotation.set(0, 0, 0);
+  arWorld.floor.visible = false;
+  buildBackstop();
   world.visible = true; vm.visible = true;
   scene.background = SKY; scene.fog = new THREE.Fog('#d9d3c2', 90, 420);
   camera.fov = 60; camera.updateProjectionMatrix();
@@ -1327,11 +1460,13 @@ async function startCameraAR(c) {
 }
 async function startTrackedAR(c) {
   try {
-    const { floorOffset } = await startWebXR(renderer, $('overlay'));
-    groundY = floorOffset; targetRoot.position.y = floorOffset;
+    const { session, floorOffset } = await startWebXR(renderer, $('overlay'), XR_FEATURES, DEPTH_INIT);
+    groundY = floorOffset; targetRoot.position.set(0, floorOffset, 0); targetRoot.rotation.set(0, 0, 0);
+    await arWorld.begin(session);
     enterAR('xr');
-    closerTargetForAR();
-    setTimeout(() => showToast('حرّك الجوال ببطء حتى يتعرّف على الأرض، والهدف أمامك'), arDistanceBefore != null ? 3600 : 0);
+    xrPlacing = true;
+    const depthNote = arWorld.depthOK ? ' جهازك يقيس العمق: السهم سيصطدم بالجدران والأشياء الحقيقية.' : '';
+    showToast(arWorld.hitSource ? `وجّه الجوال نحو الأرض حتى تظهر الحلقة الذهبية، ثم المس الشاشة لوضع الهدف.${depthNote}` : 'اضغط «ضع الهدف أمامي»');
   } catch (e) {
     const msg = e?.name === 'NotSupportedError' ? 'هذا الجهاز لا يدعم التتبّع الكامل. ثبّت «Google Play Services for AR» من المتجر، أو استعمل وضع الكاميرا.' : explainARError(e);
     showPanel('تعذّر تشغيل التتبّع الكامل', `${msg}\n\n${capabilityText(c)}`, [['جرّب وضع الكاميرا', () => startCameraAR(c), true], ['إغلاق', null]]);
@@ -1353,7 +1488,10 @@ async function toggleAR() {
   showPanel('الواقع المعزز', `${intro}\n\n${capabilityText(c)}`, btns);
 }
 $('arBtn').addEventListener('click', toggleAR);
-$('recenterBtn').addEventListener('click', () => camAR.recenter());
+$('recenterBtn').addEventListener('click', () => {
+  if (arMode === 'cam') camAR.recenter();
+  else if (arMode === 'xr') { if (xrPlacing) placeAhead(); else { xrPlacing = true; $('recenterBtn').textContent = 'ضع الهدف أمامي'; showToast('المس الشاشة على الحلقة لوضع الهدف'); } }
+});
 
 let toastTimer = 0;
 function showToast(text) {
@@ -1364,10 +1502,51 @@ function showToast(text) {
 
 $('overlay').addEventListener('beforexrselect', (e) => { if (e.target.closest('button,select,input,aside,label,.panel')) e.preventDefault(); });
 const controller = renderer.xr.getController(0);
-controller.addEventListener('selectstart', () => { if (arMode === 'xr') startDraw(); });
-controller.addEventListener('selectend', () => { if (arMode !== 'xr') return; const { origin, dir } = aimNow(); releaseShot(origin, dir); });
+controller.addEventListener('selectstart', () => {
+  if (arMode !== 'xr') return;
+  if (xrPlacing) { ignoreSelectEnd = true; if (arWorld.hitPose) placeRange(arWorld.hitPose.clone()); return; }
+  startDraw();
+});
+controller.addEventListener('selectend', () => {
+  if (arMode !== 'xr') return;
+  if (ignoreSelectEnd) { ignoreSelectEnd = false; return; }
+  const { origin, dir } = aimNow(); releaseShot(origin, dir);
+});
 scene.add(controller);
 renderer.xr.addEventListener('sessionend', () => { if (arMode === 'xr') leaveAR(); });
+
+// ───────────────────────────── arrow camera window (picture in picture) ─────────────────────────────
+let pip = null;
+function pipWanted() {
+  if (!S.pip) return false;
+  if (phase === 'replay') return !!arMode;               // in the 3D range the main view chases the arrow
+  if (phase === 'flying') return !!arMode || view !== 'arrow';
+  return pip?.hold > 0;
+}
+function updatePip(dt) {
+  const el = $('pip');
+  if (pip) pip.hold -= dt;
+  if (!pipWanted()) { el.hidden = true; return; }
+  if (!pip) {
+    const r = new THREE.WebGLRenderer({ canvas: el, antialias: true });
+    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
+    pip = { r, cam: new THREE.PerspectiveCamera(55, 16 / 9, 0.03, 4000), hold: 0, fresh: true };
+  }
+  if (el.hidden) { el.hidden = false; pip.fresh = true; }
+  const w = el.clientWidth, h = el.clientHeight;
+  if (pip.w !== w || pip.h !== h) { pip.r.setSize(w, h, false); pip.cam.aspect = w / h; pip.cam.updateProjectionMatrix(); pip.w = w; pip.h = h; }
+  const p = flyingArrow.visible ? flyingArrow.position : (stuck.length ? stuck[stuck.length - 1].getWorldPosition(new THREE.Vector3()) : null);
+  if (!p) return;
+  const fwd = flyingArrow.visible ? new THREE.Vector3(0, 0, 1).applyQuaternion(flyingArrow.quaternion) : new THREE.Vector3(0, 0, -1).applyAxisAngle(Y_AXIS, targetRoot.rotation.y);
+  const want = p.clone().addScaledVector(fwd, flyingArrow.visible ? -1.3 : -2.2).add(new THREE.Vector3(0.25, 0.3, 0));
+  if (pip.fresh) { pip.cam.position.copy(want); pip.fresh = false; }
+  pip.cam.position.lerp(want, 1 - Math.exp(-dt * 10));
+  pip.cam.lookAt(p.clone().addScaledVector(fwd, 3));
+  if (phase === 'flying' || phase === 'replay') pip.hold = 1.4; // stay a moment on the impact
+  const bg = scene.background;
+  if (!bg) pip.r.setClearColor('#9cb8c9');
+  pip.r.render(scene, pip.cam);
+}
 
 // ───────────────────────────── camera ─────────────────────────────
 function updateCamera(dt) {
@@ -1457,6 +1636,13 @@ function loop(now) {
   updateGhost();
   updateCamera(rdt);
   if (skyDome) skyDome.position.copy(camera.position);
+  effects.update(rdt);
+  if (arMode === 'xr') arWorld.update(xrPlacing);
+  if (T.obj) { // keep the shadow map centred on the target
+    const tp = T.obj.getWorldPosition(new THREE.Vector3());
+    sun.target.position.copy(tp); sun.position.copy(tp).add(SUN_OFFSET);
+  }
+  updatePip(rdt);
   updateDrawUI();
   updateHUD();
   renderer.render(scene, camera);
@@ -1474,4 +1660,15 @@ refreshBowLocks();
 applyMech({});
 refreshSpecs();
 renderer.setAnimationLoop(loop);
-window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView };
+window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
+  /** Simulate a phone depth map: every real surface `d` metres from the camera. */
+  occl: () => arWorld.occluder,
+  fakeDepth(d) {
+    debugDepth = d > 0;
+    camera.updateMatrixWorld();
+    arWorld.depth = d > 0 ? { getDepthInMeters: () => d } : null;
+    arWorld.viewMatrix.copy(camera.matrixWorldInverse); arWorld.projMatrix.copy(camera.projectionMatrix);
+    camera.getWorldPosition(arWorld.camPos);
+    arWorld.occluder.visible = d > 0;
+    if (d > 0) { arWorld.fillOcclusion(); arWorld.occluder.material.uniforms.resolution.value.set(renderer.domElement.width, renderer.domElement.height); }
+  } };

@@ -140,11 +140,12 @@ export class CameraAR {
  * Start a WebXR immersive-ar session. Prefers a floor-level reference space;
  * falls back to 'local' (origin at the phone) and reports the floor offset to use.
  */
-export async function startWebXR(renderer, overlayRoot) {
-  const init = { optionalFeatures: ['local-floor', 'dom-overlay'], domOverlay: { root: overlayRoot } };
+export async function startWebXR(renderer, overlayRoot, features = ['local-floor', 'dom-overlay'], depthSensing) {
+  const init = { optionalFeatures: features, domOverlay: { root: overlayRoot } };
+  if (depthSensing) init.depthSensing = depthSensing;
   const session = await navigator.xr.requestSession('immersive-ar', init);
-  const features = session.enabledFeatures;
-  const hasFloor = !features || features.includes('local-floor');
+  const granted = session.enabledFeatures;
+  const hasFloor = !granted || granted.includes('local-floor');
   try {
     renderer.xr.setReferenceSpaceType(hasFloor ? 'local-floor' : 'local');
     await renderer.xr.setSession(session);

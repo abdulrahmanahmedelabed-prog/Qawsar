@@ -36,7 +36,7 @@ export class Sfx {
 
   get ready() { return !!this.ctx && !this.muted; }
 
-  _noise(dur, { type = 'bandpass', freq = 1000, q = 1, gain = 0.5, attack = 0.002, freqEnd } = {}) {
+  _noise(dur, { type = 'bandpass', freq = 1000, q = 1, gain = 0.5, attack = 0.002, freqEnd, out } = {}) {
     const t = this.ctx.currentTime;
     const src = this.ctx.createBufferSource(); src.buffer = this.noise;
     const f = this.ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
@@ -45,11 +45,11 @@ export class Sfx {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(out || this.master);
     src.start(t, Math.random()); src.stop(t + dur + 0.05);
   }
 
-  _tone(freq, dur, { type = 'sine', gain = 0.3, freqEnd, delay = 0 } = {}) {
+  _tone(freq, dur, { type = 'sine', gain = 0.3, freqEnd, delay = 0, out } = {}) {
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
     if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
@@ -57,7 +57,7 @@ export class Sfx {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(out || this.master);
     o.start(t); o.stop(t + dur + 0.05);
   }
 
@@ -77,11 +77,76 @@ export class Sfx {
     this._noise(Math.min(1.6, Math.max(0.25, flightTime)), { type: 'bandpass', freq: 1800, freqEnd: 350, q: 2.5, gain: 0.25, attack: 0.03 });
   }
 
-  impact(kind) {
+  /**
+   * Arrow striking a surface. Sound travels at 343 m/s, so a distant hit is
+   * heard late and quieter; `pan` (-1 left … 1 right) places it in stereo.
+   */
+  impact(material = 'sand', { distance = 10, energy = 50, pan = 0 } = {}) {
     if (!this.ready) return;
-    if (kind === 'target') { this._noise(0.12, { type: 'lowpass', freq: 900, gain: 0.7 }); this._tone(95, 0.12, { gain: 0.35, freqEnd: 55 }); }
-    else if (kind === 'animal') { this._noise(0.1, { type: 'lowpass', freq: 500, gain: 0.6 }); this._tone(70, 0.18, { gain: 0.4, freqEnd: 40 }); }
-    else { this._noise(0.09, { type: 'lowpass', freq: 350, gain: 0.35 }); }
+    const delay = Math.min(2.5, distance / 343);
+    const vol = Math.min(1, 9 / (distance + 6)) * Math.min(1.3, 0.6 + energy / 120);
+    const out = this._bus(pan);
+    const at = (fn) => setTimeout(fn, delay * 1000);
+    at(() => {
+      if (!this.ready) return;
+      switch (material) {
+        case 'straw': // dry, papery thwack with a low body thump
+          this._noise(0.09, { type: 'bandpass', freq: 1400, q: 0.8, gain: 0.75 * vol, out });
+          this._tone(120, 0.12, { gain: 0.4 * vol, freqEnd: 70, out });
+          this.quiver(vol * 0.6, out);
+          break;
+        case 'wood': // hard knock: a resonant ping over a click
+          this._noise(0.03, { type: 'highpass', freq: 2500, gain: 0.6 * vol, out });
+          this._tone(620, 0.16, { type: 'triangle', gain: 0.35 * vol, freqEnd: 560, out });
+          this._tone(1250, 0.09, { gain: 0.12 * vol, out });
+          this.quiver(vol * 0.8, out);
+          break;
+        case 'stone': // sharp crack, then the arrow clattering down
+          this._noise(0.05, { type: 'highpass', freq: 3200, gain: 0.8 * vol, out });
+          this._tone(1800, 0.05, { type: 'square', gain: 0.08 * vol, out });
+          setTimeout(() => this.ready && this._noise(0.06, { type: 'bandpass', freq: 2200, q: 3, gain: 0.25 * vol, out }), 180);
+          setTimeout(() => this.ready && this._noise(0.05, { type: 'bandpass', freq: 1800, q: 3, gain: 0.15 * vol, out }), 300);
+          break;
+        case 'flesh':
+          this._noise(0.1, { type: 'lowpass', freq: 500, gain: 0.6 * vol, out });
+          this._tone(70, 0.18, { gain: 0.45 * vol, freqEnd: 40, out });
+          break;
+        case 'feather':
+          this._noise(0.08, { type: 'bandpass', freq: 900, q: 1, gain: 0.4 * vol, out });
+          break;
+        default: // sand: soft thud with a hiss of grains
+          this._noise(0.1, { type: 'lowpass', freq: 380, gain: 0.55 * vol, out });
+          this._noise(0.35, { type: 'highpass', freq: 4000, gain: 0.12 * vol, attack: 0.02, out });
+          this.quiver(vol * 0.35, out);
+      }
+    });
+  }
+
+  /** The "brrrr" of a shaft vibrating after it sticks. */
+  quiver(vol = 0.5, out = this.master) {
+    if (!this.ready || vol < 0.05) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource(); src.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 260; f.Q.value = 2;
+    const g = this.ctx.createGain();
+    const lfo = this.ctx.createOscillator(); lfo.frequency.setValueAtTime(34, t); lfo.frequency.exponentialRampToValueAtTime(22, t + 0.5);
+    const depth = this.ctx.createGain(); depth.gain.value = 0.5;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.35 * vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    const am = this.ctx.createGain(); am.gain.value = 0.5;
+    lfo.connect(depth).connect(am.gain);
+    src.connect(f).connect(am).connect(g).connect(out);
+    src.start(t, Math.random()); src.stop(t + 0.6); lfo.start(t); lfo.stop(t + 0.6);
+  }
+
+  /** Stereo bus for one sound. */
+  _bus(pan) {
+    if (!this.ctx.createStereoPanner) return this.master;
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(this.master);
+    return p;
   }
 
   /** Short chime for a gold, a clean kill or a passed lesson. */

@@ -121,3 +121,8 @@ textarea.panel-input { font-size: 12px; font-family: ui-monospace, monospace; re
 .hall-table th { color: var(--muted); font-weight: 600; }
 .hall-table tbody tr { cursor: pointer; }
 .hall-table tr.me td { color: var(--gold-strong); font-weight: 700; }
+
+.pip { position: fixed; top: 56px; left: 12px; width: min(240px, 38vw); aspect-ratio: 16 / 9; border-radius: 10px; border: 2px solid rgba(240, 196, 106, .8); box-shadow: 0 4px 16px rgba(0, 0, 0, .45); z-index: 4; pointer-events: none; background: #9cb8c9; }
+.pip[hidden] { display: none; }
+body.with-bar .pip { top: 100px; }
+#overlay > .readout, #overlay > .pip { pointer-events: none; }

@@ -26,6 +26,8 @@
 | `docs/play/challenge.js` | رمز التحدّي والتحقق منه بإعادة المحاكاة |
 | `docs/play/certificate.js` | شهادة الإتمام |
 | `docs/play/ar.js` | الواقع المعزز: WebXR، ووضع الكاميرا والحساسات |
+| `docs/play/arworld.js` | ربط المشهد بالعالم الحقيقي: وضع الهدف على الأرض، والعمق للاصطدام والحجب، والظلال |
+| `docs/play/effects.js` | مؤثرات الإصابة: غبار وقش وشظايا وريش، واهتزاز السهم، وارتجاج الهدف |
 | `docs/sw.js` | Service Worker للعمل دون إنترنت |
 | `mobile/` | تطبيق Android عبر Capacitor |
 | `desktop/` | تطبيق Windows عبر Electron |

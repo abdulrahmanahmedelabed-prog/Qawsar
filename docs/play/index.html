@@ -17,6 +17,8 @@
   <div class="reticle" aria-hidden="true"></div>
 
   <div id="overlay">
+    <!-- inside the overlay so it also shows during WebXR (DOM overlay) -->
+    <canvas id="pip" class="pip" hidden aria-label="كاميرا السهم"></canvas>
     <!-- top HUD -->
     <header class="hud-top">
       <a class="brand" href="../" title="الصفحة الرئيسية">قوسر</a>
@@ -128,6 +130,15 @@
           </select></label>
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
+        <label><input type="checkbox" id="pipIn" checked> نافذة كاميرا السهم أثناء الطيران</label>
+        <label>حائط خلف الهدف
+          <select id="backstopSel">
+            <option value="0">لا يوجد</option>
+            <option value="1">على بُعد 1 م خلف الهدف</option>
+            <option value="3">على بُعد 3 م</option>
+            <option value="6">على بُعد 6 م</option>
+          </select></label>
+        <p class="bow-note">في الواقع المعزز بالكاميرا: إن كان خلف الهدف حائط حقيقي فاختر بُعده، فيصطدم به السهم. في وضع التتبّع الكامل يقيس الجوال الحوائط بنفسه إن كان يدعم العمق.</p>
         <label id="goldenRow" hidden><input type="checkbox" id="goldenIn"> القوس الذهبي (مكافأة الأساطير)</label>
         <label>قوة الرامي المريحة <output id="strOut"></output> رطل
           <input type="range" id="strIn" min="20" max="120" step="5" value="45"></label>

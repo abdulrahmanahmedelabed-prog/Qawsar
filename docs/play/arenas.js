@@ -93,14 +93,14 @@ export function buildArena(mech, S) {
     for (let z = -2; z >= -120; z -= 4) for (const x of [-2.4, 2.4]) {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 5), wood); p.position.set(x, 2.5, z); group.add(p);
     }
-    obstacles.push({ name: 'سقف الرواق', test: (p0, p1) => (p1.y >= 5 && p1.z < -0.5 && p1.z > -121 && Math.abs(p1.x) < 2.6 ? p1.clone() : null) });
-    obstacles.push({ name: 'جانب الرواق', test: (p0, p1) => ((Math.abs(p1.x) > 2.3 && Math.abs(p1.x) < 2.6 && p1.z < -1 && p1.z > -121) ? p1.clone() : null) });
+    obstacles.push({ name: 'سقف الرواق', material: 'wood', test: (p0, p1) => (p1.y >= 5 && p1.z < -0.5 && p1.z > -121 && Math.abs(p1.x) < 2.6 ? p1.clone() : null) });
+    obstacles.push({ name: 'جانب الرواق', material: 'wood', test: (p0, p1) => ((Math.abs(p1.x) > 2.3 && Math.abs(p1.x) < 2.6 && p1.z < -1 && p1.z > -121) ? p1.clone() : null) });
   }
 
   if (mech.arena === 'clout') {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(30, 5, 1), lambert('#b7905c'));
     wall.position.set(0, 2.5, -60); group.add(wall);
-    obstacles.push({ name: 'السور', test: (p0, p1) => { const q = crossZ(p0, p1, -59.5); return q && Math.abs(q.x) < 15 && q.y < 5 ? q : null; } });
+    obstacles.push({ name: 'السور', material: 'stone', test: (p0, p1) => { const q = crossZ(p0, p1, -59.5); return q && Math.abs(q.x) < 15 && q.y < 5 ? q : null; } });
   }
 
   if (mech.arena === 'horse') {
@@ -142,7 +142,7 @@ export function buildArena(mech, S) {
       const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.4, 7), trunk); tr.position.set(x, 1.7, z); group.add(tr);
       const crown = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), leaf); crown.scale.y = 0.6; crown.position.set(x, 3.9, z); group.add(crown);
       const c = new THREE.Vector3(x, 3.9, z);
-      obstacles.push({ name: 'شجرة', test: (p0, p1) => segCylinder(p0, p1, x, z, 0.26, 3.4) || segSphere(p0, p1, c, 1.3) });
+      obstacles.push({ name: 'شجرة', material: 'wood', test: (p0, p1) => segCylinder(p0, p1, x, z, 0.26, 3.4) || segSphere(p0, p1, c, 1.3) });
       made++;
     }
   }
@@ -152,7 +152,7 @@ export function buildArena(mech, S) {
     const hill = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 16), lambert('#bf9a62'));
     hill.scale.set(1, 1, 1); hill.position.set(0, h - R, -d); group.add(hill);
     const c = hill.position.clone();
-    obstacles.push({ name: 'التل', ground: true, test: (p0, p1) => segSphere(p0, p1, c, R) });
+    obstacles.push({ name: 'التل', ground: true, material: 'sand', test: (p0, p1) => segSphere(p0, p1, c, R) });
   }
 
   if (mech.archerHeight) {
