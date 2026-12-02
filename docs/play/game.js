@@ -10,7 +10,7 @@ import { drawCertificate, saveImage } from './certificate.js';
 import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
 
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.3.2';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -727,7 +727,9 @@ let replay = null;
 function startReplay(fast) {
   if (!lastFlight || phase !== 'idle') return;
   const duration = lastFlight.path.length / 240;
-  replay = { t: 0, speed: fast ? Math.max(1, duration / 3) : 0.2 };
+  // slow: one fifth of real speed; fast: half speed, sped up so a long flight lasts about 4 s
+  replay = { t: 0, speed: fast ? Math.max(0.5, duration / 4) : 0.2 };
+  camera.position.copy(EYE); // the chase camera starts at the archer and glides after the arrow
   phase = 'replay';
   $('readout').hidden = true;
   flyingArrow.visible = true;
@@ -740,7 +742,7 @@ function updateReplay(dt) {
   const p = lastFlight.path[i], n = lastFlight.path[Math.min(lastFlight.path.length - 1, i + 1)];
   flyingArrow.position.set(p.x, p.y, p.z);
   if (n !== p) flyingArrow.lookAt(n.x, n.y, n.z);
-  if (i >= lastFlight.path.length - 1) { replay.end = (replay.end || 0) + dt; if (replay.end > (replay.speed > 0.5 ? 0.4 : 1)) { phase = 'idle'; flyingArrow.visible = false; replay = null; } }
+  if (i >= lastFlight.path.length - 1) { replay.end = (replay.end || 0) + dt; if (replay.end > 1.4) { phase = 'idle'; flyingArrow.visible = false; replay = null; } }
 }
 
 // ───────────────────────────── ghost trajectory ─────────────────────────────
@@ -1052,6 +1054,7 @@ function startLesson(L) {
 function updateLessonBar() {
   const bar = $('lessonBar');
   bar.hidden = !lesson && !challenge;
+  document.body.classList.toggle('with-bar', !bar.hidden);
   if (challenge) {
     const n = challenge.shots.length, total = challenge.ps.reduce((a, b) => a + b, 0);
     $('lessonText').textContent = `تحدٍّ: السهم ${Math.min(n + 1, CH.ARROWS_PER_ROUND)}/${CH.ARROWS_PER_ROUND} · المجموع ${total}` + (challenge.vs ? ` · خصمك ${challenge.vs.s}` : '');
@@ -1382,7 +1385,9 @@ function updateCamera(dt) {
   if (following) {
     const p = flyingArrow.position;
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(flyingArrow.quaternion);
-    camera.position.copy(p).addScaledVector(fwd, -1.1).add(new THREE.Vector3(0.18, 0.22, 0));
+    // chase camera: glide toward a spot just behind and above the arrow
+    const want = p.clone().addScaledVector(fwd, -1.3).add(new THREE.Vector3(0.2, 0.25, 0));
+    camera.position.lerp(want, 1 - Math.exp(-dt * (phase === 'replay' ? 10 / Math.max(0.2, replay.speed) : 14)));
     camera.lookAt(p.clone().addScaledVector(fwd, 3));
     return;
   }
