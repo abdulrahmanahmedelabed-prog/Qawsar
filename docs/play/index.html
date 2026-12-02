@@ -27,7 +27,7 @@
       <div class="chip" id="distChip">50 م</div>
       <div class="chip score" id="scoreChip">0</div>
     </header>
-    <div class="lesson-bar" id="lessonBar" hidden><span id="lessonText"></span><b id="lessonTimer" class="timer"></b><button id="exitLesson" class="btn ghost">إنهاء</button></div>
+    <div class="lesson-bar" id="lessonBar" hidden><span id="lessonText"></span><b id="lessonTimer" class="timer"></b><button id="restartLesson" class="btn ghost">أعد</button><button id="exitLesson" class="btn ghost">إنهاء</button></div>
 
     <!-- shot readout -->
     <section class="readout" id="readout" hidden>
@@ -41,6 +41,7 @@
       <div class="draw-meter" aria-label="مقدار السحب"><div id="drawFill"></div><span id="drawLabel">اضغط مطوّلاً للسحب، حرّك للتصويب، ارفع إصبعك للإطلاق</span></div>
       <div class="btn-row">
         <button id="viewBtn" class="btn">منظور: أول</button>
+        <button id="fastReplayBtn" class="btn" disabled>إعادة سريعة</button>
         <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
         <button id="lessonsBtn" class="btn primary">الدروس</button>
         <button id="hallBtn" class="btn">لوحة الشرف</button>

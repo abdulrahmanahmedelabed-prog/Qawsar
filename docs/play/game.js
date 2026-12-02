@@ -587,6 +587,7 @@ function land(hit) {
   if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) setTimeout(() => { if (phase !== 'flying') resetTarget(); }, 1200);
   lastFlight = { path: f.path.slice(), point: hit.point.clone() };
   $('replayBtn').disabled = false;
+  $('fastReplayBtn').disabled = false;
   landedHold = view === 'arrow' ? 1.3 : 0;
 
   showReadout(res, [
@@ -718,19 +719,24 @@ function showReadout(res, rows, tip) {
 
 // ───────────────────────────── replay ─────────────────────────────
 let replay = null;
-$('replayBtn').addEventListener('click', () => {
+// slow: one fifth of real speed. fast: real speed, sped up so no replay lasts over 3 s.
+function startReplay(fast) {
   if (!lastFlight || phase !== 'idle') return;
-  replay = { i: 0, t: 0 };
+  const duration = lastFlight.path.length / 240;
+  replay = { t: 0, speed: fast ? Math.max(1, duration / 3) : 0.2 };
   phase = 'replay';
+  $('readout').hidden = true;
   flyingArrow.visible = true;
-});
+}
+$('replayBtn').addEventListener('click', () => startReplay(false));
+$('fastReplayBtn').addEventListener('click', () => startReplay(true));
 function updateReplay(dt) {
-  replay.t += dt * 0.2 * 240; // 0.2× speed in substeps
+  replay.t += dt * replay.speed * 240; // path is sampled every 1/240 s
   const i = Math.min(lastFlight.path.length - 1, Math.floor(replay.t));
   const p = lastFlight.path[i], n = lastFlight.path[Math.min(lastFlight.path.length - 1, i + 1)];
   flyingArrow.position.set(p.x, p.y, p.z);
   if (n !== p) flyingArrow.lookAt(n.x, n.y, n.z);
-  if (i >= lastFlight.path.length - 1) { replay.end = (replay.end || 0) + dt; if (replay.end > 1) { phase = 'idle'; flyingArrow.visible = false; replay = null; } }
+  if (i >= lastFlight.path.length - 1) { replay.end = (replay.end || 0) + dt; if (replay.end > (replay.speed > 0.5 ? 0.4 : 1)) { phase = 'idle'; flyingArrow.visible = false; replay = null; } }
 }
 
 // ───────────────────────────── ghost trajectory ─────────────────────────────
@@ -798,6 +804,7 @@ addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('select,input')) return;
   sfx.unlock();
   if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startDraw(); }
+  if (e.code === 'KeyR' && !e.repeat) startReplay(!e.shiftKey);
   keys.add(e.code);
 });
 addEventListener('keyup', (e) => {
@@ -1106,6 +1113,7 @@ function exitLesson() {
 $('lessonsBtn').addEventListener('click', () => { renderLessons(); $('lessons').hidden = false; });
 $('closeLessons').addEventListener('click', () => { $('lessons').hidden = true; });
 $('exitLesson').addEventListener('click', () => { if (challenge) endChallenge(false); else exitLesson(); });
+$('restartLesson').addEventListener('click', () => { if (phase === 'flying') return; if (challenge) startChallenge(challenge.vs); else if (lesson) startLesson(lesson.L); });
 
 // ── bows that are still locked
 function refreshBowLocks() {
@@ -1174,7 +1182,7 @@ $('newPlayerBtn').addEventListener('click', () => showPanel('لاعب جديد',
 function startChallenge(vs) {
   if (arMode) { showToast('التحدّي يُلعب في الميدان العادي، لا في الواقع المعزز'); return; }
   if (lesson) exitLesson();
-  const saved = { ...S };
+  const saved = challenge ? challenge.saved : { ...S }; // restarting keeps the original settings
   if (vs) Object.assign(S, { bow: vs.bow, drawWeight: vs.dw, arrow: vs.arrow, target: vs.tg, distance: vs.d, windSpeed: vs.windSpeed, windFrom: vs.windFrom, gust: vs.gust, temperature: vs.T, humidity: vs.H, altitude: vs.A });
   Object.assign(S, { motion: 'static' });
   if (!isFace(S.target)) S.target = 'face';
