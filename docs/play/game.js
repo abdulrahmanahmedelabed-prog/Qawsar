@@ -11,8 +11,9 @@ import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
 import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
+import { ArcherRig } from './archer.js';
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -415,16 +416,9 @@ function placeVM() {
   vm.scale.setScalar(camera.aspect < 1 ? 0.3 : 0.42); // narrower view in portrait
 }
 
-const archer = new THREE.Group();
-{
-  const cloth = mat('#e9dfc8'), skin = mat('#b9875e');
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.75, 4, 12), cloth); body.position.y = 1.0; archer.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), skin); head.position.y = 1.62; archer.add(head);
-  const sh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), mat('#7a2e22')); sh.scale.set(1, 0.55, 1); sh.position.y = 1.72; archer.add(sh);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.62), cloth); arm.rotation.x = Math.PI / 2; arm.position.set(-0.06, 1.42, -0.33); archer.add(arm);
-  const tpBow = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.014, 6, 30, Math.PI * 0.9), bowMat);
-  tpBow.rotation.set(0, Math.PI / 2, Math.PI / 2 + Math.PI * 0.05); tpBow.position.set(-0.06, 1.42, -0.1); archer.add(tpBow);
-}
+// third-person archer: a masked figure, eyes and hair showing, man or woman alike
+const archerRig = new ArcherRig();
+const archer = archerRig.group;
 scene.add(archer);
 
 // ───────────────────────────── arrows in flight / stuck ─────────────────────────────
@@ -1013,7 +1007,12 @@ function updateHUD() {
   sfx.wind(arMode ? 0 : w.speed);
   $('windArrow').parentNode.style.transform = `rotate(${w.from + 180 - yaw}deg)`;
   if (T.obj) {
-    const d = Math.hypot(T.obj.position.x, T.obj.position.z);
+    let d = Math.hypot(T.obj.position.x, T.obj.position.z);
+    if (arMode) { // from where you stand now to the target
+      const c = new THREE.Vector3(), t = new THREE.Vector3();
+      (arMode === 'xr' ? renderer.xr.getCamera() : camera).getWorldPosition(c); T.obj.getWorldPosition(t);
+      d = Math.hypot(t.x - c.x, t.z - c.z);
+    }
     $('distChip').textContent = mech.hideDistance ? '؟ م' : `${d.toFixed(0)} م`;
   }
   // wind socks: point downwind, droop less as speed rises
@@ -1515,6 +1514,26 @@ controller.addEventListener('selectend', () => {
 scene.add(controller);
 renderer.xr.addEventListener('sessionend', () => { if (arMode === 'xr') leaveAR(); });
 
+// ───────────────────────────── AR: the target never stands inside or behind a real wall ─────────────────────────────
+const fit = { t: 0, strikes: 0 };
+function fitTargetToRoom(dt) {
+  fit.t -= dt;
+  if (fit.t > 0 || !arWorld.depth || xrPlacing || !T.obj || phase === 'flying' || T.state !== 'alive') return;
+  fit.t = 0.35;
+  const p = T.obj.getWorldPosition(new THREE.Vector3());
+  if (!isFace(T.kind)) p.y += T.kind === 'bird' ? 0 : 0.5; // look at the body, not the feet
+  const c = arWorld.compare(p);
+  if (!c || c.real > c.along - 0.35) { fit.strikes = 0; return; }
+  if (++fit.strikes < 2) return;            // two readings in a row, so a passer-by does not move it
+  fit.strikes = 0;
+  const newDist = Math.round((T.dist - (c.along - c.real) - 0.6) * 10) / 10;
+  if (newDist < 1.2) { showToast('لا توجد مساحة كافية أمامك: الجدار قريب جداً'); return; }
+  T.dist = newDist; T.baseZ = -newDist; T.obj.position.z = -newDist;
+  if (!lesson && !challenge) { if (arDistanceBefore == null) arDistanceBefore = S.distance; S.distance = newDist; syncControls(); }
+  buildBackstop();
+  showToast(`قرّبنا الهدف إلى ${newDist.toFixed(1)} م ليكون أمام الجدار الحقيقي`);
+}
+
 // ───────────────────────────── arrow camera window (picture in picture) ─────────────────────────────
 let pip = null;
 function pipWanted() {
@@ -1560,6 +1579,11 @@ function updateCamera(dt) {
   vm.visible = view === 'fp' && phase !== 'replay';
   archer.visible = view === 'tp';
   archer.rotation.y = -yaw * DEG;
+  if (archer.visible) {
+    const [len, reflex] = BOW_SHAPE[S.bow] || BOW_SHAPE.arabic;
+    const limb = S.golden && passed(prof(), GOLDEN_UNLOCK) ? '#c9a227' : (BOW_STYLE[S.bow] || BOW_STYLE.arabic)[0];
+    archerRig.update(ap * DEG, draw, { length: Math.min(len, 1.9), reflex, limb }, phase === 'drawing');
+  }
   const following = (phase === 'flying' || phase === 'replay') && (view === 'arrow' || phase === 'replay');
   if (following) {
     const p = flyingArrow.position;
@@ -1578,7 +1602,7 @@ function updateCamera(dt) {
     return;
   }
   if (view === 'tp') {
-    const back = new THREE.Vector3(1.25, 2.3, 3.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
+    const back = new THREE.Vector3(1.0, 2.05, 2.7).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
     camera.position.copy(back).add(new THREE.Vector3(rider.x, SHOT_ORIGIN.y - 1.5, 0));
     const d = P.aimVector(ay, ap);
     camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
@@ -1643,6 +1667,7 @@ function loop(now) {
     sun.target.position.copy(tp); sun.position.copy(tp).add(SUN_OFFSET);
   }
   updatePip(rdt);
+  if (arMode === 'xr' || debugDepth) fitTargetToRoom(rdt);
   updateDrawUI();
   updateHUD();
   renderer.render(scene, camera);
@@ -1663,6 +1688,9 @@ renderer.setAnimationLoop(loop);
 window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
+  rig: () => archerRig, cam: () => camera, tdist: () => T.dist,
+  /** Test hook: stop the loop and render one frame from a given camera pose. */
+  renderOnce(pos, look) { renderer.setAnimationLoop(null); archer.visible = true; camera.position.set(...pos); camera.lookAt(...look); renderer.render(scene, camera); },
   fakeDepth(d) {
     debugDepth = d > 0;
     camera.updateMatrixWorld();

@@ -119,7 +119,14 @@ export class ARWorld {
     if (this.hitSource) {
       const hits = frame.getHitTestResults(this.hitSource);
       const p = hits.length ? hits[0].getPose(ref) : null;
-      this.hitPose = p ? new THREE.Vector3(p.transform.position.x, p.transform.position.y, p.transform.position.z) : null;
+      this.hitPose = null;
+      if (p) {
+        // accept only floor-like surfaces: the hit's up axis must point up (walls and tables' edges are rejected)
+        const o = p.transform.orientation;
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(o.x, o.y, o.z, o.w));
+        const below = p.transform.position.y < this.camPos.y - 0.4;
+        if (up.y > 0.85 && below) this.hitPose = new THREE.Vector3(p.transform.position.x, p.transform.position.y, p.transform.position.z);
+      }
     }
     this.reticle.visible = placing && !!this.hitPose;
     if (this.reticle.visible) this.reticle.position.copy(this.hitPose);
@@ -164,6 +171,18 @@ export class ARWorld {
     const real = this.depthAt((ndc.x + 1) / 2, (1 - ndc.y) / 2);
     if (!real || real > 8 || along < real + 0.06) return null;    // nothing known, too far, or still in front
     return this.camPos.clone().lerp(p, real / along);
+  }
+
+  /** For a world point: its depth from the phone, and the real surface's depth along the same line of sight. */
+  compare(p) {
+    if (!this.depth) return null;
+    const v = p.clone().applyMatrix4(this.viewMatrix);
+    const along = -v.z;
+    if (along < 0.5) return null;
+    const ndc = v.clone().applyMatrix4(this.projMatrix);
+    if (Math.abs(ndc.x) > 0.95 || Math.abs(ndc.y) > 0.95) return null;
+    const real = this.depthAt((ndc.x + 1) / 2, (1 - ndc.y) / 2);
+    return real > 0.2 ? { real, along } : null;
   }
 
   /** The real surface's facing direction near a hit, from neighbouring depth samples. */
