@@ -76,6 +76,13 @@ td.y { color: var(--ok); font-weight: 700; } td.n { color: var(--bad); } td.p { 
 .dl-card { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 6px; }
 .dl-card p { flex: 1; }
 .dl-card .btn { align-self: flex-start; margin-top: 8px; padding: 8px 16px; }
+.note { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+.h3 { font-size: 22px; margin: 34px 0 12px; }
+.links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.links-grid ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.links-grid li { margin: 6px 0; }
+.links-grid a { text-decoration: none; }
+.links-grid a:hover { text-decoration: underline; }
 footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -83,13 +90,13 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
 <div class="wrap">
   <nav>
     <a class="logo" href="./"><img src="icon.svg" alt="">قوسر</a>
-    <div class="links"><a href="#download">تحميل</a><a href="#features">المزايا</a><a href="#bows">الأقواس</a><a href="#science">العلم</a><a href="#compare">المقارنة</a><a href="#roadmap">الخطة</a></div>
+    <div class="links"><a href="#download">تحميل</a><a href="#links">الروابط</a><a href="#features">المزايا</a><a href="#bows">الأقواس</a><a href="#science">العلم</a><a href="#compare">المقارنة</a><a href="#roadmap">الخطة</a></div>
     <a class="btn primary" href="play/">جرّب الآن</a>
   </nav>
 
   <header class="hero">
     <div>
-      <span class="eyebrow">واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
+      <span class="eyebrow">الإصدار 0.5.1 · واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
       <h1>ارمِ كما رمى <em>الأوّلون</em>،<br>وتعلّم بعلم اليوم.</h1>
       <p class="lead">قوسر ميدان رماية في جيبك: أقواس عربية ومغولية وتركية ورومية وغيرها، وسهام تطير وفق قوانين الفيزياء مع الريح والحرارة، وأهداف ثابتة ومتحركة ورحلات صيد للغزلان والطيور. ومعك مدرّب ذكي يشرح لك سبب كل رمية.</p>
       <div class="cta">
@@ -110,10 +117,58 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
     <h2>حمّل قوسر</h2>
     <p class="sub">مجاني ومفتوح المصدر بالكامل، ويعمل دون إنترنت بعد التحميل.</p>
     <div class="grid dl">
-      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk"><div class="ic">🤖</div><h3>Android</h3><p>ملف APK. عند التثبيت اسمح بالتثبيت من «مصادر غير معروفة»، لأن التطبيق ليس على Google Play بعد.</p><span class="btn primary">تحميل APK</span></a>
+      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk"><div class="ic">🤖</div><h3>Android</h3><p>ملف APK. عند التثبيت اسمح بالتثبيت من «مصادر غير معروفة»، لأن التطبيق ليس على Google Play بعد. فيه الواقع المعزز بالكاميرا ومدرّب القوس الحقيقي.</p><span class="btn primary">تحميل APK</span></a>
       <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe"><div class="ic">💻</div><h3>Windows</h3><p>ملف EXE يعمل مباشرة دون تثبيت. إن ظهر تحذير SmartScreen فاضغط «More info» ثم «Run anyway»، لأن الملف غير موقّع بعد.</p><span class="btn primary">تحميل EXE</span></a>
-      <a class="card dl-card" href="play/"><div class="ic">🌐</div><h3>المتصفح والواقع المعزز</h3><p>يعمل على أي جهاز دون تحميل. الواقع المعزز متاح في Chrome على Android. أضفه إلى الشاشة الرئيسية ليعمل دون إنترنت.</p><span class="btn">افتح الميدان</span></a>
+      <a class="card dl-card" href="play/"><div class="ic">🌐</div><h3>المتصفح</h3><p>يعمل على أي جهاز دون تحميل. التتبّع الكامل للمكان والعمق متاحان في Chrome على Android. أضفه إلى الشاشة الرئيسية ليعمل دون إنترنت.</p><span class="btn">افتح الميدان</span></a>
       <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar"><div class="ic">⌨️</div><h3>الكود المصدري</h3><p>كل الكود على GitHub برخصة MIT: انسخه وعدّله وساهم فيه. اقتراحاتك وتقارير الأخطاء مرحّب بها.</p><span class="btn">GitHub</span></a>
+    </div>
+    <p class="note">كل الإصدارات السابقة وملاحظاتها: <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases">صفحة الإصدارات</a>.</p>
+
+    <h3 class="h3">هل يعمل على جهازي؟</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>الجهاز</th><th>الميدان والدروس</th><th>الواقع المعزز</th><th>مدرّب القوس الحقيقي</th></tr></thead>
+      <tbody>
+        <tr><td>جوال Android فيه جيروسكوب ويدعم ARCore</td><td class="y">كامل</td><td class="y">كامل في Chrome (أرض، ظلال، جدران). وفي التطبيق: بالكاميرا</td><td class="y">دقة عالية</td></tr>
+        <tr><td>جوال بلا جيروسكوب (مثل Redmi 15C)</td><td class="y">كامل</td><td class="p">بالكاميرا والبوصلة، أو بالميلان مع التصويب بالإصبع، بدقة أقل</td><td class="p">تقديري: الميلان والإطلاق، دون قفزة القوس الجانبية</td></tr>
+        <tr><td>iPhone وiPad</td><td class="y">كامل في Safari</td><td class="p">بالكاميرا والحساسات (لا يدعم Safari التتبّع الكامل)</td><td class="y">دقة عالية</td></tr>
+        <tr><td>كمبيوتر Windows أو أي متصفح</td><td class="y">كامل</td><td class="n">يحتاج جوالاً</td><td class="n">يحتاج جوالاً</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">التطبيق يفحص حساسات جهازك بنفسه، ويختار أفضل بديل متاح، ويخبرك بمستوى الدقة.</p>
+  </section>
+
+  <section id="links">
+    <h2>كل الروابط</h2>
+    <p class="sub">افتح أي جزء من قوسر مباشرة.</p>
+    <div class="links-grid">
+      <div class="card"><h3>داخل التطبيق</h3><ul>
+        <li><a href="play/">ميدان الرماية</a></li>
+        <li><a href="play/#lessons">الدروس: التأسيس والاحتراف والأساطير</a></li>
+        <li><a href="play/#trainer">مدرّب القوس الحقيقي</a></li>
+        <li><a href="play/#ar">الواقع المعزز</a></li>
+        <li><a href="play/#hall">لوحة الشرف والشهادات ورمز التحدّي</a></li>
+        <li><a href="play/#settings">الإعدادات: القوس والسهم والهدف والطقس</a></li>
+      </ul></div>
+      <div class="card"><h3>التحميل</h3><ul>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android (APK)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows (EXE)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases">كل الإصدارات</a></li>
+      </ul></div>
+      <div class="card"><h3>المشروع</h3><ul>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">الكود على GitHub</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar#readme">دليل المشروع (README)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/design/SPEC.md">مواصفات المنتج ونموذج الفيزياء</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/LICENSE">الرخصة (MIT)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ أو اقترح ميزة</a></li>
+      </ul></div>
+      <div class="card"><h3>في هذه الصفحة</h3><ul>
+        <li><a href="#features">المزايا</a></li>
+        <li><a href="#bows">الأقواس الثلاثة عشر</a></li>
+        <li><a href="#science">ما الذي يؤثّر فعلاً في السهم</a></li>
+        <li><a href="#compare">المقارنة مع ما في السوق</a></li>
+        <li><a href="#weak">نقاط الضعف وكيف نغلقها</a></li>
+        <li><a href="#roadmap">الخطة</a></li>
+      </ul></div>
     </div>
   </section>
 
@@ -166,6 +221,8 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
         <tr><td>واقع معزز على الجوال</td><td class="n">نادر</td><td class="n">نظارة مطلوبة</td><td class="n">لا</td><td class="y">نعم</td></tr>
         <tr><td>تحليل أخطاء ومدرّب</td><td class="n">لا</td><td class="n">لا</td><td class="y">إحصاءات</td><td class="y">تحليل وأسباب</td></tr>
         <tr><td>صيد بمعايير أخلاقية</td><td class="p">صيد بلا معايير</td><td class="p">نادر</td><td class="n">لا</td><td class="y">طاقة ومقتل</td></tr>
+        <tr><td>مدرّب لقوسك الحقيقي</td><td class="n">لا</td><td class="n">لا</td><td class="y">بجهاز يُشترى منفصلاً</td><td class="y">بحساسات جوالك</td></tr>
+        <tr><td>واقع معزز ينسجم مع المكان (أرض، ظلال، جدران)</td><td class="n">لا</td><td class="p">في النظارات فقط</td><td class="n">لا</td><td class="y">نعم</td></tr>
         <tr><td>يعمل بلا إنترنت</td><td class="p">غالباً لا</td><td class="y">نعم</td><td class="p">جزئياً</td><td class="y">نعم</td></tr>
         <tr><td>عربي أولاً وتراث الرماية العربية</td><td class="n">لا</td><td class="n">لا</td><td class="n">لا</td><td class="y">نعم</td></tr>
       </tbody>
@@ -178,12 +235,14 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
     <div class="scroll"><table>
       <thead><tr><th>الضعف</th><th>الحل</th><th>الحالة</th></tr></thead>
       <tbody>
-        <tr><td>الجوال ليس قوساً، فلا مقاومة عضلية</td><td>ملحق قوس بشريط مطاطي يُثبَّت فيه الجوال، ووضع يُركَّب فيه الجوال على قوس حقيقي ويقيس الاهتزاز والإطلاق بالحساسات</td><td>مخطط</td></tr>
-        <tr><td>تتبّع الواقع المعزز يضعف في الشمس الحادة والمسافات البعيدة</td><td>الأهداف البعيدة افتراضية بالكامل، ونثبّت فقط مستوى الأرض القريب</td><td>في النموذج</td></tr>
-        <tr><td>الواقع المعزز في المتصفح غير مدعوم على iPhone</td><td>التطبيق الأصلي مبني بـ Unity و AR Foundation، أي ARKit و ARCore</td><td>المرحلة 2</td></tr>
-        <tr><td>البطارية وحرارة الجهاز</td><td>جلسات قصيرة، ووضع توفير يقلّل معدل الإطارات وجودة الظلال</td><td>مخطط</td></tr>
-        <tr><td>أرقام الأقواس التاريخية تقديرية</td><td>معايرتها بقياسات حقيقية (كرونوغراف) بالتعاون مع صنّاع أقواس تقليدية</td><td>مخطط</td></tr>
-        <tr><td>يُنظر إليه كلعبة لا كأداة تدريب</td><td>وضع «مدرّب» منفصل بخطط تدريب وإحصاءات جادة، وتحليل وضعية الجسم بالكاميرا (MediaPipe، بلا إنترنت)</td><td>المرحلة 3</td></tr>
+        <tr><td>الجوال ليس قوساً، فلا مقاومة عضلية</td><td>«مدرّب القوس الحقيقي»: ثبّت الجوال على قوسك الحقيقي فيقيس الثبات والإطلاق والميلان. والخطوة التالية ملحق بشريط مطاطي للتدريب في البيت</td><td class="y">جزئياً منجز</td></tr>
+        <tr><td>جوالات بلا جيروسكوب</td><td>بدائل تلقائية: البوصلة وحساس التسارع، أو الميلان مع التصويب بالإصبع، مع تنبيه بمستوى الدقة</td><td class="y">منجز</td></tr>
+        <tr><td>الواقع المعزز لا يعرف شكل المكان في وضع الكاميرا</td><td>في Chrome مع ARCore: وضع الهدف على الأرض، والعمق للجدران والحجب. وفي وضع الكاميرا: حائط خلف الهدف تحدد بُعده</td><td class="y">منجز</td></tr>
+        <tr><td>التتبّع الكامل غير متاح داخل تطبيق Android ولا على iPhone</td><td>نسخة أصلية بـ Unity و AR Foundation، أي ARKit و ARCore</td><td class="p">المرحلة 2</td></tr>
+        <tr><td>الرامي مبني من أشكال بسيطة</td><td>نموذج بشري ثلاثي الأبعاد مجاني الترخيص (CC0) بهيكل عظمي وحركات</td><td class="p">مخطط</td></tr>
+        <tr><td>أرقام الأقواس التاريخية تقديرية</td><td>معايرتها بقياسات حقيقية (كرونوغراف) بالتعاون مع صنّاع أقواس تقليدية</td><td class="p">مخطط</td></tr>
+        <tr><td>البطارية وحرارة الجهاز</td><td>وضع توفير يقلّل معدل الإطارات وجودة الظلال</td><td class="p">مخطط</td></tr>
+        <tr><td>نسخة عربية فقط</td><td>نسخة إنجليزية للوصول إلى السوق العالمي</td><td class="p">مخطط</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -191,13 +250,20 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
   <section id="roadmap" class="road">
     <h2>الخطة</h2>
     <div class="grid">
-      <div class="card"><h3>المرحلة 1 — الآن</h3><ol><li><b>✓</b> محرك فيزياء مختبَر</li><li><b>✓</b> ميدان ويب ثلاثي الأبعاد بلا إنترنت</li><li><b>✓</b> واقع معزز WebXR على Android</li><li><b>✓</b> مدرّب ومنظوران وإعادة بطيئة</li><li><b>✓</b> 36 درساً وتحدياً، وأرنب وحبارى، وأصوات</li><li><b>✓</b> تطبيق Android و Windows مع واقع معزز</li><li><b>✓</b> رتب وشهادات ولوحة شرف ورمز تحدٍّ</li></ol></div>
-      <div class="card"><h3>المرحلة 2 — التطبيق الأصلي</h3><ol><li>Unity + AR Foundation</li><li>نقل محرك الفيزياء نفسه</li><li>نماذج ثلاثية الأبعاد احترافية وأصوات</li><li>النشر على iOS و Android</li></ol></div>
-      <div class="card"><h3>المرحلة 3 — التدريب الجاد</h3><ol><li>تحليل وضعية الجسم بالكاميرا</li><li>ملحق القوس والحساسات</li><li>لوحة شرف عالمية (باختيارك، باسم مستعار)</li></ol></div>
+      <div class="card"><h3>المرحلة 1 — منجزة</h3><ol>
+        <li><b>✓</b> محرك فيزياء مختبَر، و13 قوساً، وطقس حقيقي</li>
+        <li><b>✓</b> 36 درساً وتحدياً، ورتب وشهادات ولوحة شرف ورمز تحدٍّ</li>
+        <li><b>✓</b> واقع معزز: وضع الهدف على الأرض، وعمق وجدران وظلال</li>
+        <li><b>✓</b> مؤثرات وأصوات حقيقية، وكاميرا تلاحق السهم</li>
+        <li><b>✓</b> مدرّب القوس الحقيقي بحساسات الجوال</li>
+        <li><b>✓</b> تطبيق Android و Windows، وبدائل للجوالات بلا جيروسكوب</li>
+      </ol></div>
+      <div class="card"><h3>المرحلة 2 — التطبيق الأصلي</h3><ol><li>Unity + AR Foundation على Android و iPhone</li><li>نقل محرك الفيزياء نفسه</li><li>رامٍ بنموذج بشري حقيقي وحركات</li><li>النشر على المتاجر</li></ol></div>
+      <div class="card"><h3>المرحلة 3 — التدريب الجاد</h3><ol><li>تحليل وضعية الجسم بالكاميرا</li><li>نسخة إنجليزية</li><li>لوحة شرف عالمية (باختيارك، باسم مستعار)</li><li>ملحق القوس للتدريب في البيت</li></ol></div>
     </div>
   </section>
 
-  <footer>قوسر · مفتوح المصدر برخصة MIT · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">الكود على GitHub</a> · <a href="play/">افتح الميدان</a><br>أرقام الأقواس تقديرات تعليمية.</footer>
+  <footer>قوسر 0.5.1 · مفتوح المصدر برخصة MIT · <a href="play/">الميدان</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">GitHub</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ</a><br>أرقام الأقواس تقديرات تعليمية.</footer>
 </div>
 <script type="module">
   import { BOWS, ARROWS, launch } from './play/physics.js';

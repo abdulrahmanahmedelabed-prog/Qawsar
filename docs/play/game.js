@@ -1692,6 +1692,17 @@ addEventListener('resize', () => {
 });
 
 const bowTrainer = initTrainerUI({ $, sfx, showToast });
+// direct links from the landing page: play/#lessons, #hall, #trainer, #ar, #settings
+function openFromHash() {
+  const h = location.hash.slice(1);
+  if (h === 'lessons') { renderLessons(); $('lessons').hidden = false; }
+  else if (h === 'hall') { renderHall(); $('hall').hidden = false; }
+  else if (h === 'trainer') $('trainerBtn').click();
+  else if (h === 'settings') $('settings').hidden = false;
+  else if (h === 'ar') toggleAR(); // shows the AR chooser; starting still needs a tap
+}
+addEventListener('hashchange', openFromHash);
+setTimeout(openFromHash, 300);
 $('scoreChip').textContent = totalScore;
 $('versionText').textContent = `قوسر ${APP_VERSION}`;
 refreshBowLocks();
