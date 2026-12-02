@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { ARButton } from './vendor/ARButton.js';
 import * as P from './physics.js';
+import { ANIMALS, animate } from './animals.js';
+import { Sfx } from './audio.js';
+import { LESSONS, starsFor } from './lessons.js';
 
 const $ = (id) => document.getElementById(id);
 const DEG = Math.PI / 180;
@@ -21,6 +24,8 @@ const S = { ...DEFAULTS, ...store.get('settings', {}) };
 if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
 if (!P.ARROWS[S.arrow]) S.arrow = P.BOWS[S.bow].arrow;
 const save = () => store.set('settings', S);
+const sfx = new Sfx();
+sfx.setMuted(store.get('muted', false));
 
 const bow = () => ({ ...P.BOWS[S.bow], drawWeight: S.drawWeight });
 const arrow = () => P.ARROWS[S.arrow];
@@ -66,6 +71,27 @@ const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...ext
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 170), mat('#b89a62'));
   lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.01, -85);
   world.add(lane);
+}
+
+// sky dome (vertical gradient) and distant dunes
+{
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color('#4f8fc6') }, mid: { value: new THREE.Color('#c9dde6') }, bot: { value: new THREE.Color('#e6d3aa') } },
+    vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }',
+    fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = h > 0.0 ? mix(mid, top, pow(h, 0.55)) : bot; gl_FragColor = vec4(c, 1.0); \n#include <colorspace_fragment>\n}',
+  }));
+  world.add(sky);
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(18, 32), new THREE.MeshBasicMaterial({ color: '#fff6dc', fog: false }));
+  sunDisc.position.set(-260, 420, -380); sunDisc.lookAt(0, 0, 0); world.add(sunDisc);
+  const duneMat = mat('#c49d63');
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2, r = 330 + Math.random() * 120;
+    const d = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 10), duneMat);
+    d.scale.set(60 + Math.random() * 70, 10 + Math.random() * 16, 40 + Math.random() * 30);
+    d.position.set(Math.sin(a) * r, -2, -Math.cos(a) * r); d.rotation.y = Math.random() * 3;
+    world.add(d);
+  }
 }
 
 function labelSprite(text, size = 0.9, color = '#3b2a12') {
@@ -156,71 +182,36 @@ function buildFace(qirtas) {
   return g;
 }
 
-function buildDeer() {
-  const g = new THREE.Group(); // faces local +x
-  const hide = mat('#a46f3e'), pale = mat('#e8d6b8'), dark = mat('#3a2717');
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), hide);
-  body.scale.set(0.62, 0.27, 0.22); body.position.y = 0.95; g.add(body);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), pale);
-  belly.scale.set(0.5, 0.16, 0.18); belly.position.set(0, 0.83, 0); g.add(belly);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.55), hide);
-  neck.position.set(0.58, 1.22, 0); neck.rotation.z = -0.7; g.add(neck);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), hide);
-  head.scale.set(0.2, 0.1, 0.09); head.position.set(0.86, 1.44, 0); g.add(head);
-  for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 6), hide);
-    ear.position.set(0.76, 1.56, 0.06 * s); ear.rotation.x = 0.5 * s; g.add(ear);
-    const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.016, 0.28), dark);
-    horn.position.set(0.8, 1.64, 0.035 * s); horn.rotation.z = 0.35; g.add(horn);
-  }
-  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), pale); tail.position.set(-0.62, 1.02, 0); g.add(tail);
-  T.legs = [];
-  const legGeo = new THREE.CylinderGeometry(0.03, 0.022, 0.8);
-  legGeo.translate(0, -0.4, 0);
-  for (const [lx, lz] of [[0.42, 0.1], [0.42, -0.1], [-0.42, 0.1], [-0.42, -0.1]]) {
-    const l = new THREE.Mesh(legGeo, hide); l.position.set(lx, 0.82, lz); g.add(l); T.legs.push(l);
-  }
-  // vital zone (heart/lungs) just behind the front leg, lower third of the chest
-  T.vital = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff3b2f', transparent: true, opacity: 0.28, depthWrite: false }));
-  T.vital.position.set(0.3, 0.9, 0); g.add(T.vital);
-  return g;
-}
-
-function buildBird() {
-  const g = new THREE.Group(); // faces local +x
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), mat('#5b5048'));
-  body.scale.set(0.17, 0.07, 0.07); g.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat('#3c342e')); head.position.x = 0.17; g.add(head);
-  T.wings = [];
-  for (const s of [-1, 1]) {
-    const pivot = new THREE.Group();
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.32), mat('#6d6258', { side: THREE.DoubleSide }));
-    w.rotation.x = -Math.PI / 2; w.position.z = 0.16 * s; pivot.add(w);
-    g.add(pivot); T.wings.push({ pivot, s });
-  }
-  return g;
-}
+const isFace = (k) => k === 'face' || k === 'qirtas';
+let A = null; // current animal: { obj, legs, wings, vital, hit, name, energy, ... }
 
 function resetTarget() {
   for (let i = stuck.length - 1; i >= 0; i--) if (stuck[i].parent !== scene) stuck.splice(i, 1);
   targetRoot.clear();
   T.kind = S.target;
-  T.obj = T.kind === 'face' || T.kind === 'qirtas' ? buildFace(T.kind === 'qirtas') : T.kind === 'deer' ? buildDeer() : buildBird();
+  A = null;
+  if (isFace(T.kind)) T.obj = buildFace(T.kind === 'qirtas');
+  else { A = (ANIMALS[T.kind] || ANIMALS.deer)(); T.obj = A.obj; }
+  T.vital = A?.vital || null;
   targetRoot.add(T.obj);
   T.obj.rotation.order = 'YXZ';
-  T.state = 'alive'; T.timer = 0; T.flee = 0; T.fall = 0; T.dir = 1;
+  T.state = 'alive'; T.timer = 0; T.flee = 0; T.fall = 0; T.dir = 1; T.zig = 1;
+  T.flying = T.kind === 'bird' && S.motion !== 'static';
   placeTarget();
 }
 
 function placeTarget() {
   const o = T.obj;
-  o.position.x = 0;
-  o.position.z = -S.distance;
+  o.position.set(0, 0, -S.distance);
   o.rotation.set(0, 0, 0);
-  if (T.kind === 'face' || T.kind === 'qirtas') o.position.y = 1.3;
-  else if (T.kind === 'deer') o.position.y = 0;
-  else o.position.y = S.motion === 'static' ? 3 : 6 + Math.random() * 4;
-  if (T.kind === 'bird' && S.motion === 'static') o.position.y = 3;
+  if (isFace(T.kind)) o.position.y = 1.3;
+  else if (T.kind === 'bird') {
+    o.position.y = S.motion === 'static' ? 3 : 6 + Math.random() * 4;
+    if (S.motion === 'static') { // perched on a post
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 3), mat('#6b4a24'));
+      post.position.y = -1.5 - 0.07; o.add(post);
+    }
+  }
   if (S.motion === 'crossing') o.position.x = -crossSpan() * (0.4 + Math.random() * 0.6);
   T.baseZ = -S.distance;
   if (T.vital) T.vital.visible = S.assist === 'beginner';
@@ -230,37 +221,46 @@ function placeTarget() {
 const crossSpan = () => Math.min(30, 6 + S.distance * 0.4);
 
 function orientTarget() {
-  if (T.kind !== 'deer' && T.kind !== 'bird') return;
+  if (isFace(T.kind)) return;
   const o = T.obj;
   if (S.motion === 'approaching') o.rotation.y = -Math.PI / 2;
   else if (S.motion === 'receding') o.rotation.y = Math.PI / 2;
   else o.rotation.y = T.dir > 0 ? 0 : Math.PI;
 }
 
+function scare(time = 2.5) {
+  T.state = 'fleeing'; T.timer = time;
+  if (A?.flushes) { T.flying = true; sfx.flutter(); }
+  if (T.kind === 'bird') sfx.flutter();
+}
+
 function updateTarget(dt) {
   const o = T.obj;
   if (!o) return;
-  const animal = T.kind === 'deer' || T.kind === 'bird';
   if (T.state === 'down') {
     T.timer -= dt;
-    if (T.kind === 'bird' && o.position.y > 0.08) { T.flee += 9.8 * dt; o.position.y = Math.max(0.08, o.position.y - T.flee * dt); }
-    if (T.kind === 'deer') { T.fall = Math.min(Math.PI / 2, (T.fall || 0) + dt * 3); o.rotation.x = T.fall; }
+    if (T.flying && o.position.y > 0.02) { T.flee += 9.8 * dt; o.position.y = Math.max(0.02, o.position.y - T.flee * dt); }
+    else if (A) { T.fall = Math.min(Math.PI / 2, T.fall + dt * 3); o.rotation.x = T.fall; }
     if (T.timer <= 0) resetTarget();
     return;
   }
   let speed = S.motion === 'static' ? 0 : S.targetSpeed;
+  if (A?.gait === 'walk' && !T.flying) speed = Math.min(speed, 2.5);
   if (T.state === 'fleeing') {
-    T.timer -= dt; speed = Math.max(speed, T.kind === 'bird' ? 14 : 11);
+    T.timer -= dt;
+    speed = T.flying ? 14 : T.kind === 'hare' ? 13 : 11;
     if (T.timer <= 0) { resetTarget(); return; }
   }
   const step = speed * dt;
-  if (T.state === 'fleeing' && S.motion !== 'crossing') {
-    // run/fly straight away from the archer
-    o.rotation.y = Math.PI / 2; o.position.z -= step;
-    if (T.kind === 'bird') o.position.y += step * 0.3;
+  if (T.state === 'fleeing') {
+    if (S.motion === 'crossing') o.position.x += T.dir * step;
+    else { o.rotation.y = Math.PI / 2; o.position.z -= step; }
+    if (T.flying) o.position.y = Math.min(14, o.position.y + step * (T.kind === 'bird' ? 0.3 : 0.45));
   } else if (S.motion === 'crossing') {
     o.position.x += T.dir * step;
-    if (Math.abs(o.position.x) > crossSpan() && T.state !== 'fleeing') { T.dir *= -1; orientTarget(); }
+    let flip = Math.abs(o.position.x) > crossSpan() && Math.sign(o.position.x) === T.dir;
+    if (T.kind === 'hare') { T.zig -= dt; if (T.zig <= 0) { T.zig = 0.6 + Math.random() * 1.2; if (Math.random() < 0.45) flip = true; } }
+    if (flip) { T.dir *= -1; orientTarget(); }
   } else if (S.motion === 'approaching') {
     o.position.z += step;
     if (-o.position.z < Math.max(5, S.distance * 0.2)) o.position.z = T.baseZ;
@@ -268,12 +268,9 @@ function updateTarget(dt) {
     o.position.z -= step;
     if (-o.position.z > S.distance + 45) o.position.z = T.baseZ;
   }
-  if (animal && speed > 0) {
-    const ph = clock * (T.kind === 'bird' ? 14 : 3 + speed * 1.2);
-    T.legs.forEach((l, i) => { l.rotation.z = Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.6 : 0)) * Math.min(0.7, 0.15 + speed * 0.06); });
-    T.wings.forEach(({ pivot, s }) => { pivot.rotation.x = s * Math.sin(ph) * 0.9; });
-  } else if (T.kind === 'bird') {
-    T.wings.forEach(({ pivot, s }) => { pivot.rotation.x = s * 0.15; });
+  if (A) {
+    animate(A, clock, speed, T.flying);
+    if (!T.flying && T.kind !== 'bird') o.position.y = A.hop || 0;
   }
 }
 
@@ -286,6 +283,14 @@ const BOW_SHAPE = { // length (m), reflex at tips, asym grip offset
 const vm = new THREE.Group(); // attached to the camera in first-person
 camera.add(vm);
 const bowMat = new THREE.MeshLambertMaterial({ color: '#6a3f1b' });
+// [limbs, tips/siyahs, grip] per bow
+const BOW_STYLE = {
+  arabic: ['#6b3d1c', '#3b2414', '#c8b28a'], rumi: ['#5e3820', '#2e1c10', '#bfa57a'], mongol: ['#7a5530', '#4a3018', '#3a2a1a'],
+  turkish: ['#7a2418', '#2a1a10', '#d8c49a'], persian: ['#5c2a1a', '#24140c', '#c9a46a'], hungarian: ['#6a4020', '#e0d2b0', '#4a2c14'],
+  korean: ['#1d1a18', '#5a3a1e', '#7a1f1f'], yumi: ['#c9a35c', '#b08a48', '#e8e0d0'], manchu: ['#4a2a1c', '#2c1a10', '#8a6a3a'],
+  longbow: ['#c48a4a', '#e8dcc0', '#4a3020'], recurve: ['#22262b', '#2c3238', '#8a9097'], compound: ['#3a3f45', '#22262b', '#5a6068'],
+  crossbow: ['#4a3a2a', '#2a2a2a', '#5a4a3a'],
+};
 const stringMat = new THREE.LineBasicMaterial({ color: '#f4ecd8' });
 let bowMesh = null, stringLine = null, nockArrow = null, lastDrawBuilt = -1;
 
@@ -309,9 +314,14 @@ function buildBowVM(draw) {
   lastDrawBuilt = draw;
   vm.clear();
   const { pts, top, bot, brace } = bowCurve(draw);
-  bowMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, S.bow === 'longbow' || S.bow === 'yumi' ? 0.018 : 0.014, 6), bowMat);
+  const st = BOW_STYLE[S.bow] || BOW_STYLE.arabic;
+  const rad = S.bow === 'longbow' || S.bow === 'yumi' ? 0.018 : S.bow === 'recurve' ? 0.016 : 0.014;
+  bowMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, rad, 8), mat(st[0]));
   vm.add(bowMesh);
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12), mat('#2b1a0c')); vm.add(grip);
+  for (const seg of [pts.slice(0, 6), pts.slice(19)]) { // siyahs / horn nocks
+    vm.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg), 10, rad * 1.12, 8), mat(st[1])));
+  }
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.7, rad * 1.7, S.bow === 'recurve' ? 0.3 : 0.13, 10), mat(st[2])); vm.add(grip);
   if (S.bow === 'compound') for (const p of [top, bot]) {
     const cam = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 16), mat('#333')); cam.rotation.z = Math.PI / 2; cam.position.copy(p); vm.add(cam);
   }
@@ -332,7 +342,7 @@ function buildBowVM(draw) {
 
 function placeVM() {
   // bow held out at arm's length, scaled down so it fits the first-person view
-  vm.position.set(-0.025, -0.075, -0.52);
+  vm.position.set(-0.06, -0.075, -0.52);
   vm.scale.setScalar(camera.aspect < 1 ? 0.3 : 0.42); // narrower view in portrait
 }
 
@@ -394,7 +404,9 @@ function maxDrawFor(b) {
 }
 
 function startDraw() {
+  sfx.unlock();
   if (phase === 'flying' || phase === 'replay') return;
+  if (lesson && lesson.shots >= lesson.L.arrows) return;
   phase = 'drawing'; draw = 0; hold = 0;
   $('readout').hidden = true;
 }
@@ -413,6 +425,8 @@ function releaseShot(originOverride, dirOverride) {
     draw, hold, wind: w, aimYaw: yaw + swayYaw, aimPitch: pitch + swayPitch, apex: origin.y,
   };
   phase = 'flying';
+  sfx.twang(b.drawWeight, S.bow === 'crossbow');
+  sfx.whoosh(Math.hypot(T.obj?.position.x || 0, T.obj?.position.z || S.distance) / L.speed);
   flyingArrow.visible = true;
   if (nockArrow) nockArrow.visible = false;
   draw = 0; lastDrawBuilt = -1;
@@ -457,21 +471,16 @@ function testHit(p0w, p1w) {
   // animals: test in local space
   o.updateMatrixWorld(true);
   const l0 = o.worldToLocal(p0w.clone()), l1 = o.worldToLocal(p1w.clone());
-  if (T.kind === 'bird') {
-    const h = segSphere(l0, l1, new THREE.Vector3(0.03, 0, 0), 0.16);
-    return h ? { kind: 'bird', zone: 'body', point: o.localToWorld(h.point.clone()) } : null;
-  }
-  const vital = segSphere(l0, l1, T.vital.position, 0.14);
-  if (vital) return { kind: 'deer', zone: 'vital', point: o.localToWorld(vital.point.clone()) };
-  const head = segSphere(l0, l1, new THREE.Vector3(0.86, 1.44, 0), 0.11);
-  if (head) return { kind: 'deer', zone: 'head', point: o.localToWorld(head.point.clone()) };
+  const H = A.hit;
+  const here = (zone, pt) => ({ kind: 'animal', zone, point: o.localToWorld(pt.clone()) });
+  if (H.vital) { const v = segSphere(l0, l1, H.vital.c, H.vital.r); if (v) return here('vital', v.point); }
+  if (H.head) { const h = segSphere(l0, l1, H.head.c, H.head.r); if (h) return here('head', h.point); }
   // body ellipsoid: scale into a unit sphere
-  const sc = new THREE.Vector3(0.62, 0.27, 0.22), c = new THREE.Vector3(0, 0.95, 0);
-  const e0 = l0.clone().sub(c).divide(sc), e1 = l1.clone().sub(c).divide(sc);
+  const e0 = l0.clone().sub(H.body.c).divide(H.body.sc), e1 = l1.clone().sub(H.body.c).divide(H.body.sc);
   const body = segSphere(e0, e1, new THREE.Vector3(), 1);
   if (body) {
     const lp = l0.clone().lerp(l1, body.t);
-    return { kind: 'deer', zone: lp.x < -0.25 ? 'rear' : 'body', point: o.localToWorld(lp) };
+    return here(H.rearX != null && lp.x < H.rearX ? 'rear' : 'body', lp);
   }
   return null;
 }
@@ -508,7 +517,7 @@ function land(hit) {
   const v = new THREE.Vector3(f.s.vx, f.s.vy, f.s.vz).normalize();
   a.lookAt(hit.point.clone().add(v));
   a.position.addScaledVector(v, 0.12); // embed the point
-  if (hit.kind === 'target' || hit.kind === 'deer' || hit.kind === 'bird') { T.obj.attach(a); stuck.push(a); }
+  if (hit.kind === 'target' || hit.kind === 'animal') { T.obj.attach(a); stuck.push(a); }
   else { scene.add(a); stuck.push(a); }
   while (stuck.length > 14) { const old = stuck.shift(); old.removeFromParent(); }
 
@@ -551,32 +560,42 @@ function land(hit) {
 }
 
 function scoreShot(hit, energy, f) {
-  let text = '', good = false, pts = 0;
+  let text = '', good = false, pts = 0, clean = false;
   if (hit.kind === 'target') {
     pts = hit.score;
-    good = pts >= 7;
+    good = pts >= 7; clean = pts >= 9;
     text = pts === 0 ? 'أصبت المِخدّة خارج الحلقات' : T.kind === 'qirtas' && pts === 10 ? 'خَسَق! أصبت قلب القرطاس' : `${pts} نقاط${pts >= 9 ? ' — في الذهب!' : ''}`;
     history.push({ dx: hit.dx, dy: hit.dy, draw: f.draw, hold: f.hold, wx: f.params.wind.x, kind: T.kind, dist: S.distance });
-  } else if (hit.kind === 'deer') {
-    const enough = energy >= P.HUNT_ENERGY.deer;
-    if (hit.zone === 'vital' && enough) { pts = 10; good = true; text = 'إصابة قاتلة نظيفة في القلب والرئتين'; T.state = 'down'; T.timer = 3; }
-    else if (hit.zone === 'vital') { pts = 4; text = `أصبت المقتل لكن الطاقة ضعيفة (${energy.toFixed(0)} جول). الغزال فرّ`; T.state = 'fleeing'; T.timer = 3; }
-    else if (hit.zone === 'head') { pts = 2; text = 'إصابة في الرأس: هدف صغير وخطِر، والأخلاقي التصويب على المقتل'; T.state = 'fleeing'; T.timer = 3; }
-    else { pts = 1; text = hit.zone === 'rear' ? 'إصابة في المؤخرة: جرح غير قاتل، والغزال فرّ' : 'إصابة غير قاتلة في الجسم، والغزال فرّ'; T.state = 'fleeing'; T.timer = 3; }
-    history.push({ kind: 'deer', zone: hit.zone });
-  } else if (hit.kind === 'bird') {
-    pts = 10; good = true; text = 'أسقطت الطائر!'; T.state = 'down'; T.timer = 2.5; T.flee = 0;
+    sfx.impact('target');
+    if (pts >= 9) sfx.chime(pts === 10 ? 2 : 1);
+  } else if (hit.kind === 'animal') {
+    const name = A.name, enough = energy >= A.energy, small = T.kind !== 'deer';
+    sfx.impact('animal');
+    if ((hit.zone === 'vital' || T.kind === 'bird') && enough) {
+      pts = 10; good = clean = true;
+      text = T.kind === 'deer' ? 'إصابة قاتلة نظيفة في القلب والرئتين' : T.flying ? `أسقطت ${name} في الجو!` : `إصابة قاتلة نظيفة: سقط ${name}`;
+      T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(2);
+    } else if (hit.zone === 'head' && small && enough) {
+      pts = 6; good = clean = true; text = `إصابة في الرأس أسقطت ${name}`; T.state = 'down'; T.timer = 3; T.flee = 0;
+    } else if (hit.zone === 'vital' || T.kind === 'bird') {
+      pts = 4; text = `أصبت المقتل لكن طاقة السهم ضعيفة (${energy.toFixed(0)} من ${A.energy} جول). ${name} فرّ`; scare(3);
+    } else if (hit.zone === 'head') {
+      pts = 2; text = 'إصابة في الرأس: هدف صغير وخطِر، والأخلاقي التصويب على المقتل'; scare(3);
+    } else {
+      pts = 1; text = hit.zone === 'rear' ? `إصابة في المؤخرة: جرح غير قاتل، و${name} فرّ` : `إصابة غير قاتلة في الجسم، و${name} فرّ`; scare(3);
+    }
+    history.push({ kind: T.kind, zone: hit.zone });
   } else {
     text = 'خطأ';
-    if ((T.kind === 'deer' || T.kind === 'bird') && T.obj && hit.point.distanceTo(T.obj.position) < 6 && T.state === 'alive') {
-      text = 'خطأ قريب: فزِع الهدف وهرب'; T.state = 'fleeing'; T.timer = 2.5;
-    }
+    sfx.impact('ground');
+    if (A && T.obj && hit.point.distanceTo(T.obj.position) < 6 && T.state === 'alive') { text = `خطأ قريب: فزِع ${A.name} وهرب`; scare(2.5); }
     history.push({ kind: T.kind, miss: true, missX: hit.point.x - (T.obj?.position.x || 0), missZ: hit.point.z - (T.obj?.position.z || 0) });
   }
   while (history.length > 40) history.shift();
   totalScore += pts;
   store.set('score', totalScore); store.set('history', history);
   $('scoreChip').textContent = totalScore;
+  lessonRecord(pts, clean);
   return { text, good, pts };
 }
 
@@ -688,6 +707,7 @@ el.addEventListener('pointercancel', endPointer);
 const keys = new Set();
 addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('select,input')) return;
+  sfx.unlock();
   if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startDraw(); }
   keys.add(e.code);
 });
@@ -714,19 +734,24 @@ $('resetStats').addEventListener('click', () => {
 for (const [id, b] of Object.entries(P.BOWS)) $('bowSel').add(new Option(`${b.name} — ${b.en}`, id));
 for (const [id, a] of Object.entries(P.ARROWS)) $('arrowSel').add(new Option(`${a.name} (${Math.round(a.mass * 1000)} غ)`, id));
 
+const syncers = [];
+const syncControls = () => syncers.forEach((f) => f());
 function bindRange(inId, outId, key, parse = Number) {
   const i = $(inId);
+  syncers.push(() => { i.value = S[key]; $(outId).textContent = S[key]; });
   i.value = S[key];
   $(outId).textContent = S[key];
   i.addEventListener('input', () => { S[key] = parse(i.value); $(outId).textContent = S[key]; save(); onSettings(key); });
 }
 function bindSelect(id, key, parse = (v) => v) {
   const s = $(id);
+  syncers.push(() => { s.value = String(S[key]); });
   s.value = String(S[key]);
   s.addEventListener('change', () => { S[key] = parse(s.value); save(); onSettings(key); });
 }
 function bindCheck(id, key) {
   const c = $(id); c.checked = S[key];
+  syncers.push(() => { c.checked = S[key]; });
   c.addEventListener('change', () => { S[key] = c.checked; save(); onSettings(key); });
 }
 
@@ -787,6 +812,7 @@ function updateDrawUI() {
 function updateHUD() {
   const w = currentWind();
   $('windText').textContent = `${w.speed.toFixed(1)} م/ث`;
+  sfx.wind(arMode ? 0 : w.speed);
   $('windArrow').parentNode.style.transform = `rotate(${w.from + 180 - yaw}deg)`;
   if (T.obj) {
     const d = Math.hypot(T.obj.position.x, T.obj.position.z);
@@ -798,6 +824,106 @@ function updateHUD() {
   const lift = Math.min(1, w.speed / 8);
   for (const s of socks) { s.rotation.set(0, 0, 0); s.rotation.y = heading; s.rotateX((1 - lift) * 1.2); }
 }
+
+// ───────────────────────────── sound toggle ─────────────────────────────
+const soundLabel = () => { $('soundBtn').textContent = sfx.muted ? 'الصوت: مغلق' : 'الصوت: يعمل'; };
+soundLabel();
+$('soundBtn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); store.set('muted', sfx.muted); soundLabel(); });
+
+// ───────────────────────────── lessons ─────────────────────────────
+const progress = store.get('progress', {});
+let lesson = null; // { L, shots, total, clean, saved }
+const unlocked = (id) => id === 1 || (progress[id - 1] || 0) > 0;
+const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const goalText = (L) => L.goal.type === 'avg'
+  ? `متوسط ${L.goal.pass} نقاط أو أكثر في ${L.arrows} أسهم`
+  : `${L.goal.pass} إصابة نظيفة على الأقل من ${L.arrows} أسهم`;
+
+function renderLessons() {
+  const list = $('lessonList');
+  list.textContent = '';
+  for (const L of LESSONS) {
+    const b = document.createElement('button');
+    b.className = 'lesson';
+    b.disabled = !unlocked(L.id);
+    b.innerHTML = '<span class="num"></span><span class="t"></span><span class="stars"></span>';
+    b.querySelector('.num').textContent = L.id;
+    b.querySelector('.t').textContent = L.title;
+    b.querySelector('.stars').textContent = b.disabled ? 'مقفل' : starText(progress[L.id] || 0);
+    b.addEventListener('click', () => openLesson(L));
+    list.appendChild(b);
+  }
+}
+
+function showPanel(title, body, buttons) {
+  $('panelTitle').textContent = title;
+  $('panelBody').textContent = body;
+  const row = $('panelBtns');
+  row.textContent = '';
+  for (const [label, fn, primary] of buttons) {
+    const b = document.createElement('button');
+    b.className = 'btn' + (primary ? ' primary' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => { $('panel').hidden = true; fn && fn(); });
+    row.appendChild(b);
+  }
+  $('panel').hidden = false;
+}
+
+function openLesson(L) {
+  $('lessons').hidden = true;
+  showPanel(`الدرس ${L.id}: ${L.title}`, `${L.tip}\n\nالهدف: ${goalText(L)}.`, [['ابدأ الدرس', () => startLesson(L), true], ['رجوع', () => { $('lessons').hidden = false; }]]);
+}
+
+function startLesson(L) {
+  const saved = lesson ? lesson.saved : { ...S };
+  lesson = { L, shots: 0, total: 0, clean: 0, saved };
+  Object.assign(S, { motion: 'static', targetSpeed: 3, windFrom: 90, gust: false }, L.setup);
+  syncControls(); resetTarget(); refreshSpecs();
+  $('settings').hidden = true; $('readout').hidden = true;
+  updateLessonBar();
+}
+
+function updateLessonBar() {
+  const bar = $('lessonBar');
+  bar.hidden = !lesson;
+  if (!lesson) return;
+  const { L, shots, total, clean } = lesson;
+  $('lessonText').textContent = `الدرس ${L.id}: ${L.title} · السهم ${Math.min(shots + 1, L.arrows)}/${L.arrows} · ` +
+    (L.goal.type === 'avg' ? `المتوسط ${shots ? (total / shots).toFixed(1) : '—'} (المطلوب ${L.goal.pass})` : `إصابات نظيفة ${clean}/${L.goal.pass}`);
+}
+
+function lessonRecord(pts, clean) {
+  if (!lesson) return;
+  lesson.shots++; lesson.total += pts; if (clean) lesson.clean++;
+  updateLessonBar();
+  if (lesson.shots >= lesson.L.arrows) setTimeout(finishLesson, 1800);
+}
+
+function finishLesson() {
+  if (!lesson) return;
+  const { L } = lesson;
+  const stars = starsFor(L, lesson);
+  if (stars > (progress[L.id] || 0)) { progress[L.id] = stars; store.set('progress', progress); }
+  const next = LESSONS.find((x) => x.id === L.id + 1);
+  const summary = L.goal.type === 'avg' ? `متوسطك ${(lesson.total / L.arrows).toFixed(1)} من 10.` : `إصاباتك النظيفة ${lesson.clean} من ${L.arrows}.`;
+  sfx.chime(stars ? stars : 0);
+  const btns = [['أعد الدرس', () => startLesson(L), !stars]];
+  if (stars && next) btns.unshift([`الدرس التالي: ${next.title}`, () => startLesson(next), true]);
+  btns.push(['إنهاء التدريب', exitLesson]);
+  showPanel(stars ? `نجحت! ${starText(stars)}` : 'لم تنجح هذه المرة', `${summary}\n${stars ? 'أحسنت.' : `المطلوب: ${goalText(L)}. ${L.tip}`}`, btns);
+}
+
+function exitLesson() {
+  if (!lesson) return;
+  Object.assign(S, lesson.saved);
+  lesson = null;
+  save(); syncControls(); resetTarget(); refreshSpecs(); updateLessonBar();
+}
+
+$('lessonsBtn').addEventListener('click', () => { renderLessons(); $('lessons').hidden = false; });
+$('closeLessons').addEventListener('click', () => { $('lessons').hidden = true; });
+$('exitLesson').addEventListener('click', exitLesson);
 
 // ───────────────────────────── AR (WebXR) ─────────────────────────────
 if (navigator.xr && navigator.xr.isSessionSupported) {

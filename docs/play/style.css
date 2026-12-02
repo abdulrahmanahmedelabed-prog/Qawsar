@@ -69,3 +69,17 @@ input[type=checkbox] { accent-color: var(--gold); width: 18px; height: 18px; ver
   .readout { top: auto; bottom: 120px; }
   .chip { font-size: 13px; padding: 4px 10px; }
 }
+
+.lesson-bar { margin: 8px 12px 0; align-self: flex-start; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 4px 6px 4px 12px; font-size: 13.5px; backdrop-filter: blur(6px); max-width: calc(100vw - 24px); }
+.lesson-bar[hidden] { display: none; }
+.lesson-bar .btn { padding: 5px 10px; font-size: 13px; }
+.lesson-list { display: grid; gap: 8px; margin-top: 10px; }
+.lesson { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; text-align: start; font: inherit; font-size: 14.5px; color: var(--text); background: #2a231a; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.lesson:disabled { opacity: .45; cursor: default; }
+.lesson .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #1b1408; font-weight: 800; }
+.lesson .stars { color: var(--gold-strong); letter-spacing: 1px; font-size: 13px; white-space: nowrap; }
+.panel { position: fixed; inset: 0; background: rgba(10, 8, 5, .6); display: grid; place-items: center; padding: 16px; z-index: 10; }
+.panel[hidden] { display: none; }
+.panel-card { width: min(440px, 100%); background: var(--panel-solid); border: 1px solid var(--gold); border-radius: 18px; padding: 18px 20px; }
+.panel-card h2 { margin: 0 0 8px; color: var(--gold-strong); font-size: 20px; }
+.panel-card p { margin: 0 0 14px; line-height: 1.8; white-space: pre-line; color: var(--text); }

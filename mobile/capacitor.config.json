@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.qawsar",
+  "appName": "قوسر",
+  "webDir": "www",
+  "backgroundColor": "#14110d",
+  "android": { "allowMixedContent": false }
+}

@@ -25,6 +25,7 @@
       <div class="chip" id="distChip">50 م</div>
       <div class="chip score" id="scoreChip">0</div>
     </header>
+    <div class="lesson-bar" id="lessonBar" hidden><span id="lessonText"></span><button id="exitLesson" class="btn ghost">إنهاء</button></div>
 
     <!-- shot readout -->
     <section class="readout" id="readout" hidden>
@@ -39,7 +40,9 @@
       <div class="btn-row">
         <button id="viewBtn" class="btn">منظور: أول</button>
         <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
-        <button id="settingsBtn" class="btn primary">الإعدادات</button>
+        <button id="lessonsBtn" class="btn primary">الدروس</button>
+        <button id="settingsBtn" class="btn">الإعدادات</button>
+        <button id="soundBtn" class="btn">الصوت: يعمل</button>
         <span id="arSlot"></span>
       </div>
     </footer>
@@ -68,7 +71,9 @@
             <option value="face">هدف أولمبي 122 سم</option>
             <option value="qirtas">القرطاس التقليدي</option>
             <option value="deer">غزال</option>
-            <option value="bird">طائر</option>
+            <option value="hare">أرنب بري</option>
+            <option value="houbara">حبارى</option>
+            <option value="bird">طائر في الجو</option>
           </select></label>
         <label>المسافة <output id="distOut"></output> م
           <input type="range" id="distIn" min="5" max="150" step="1" value="30"></label>
@@ -124,6 +129,22 @@
       </fieldset>
       <p class="disclaimer">أرقام الأقواس تقديرات تعليمية مبنية على تجارب النسخ المعاد صنعها، وليست قياساً لقوس تاريخي بعينه.</p>
     </aside>
+    <aside id="lessons" class="drawer" hidden>
+      <div class="drawer-head">
+        <h2>خطة التدريب</h2>
+        <button id="closeLessons" class="btn ghost" aria-label="إغلاق">✕</button>
+      </div>
+      <p class="bow-note">اثنا عشر درساً من الوقفة الأولى حتى المسافة الأولمبية والصيد. كل درس يفتح الذي بعده، والنجوم تقيس إتقانك.</p>
+      <div id="lessonList" class="lesson-list"></div>
+    </aside>
+
+    <div id="panel" class="panel" hidden role="dialog" aria-modal="true">
+      <div class="panel-card">
+        <h2 id="panelTitle"></h2>
+        <p id="panelBody"></p>
+        <div id="panelBtns" class="btn-row"></div>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="game.js"></script>

@@ -1,8 +1,8 @@
 // قوسر — offline cache. Bump VERSION whenever any cached file changes.
-const VERSION = 'qawsar-v1';
+const VERSION = 'qawsar-v2';
 const FILES = [
   './', './index.html', './icon.svg',
-  './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js',
+  './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js', './play/animals.js', './play/audio.js', './play/lessons.js',
   './play/icon.svg', './play/manifest.webmanifest',
   './play/vendor/three.module.min.js', './play/vendor/ARButton.js',
 ];

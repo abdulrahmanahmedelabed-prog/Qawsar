@@ -1,6 +1,6 @@
 {
   "name": "qawsar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Qawsar — realistic AR archery trainer (web prototype + landing page)",
@@ -8,5 +8,5 @@
     "test": "node --test tests/*.test.mjs",
     "serve": "npx --yes http-server docs -p 8080 -c-1"
   },
-  "license": "UNLICENSED"
+  "license": "MIT"
 }

@@ -3,6 +3,14 @@
 محاكي رماية بالقوس والسهم بالواقع المعزز، بفيزياء حقيقية، ويعمل دون إنترنت.
 *A realistic, offline AR archery trainer: historical and modern bows, true ballistics, wind and weather, moving targets and hunting, with a coaching engine.*
 
+## التحميل
+
+| المنصة | الرابط |
+|---|---|
+| Android (APK) | [Qawsar-android.apk](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk) |
+| Windows (EXE، بلا تثبيت) | [Qawsar-windows.exe](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe) |
+| المتصفح + الواقع المعزز | [abdulrahmanahmedelabed-prog.github.io/Qawsar/play](https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/) |
+
 ## المحتوى
 
 | المسار | الوصف |
@@ -10,7 +18,13 @@
 | `docs/index.html` | صفحة الهبوط (عربي، تدعم الوضع الداكن) |
 | `docs/play/` | ميدان الرماية التجريبي: three.js + WebXR، ويعمل دون إنترنت |
 | `docs/play/physics.js` | محرك الفيزياء: بيانات الأقواس والسهام، وكثافة الهواء، و RK4، والريح |
+| `docs/play/animals.js` | نماذج الغزال والأرنب والحبارى والطائر، ومناطق الإصابة |
+| `docs/play/audio.js` | أصوات مولَّدة بالكامل (Web Audio) |
+| `docs/play/lessons.js` | خطة التدريب: 12 درساً |
 | `docs/sw.js` | Service Worker للعمل دون إنترنت |
+| `mobile/` | تطبيق Android عبر Capacitor |
+| `desktop/` | تطبيق Windows عبر Electron |
+| `.github/workflows/release.yml` | يبني APK و EXE وينشرهما تلقائياً |
 | `tests/` | اختبارات محرك الفيزياء |
 | `design/SPEC.md` | مواصفات المنتج وخطة التطبيق الأصلي |
 
@@ -36,3 +50,26 @@ npm run serve
 - **باللمس أو الفأرة:** اضغط مطوّلاً للسحب، وحرّك للتصويب، وارفع للإطلاق. إذا رفعت قبل 15% من السحب تُلغى الرمية.
 - **بلوحة المفاتيح:** الأسهم للتصويب، و Space مطوّلاً للسحب.
 - **في الواقع المعزز:** المس الشاشة مطوّلاً، وصوّب بتحريك الجوال نفسه.
+
+## بناء التطبيقات
+
+يبني GitHub Actions الملفين تلقائياً وينشرهما في صفحة Releases عند دفع وسم إصدار:
+
+```bash
+git tag v0.3.0
+```
+
+```bash
+git push origin v0.3.0
+```
+
+البناء محلياً، إن أردت:
+
+- **Windows/Linux:** في مجلد `desktop` نفّذ `npm install`، ثم `npm start` للتشغيل، أو `npm run dist:win` للبناء.
+- **Android:** يحتاج JDK 17 و Android SDK. في مجلد `mobile` نفّذ `npm install` ثم `npm run android`، ثم داخل `mobile/android` نفّذ `./gradlew assembleDebug`.
+
+## المساهمة
+
+المشروع مفتوح المصدر برخصة [MIT](LICENSE). كل مساهمة مرحّب بها: تقارير الأخطاء، ومعايرة أرقام الأقواس بقياسات حقيقية، والنماذج والأصوات، والترجمة. افتح Issue أو Pull Request.
+
+مكتبة three.js مضمّنة في `docs/play/vendor` برخصتها (MIT).
