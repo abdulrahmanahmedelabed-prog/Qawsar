@@ -6,6 +6,7 @@
 //     iPhone and in any mobile browser with camera access. It tracks rotation
 //     only, so the archer stays where they stand, which suits archery.
 import * as THREE from 'three';
+import { GravityFilter, requestMotionPermission } from './sensors.js';
 
 const ZEE = new THREE.Vector3(0, 0, 1);
 const Q_WORLD = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)); // camera looks out the back of the device
@@ -45,14 +46,21 @@ export class CameraAR {
     this.video = video;
     this.active = false;
     this.stream = null;
-    this.data = null;
     this.yawFix = new THREE.Quaternion();
     this.target = new THREE.Quaternion();
     this.current = new THREE.Quaternion();
     this.primed = false;
-    this.onOrientation = (e) => {
-      if (e.alpha == null && e.beta == null) return;
-      this.data = { alpha: e.alpha || 0, beta: e.beta || 0, gamma: e.gamma || 0 };
+    // every source the device may offer; the best one is chosen in start()
+    this.rel = null; this.abs = null; this.gyro = false;
+    this.grav = new GravityFilter(0.18);
+    this.source = null;   // 'gyro' | 'fused' | 'gravity'
+    this.dragYaw = 0;     // degrees, left/right aim by finger in 'gravity' mode
+    this.onRel = (e) => { if (e.beta != null) this.rel = { alpha: e.alpha || 0, beta: e.beta, gamma: e.gamma || 0 }; };
+    this.onAbs = (e) => { if (e.beta != null) this.abs = { alpha: e.alpha || 0, beta: e.beta, gamma: e.gamma || 0 }; };
+    this.onMotion = (e) => {
+      const r = e.rotationRate;
+      if (r && (r.alpha || r.beta || r.gamma)) this.gyro = true;
+      this.grav.push(e.accelerationIncludingGravity);
     };
   }
 
@@ -60,49 +68,71 @@ export class CameraAR {
     return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   }
 
+  get data() {
+    if (this.source === 'gravity') {
+      const a = this.grav.angles();
+      return a && { alpha: this.dragYaw, beta: a.beta, gamma: a.gamma };
+    }
+    return this.source === 'fused' ? (this.rel || this.abs) : this.rel;
+  }
+
+  /** How good the tracking is, and a message for the user (null when all is well). */
+  get quality() {
+    if (this.source === 'gyro') return { level: 'high', note: null };
+    if (this.source === 'fused') return { level: 'medium', note: 'جوالك بلا جيروسكوب: الاتجاه يُحسب من البوصلة وحساس التسارع، فقد يرتجف المشهد قليلاً ويتأخر. ابتعد عن المعادن والمغناطيس، وحرّك الجوال ببطء.' };
+    return { level: 'low', note: 'جوالك بلا جيروسكوب ولا تصله بيانات البوصلة: الميلان يُحسب من حساس التسارع، والتصويب يميناً ويساراً يكون بسحب إصبعك على الشاشة.' };
+  }
+  get needsDragYaw() { return this.source === 'gravity'; }
+
   /** Must be called from a tap (camera and sensor permissions need a user gesture). */
   async start() {
     if (!window.isSecureContext) throw new ARError('insecure', 'insecure context');
     if (!CameraAR.possible) throw new ARError('no-camera-api', 'getUserMedia missing');
-    // iOS 13+ asks permission for motion sensors
-    const DOE = window.DeviceOrientationEvent;
-    let denied = false;
-    if (DOE && typeof DOE.requestPermission === 'function') {
-      const r = await DOE.requestPermission().catch(() => 'denied');
-      denied = r !== 'granted'; // only fatal if no readings arrive below
-    }
-    window.addEventListener('deviceorientation', this.onOrientation, true);
+    const allowed = await requestMotionPermission(); // iOS asks; elsewhere this is a no-op
+    addEventListener('deviceorientation', this.onRel, true);
+    addEventListener('deviceorientationabsolute', this.onAbs, true);
+    addEventListener('devicemotion', this.onMotion, true);
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
       });
     } catch (e) {
-      window.removeEventListener('deviceorientation', this.onOrientation, true);
+      this.removeListeners();
       throw e;
     }
     this.video.srcObject = this.stream;
     this.video.setAttribute('playsinline', '');
     this.video.muted = true;
     await this.video.play().catch(() => {});
-    // wait for the first sensor reading
+    // give every sensor a moment to report, then pick the best source
     const t0 = performance.now();
-    while (!this.data && performance.now() - t0 < 1500) await new Promise((r) => setTimeout(r, 50));
-    if (!this.data) { this.stop(); throw new ARError(denied ? 'orientation-denied' : 'no-sensors', 'no orientation events'); }
+    while (performance.now() - t0 < 1200 && !(this.rel && this.gyro)) await new Promise((r) => setTimeout(r, 60));
+    if (this.rel && this.gyro) this.source = 'gyro';
+    else if (this.rel || this.abs) this.source = 'fused';
+    else if (this.grav.g) this.source = 'gravity';
+    else { this.stop(); throw new ARError(allowed ? 'no-sensors' : 'orientation-denied', 'no orientation data'); }
+    this.dragYaw = 0;
     this.active = true;
     this.video.hidden = false;
     this.primed = false;
     this.recenter();
   }
 
+  removeListeners() {
+    removeEventListener('deviceorientation', this.onRel, true);
+    removeEventListener('deviceorientationabsolute', this.onAbs, true);
+    removeEventListener('devicemotion', this.onMotion, true);
+  }
+
   stop() {
-    window.removeEventListener('deviceorientation', this.onOrientation, true);
+    this.removeListeners();
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     this.stream = null;
     this.video.srcObject = null;
     this.video.hidden = true;
     this.active = false;
-    this.data = null;
+    this.rel = this.abs = null; this.gyro = false; this.grav = new GravityFilter(0.18); this.source = null;
   }
 
   _raw(out) {
@@ -114,6 +144,7 @@ export class CameraAR {
   /** Make the direction the phone points now become "down the range" (−z). */
   recenter() {
     if (!this.data) return;
+    if (this.source === 'gravity') this.dragYaw = 0;
     const q = this._raw(new THREE.Quaternion());
     const f = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
     const heading = Math.atan2(-f.x, -f.z);
@@ -126,10 +157,11 @@ export class CameraAR {
     if (!this.active || !this.data) return;
     this._raw(this.target);
     this.target.premultiply(this.yawFix);
+    // without a gyroscope the readings are noisier, so smooth them more
+    const k = this.source === 'gyro' ? 0.35 : this.source === 'fused' ? 0.12 : 0.25;
     if (!this.primed) { this.current.copy(this.target); this.primed = true; }
-    else this.current.slerp(this.target, 0.35); // light smoothing of sensor noise
+    else this.current.slerp(this.target, k);
     camera.quaternion.copy(this.current);
-    // approximate the phone camera's field of view so virtual and real line up
     const portrait = innerHeight > innerWidth;
     const fov = portrait ? 62 : 46;
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }

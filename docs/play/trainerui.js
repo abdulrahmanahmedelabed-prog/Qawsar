@@ -36,6 +36,10 @@ export function initTrainerUI({ $, sfx, showToast }) {
 
   const status = (t) => { $('trainerStatus').textContent = t; };
   trainer.on((type, d) => {
+    if (type === 'mode') {
+      $('trainerMode').hidden = d.mode === 'gyro';
+      $('trainerMode').textContent = d.mode === 'gyro' ? '' : `⚠️ جوالك بلا جيروسكوب: نقيس الميلان للأعلى والأسفل وميلان القوس من حساس التسارع${d.compass ? '، والاتجاه الأفقي من البوصلة (تقريبي)' : ''}. اكتشاف الإطلاق يعمل، لكن الأرقام تقديرية، وقفزة القوس الجانبية لا يمكن قياسها.`;
+    }
     if (type === 'hold') { frozen = null; status('ثابت… صوّب ثم أطلق'); }
     if (type === 'aim') { liveTrace = d.trace; status(`إمساك ${d.hold.toFixed(1)} ث`); draw(); }
     if (type === 'letdown') status(`أنزلت القوس بعد ${d.hold.toFixed(1)} ث دون إطلاق: لا بأس، هذا تصرّف صحيح إن لم يستقرّ التصويب.`);
@@ -46,11 +50,13 @@ export function initTrainerUI({ $, sfx, showToast }) {
   function showShot(s) {
     frozen = s.trace; draw();
     status(`الرمية ${s.n}: ثبات ${s.steadiness} من 100`);
-    const side = s.jumpSide < -120 ? 'يسار' : s.jumpSide > 120 ? 'يمين' : 'مستقيمة';
+    const side = s.jumpSide == null ? 'غير متاحة دون جيروسكوب' : s.jumpSide < -120 ? 'يسار' : s.jumpSide > 120 ? 'يمين' : 'مستقيمة';
     const rows = [
       ['الثبات', `${s.steadiness} / 100`], ['مدة الإمساك', `${s.holdTime.toFixed(1)} ث`],
       ['تذبذب التصويب', `${s.wander.toFixed(2)}° (≈ ${s.spreadCm.toFixed(0)} سم على 18 م)`],
       ['حركة قبل الإطلاق', s.flinch > 1.8 ? `نعم (×${s.flinch.toFixed(1)})` : 'لا'], ['قفزة القوس', side],
+      ['ميلان القوس', Math.abs(s.cant) < 1 ? 'مستقيم' : `${Math.abs(s.cant).toFixed(1)}° ${s.cant > 0 ? 'يميناً' : 'يساراً'}`],
+      ['دقة القياس', s.mode === 'gyro' ? 'عالية (جيروسكوب)' : 'تقديرية (بدون جيروسكوب)'],
     ];
     $('trainerShot').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     $('trainerTips').textContent = s.tips.join(' ');

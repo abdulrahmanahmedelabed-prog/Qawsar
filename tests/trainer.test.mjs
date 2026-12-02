@@ -53,3 +53,37 @@ test('several shots build a session summary', () => {
   assert.equal(s.count, 3);
   assert.ok(s.hold > 2 && s.hold < 3, `hold ${s.hold}`);
 });
+
+/** Same shot as a phone without a gyroscope reports it: only accelerationIncludingGravity. */
+function shootNoGyro(tr, { cantDeg = 0, sway = 0.3, noise = 0.03, t0 = 0, seed = 1 } = {}) {
+  const dt = 1 / 60, G = 9.81, D = Math.PI / 180;
+  let t = t0, s = seed;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
+  const ev = (pitchDeg, lin = 0) => {
+    const p = pitchDeg * D, c = cantDeg * D;
+    const g = { x: G * Math.sin(c) + lin + noise * rnd(), y: G * Math.cos(c) * Math.cos(p) + noise * rnd(), z: -G * Math.sin(p) + noise * rnd() };
+    tr.sample({ timeStamp: t * 1000, rotationRate: null, acceleration: null, accelerationIncludingGravity: g });
+  };
+  for (let i = 0; i < 40; i++, t += dt) ev(-50 + i * 1.25);                       // raising the bow fast
+  for (let i = 0; i < 150; i++, t += dt) ev(sway * Math.sin(i * 0.15));            // holding, 2.5 s
+  ev(0, 35); t += dt;                                                              // the shock of the shot
+  for (let i = 0; i < 30; i++, t += dt) ev(-i * 0.8, i < 3 ? 10 : 0);
+  for (let i = 0; i < 60; i++, t += dt) ev(-24 - i * 1.2);                         // lowering
+  return t;
+}
+
+test('without a gyroscope the trainer still detects the shot from tilt and shock', () => {
+  const tr = new BowTrainer();
+  const shots = [], modes = [];
+  tr.on((type, d) => { if (type === 'shot') shots.push(d); if (type === 'mode') modes.push(d.mode); });
+  shootNoGyro(tr, { cantDeg: 5 });
+  assert.deepEqual(modes, ['tilt']);
+  assert.equal(shots.length, 1);
+  const s = shots[0];
+  assert.equal(s.mode, 'tilt');
+  assert.equal(s.jumpSide, null);                       // cannot be measured without a gyroscope
+  assert.ok(s.holdTime > 1.8 && s.holdTime < 3.2, `hold ${s.holdTime}`);
+  assert.ok(Math.abs(s.cant - 5) < 1, `cant ${s.cant}`);
+  assert.match(s.tips.join(' '), /مائل 5°/);
+  assert.ok(s.steadiness > 40, `steadiness ${s.steadiness}`);
+});

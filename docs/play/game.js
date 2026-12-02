@@ -13,8 +13,9 @@ import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
+import { probeSensors } from './sensors.js';
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.5.1';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -870,14 +871,18 @@ el.addEventListener('pointerdown', (e) => {
   if (arMode === 'xr') return;
   if (arMode === 'cam') {
     const v = $('arVideo'); if (v.paused) v.play().catch(() => {}); // some WebViews need a tap to start video
-    pointerId = e.pointerId; el.setPointerCapture(e.pointerId); startDraw(); return;
+    pointerId = e.pointerId; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId); startDraw(); return;
   }
   pointerId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
   el.setPointerCapture(e.pointerId);
   startDraw();
 });
 el.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== pointerId || arMode) return;
+  if (e.pointerId !== pointerId) return;
+  if (arMode === 'cam' && camAR.needsDragYaw) { // no gyroscope or compass: aim left/right with the finger
+    camAR.dragYaw -= (e.clientX - lastX) * 0.12; lastX = e.clientX; lastY = e.clientY; return;
+  }
+  if (arMode) return;
   const k = 0.07 * (camera.fov / 60);
   yaw += (e.clientX - lastX) * k;
   pitch -= (e.clientY - lastY) * k;
@@ -1419,6 +1424,7 @@ async function arCapabilities() {
     xrAR,
     inApp: /FBAN|FBAV|Instagram|WhatsApp|Line\/|Telegram|Snapchat|; wv\)/.test(ua) && !window.Capacitor,
     app: !!window.Capacitor?.isNativePlatform?.(),
+    sensors: await probeSensors(700),
   };
 }
 function capabilityText(c) {
@@ -1426,11 +1432,14 @@ function capabilityText(c) {
   const lines = [
     `${yes(c.secure)} اتصال آمن (https)`,
     `${yes(c.camera)} الوصول إلى الكاميرا`,
-    `${yes(c.motion && c.touch)} حساسات الحركة (جوال أو جهاز لوحي)`,
+    `${yes(c.sensors.accel)} حساس التسارع`,
+    `${c.sensors.gyro ? '✓' : c.sensors.accel ? '⚠️' : '✗'} الجيروسكوب${!c.sensors.gyro && c.sensors.accel ? ': غير موجود، وسنستعمل بديلاً أقل دقة' : ''}`,
+    `${c.sensors.absolute || c.sensors.orientation ? '✓' : '✗'} الاتجاه (بوصلة أو دمج الحساسات)`,
     `${yes(c.xrAR)} التتبّع الكامل للمكان (ARCore في Chrome)`,
   ];
   if (c.inApp) lines.push('', 'يبدو أنك فتحت الرابط داخل تطبيق آخر (واتساب أو غيره). افتحه في Chrome أو Safari مباشرة.');
   if (!c.touch) lines.push('', 'الواقع المعزز يحتاج جوالاً أو جهازاً لوحياً.');
+  else if (c.sensors.accel && !c.sensors.gyro) lines.push('', 'جوالك بلا جيروسكوب، فلا يدعم التتبّع الكامل. وضع الكاميرا يعمل ببديل: البوصلة وحساس التسارع، أو الميلان مع التصويب الأفقي بالإصبع. الدقة أقل والمشهد قد يرتجف قليلاً.');
   lines.push('', `الإصدار ${APP_VERSION}`);
   return lines.join('\n');
 }
@@ -1453,7 +1462,9 @@ async function startCameraAR(c) {
     await camAR.start();
     enterAR('cam');
     closerTargetForAR();
-    setTimeout(() => showToast('وجّه الجوال نحو الهدف. زر «توسيط» يعيده أمامك'), arDistanceBefore != null ? 3600 : 0);
+    const q = camAR.quality;
+    const after = arDistanceBefore != null ? 3600 : 0;
+    setTimeout(() => showToast(q.note || 'وجّه الجوال نحو الهدف. زر «توسيط» يعيده أمامك', q.note ? 8000 : 3500), after);
   } catch (e) {
     showPanel('تعذّر تشغيل الواقع المعزز', `${explainARError(e)}\n\n${capabilityText(c)}`, [['حسناً', null, true]]);
   }
@@ -1494,10 +1505,10 @@ $('recenterBtn').addEventListener('click', () => {
 });
 
 let toastTimer = 0;
-function showToast(text) {
+function showToast(text, ms = 3500) {
   const t = $('toast');
   t.textContent = text; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
 $('overlay').addEventListener('beforexrselect', (e) => { if (e.target.closest('button,select,input,aside,label,.panel')) e.preventDefault(); });
@@ -1690,7 +1701,7 @@ renderer.setAnimationLoop(loop);
 window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
-  rig: () => archerRig, cam: () => camera, tdist: () => T.dist,
+  rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
   /** Test hook: stop the loop and render one frame from a given camera pose. */
   renderOnce(pos, look) { renderer.setAnimationLoop(null); archer.visible = true; camera.position.set(...pos); camera.lookAt(...look); renderer.render(scene, camera); },
   fakeDepth(d) {

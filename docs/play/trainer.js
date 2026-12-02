@@ -8,6 +8,12 @@
 // Device axes: x right, y up the screen, z out of the screen. With the phone
 // upright on the bow, turning left/right is rotation about y (rotationRate.gamma)
 // and tilting up/down is rotation about x (rotationRate.beta).
+//
+// Phones without a gyroscope (many budget models): the up/down aim and the
+// bow's cant come from the direction of gravity (accelerometer), left/right
+// from the compass when the browser provides it. Accuracy is lower and the
+// bow's sideways jump cannot be measured; the UI says so.
+import { GravityFilter } from './sensors.js';
 
 const HOLD_SPEED = 14;       // deg/s: below this the archer is holding
 const MOVE_SPEED = 30;       // deg/s: above this the bow is being raised or lowered
@@ -16,6 +22,10 @@ const SHOCK = 22;            // m/s² of linear acceleration that marks a releas
 const WINDOW = 1.5;          // s of hold analysed before the release
 const FOLLOW = 0.35;         // s after the release analysed for the bow's jump
 const DIST = 18;             // m, distance used to turn degrees into centimetres
+
+// without a gyroscope, angular speed comes from the differentiated gravity tilt,
+// which is noisier, so the thresholds are wider
+const TILT_HOLD_SPEED = 20, TILT_MOVE_SPEED = 45;
 
 const rms = (a) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / Math.max(1, a.length));
 
@@ -31,6 +41,12 @@ export class BowTrainer {
     this.listeners = new Set();
     this.onMotion = (e) => this.sample(e);
     this.running = false;
+    this.grav = new GravityFilter(0.25);
+    this.mode = null;          // 'gyro' | 'tilt'
+    this.gyroSeen = false;
+    this.tiltHist = [];        // recent { t, pitch, yaw } for smoothed rates
+    this.compass = null;
+    this.onCompass = (e) => { if (e.alpha != null) this.compass = e.alpha; };
   }
 
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
@@ -45,7 +61,10 @@ export class BowTrainer {
       denied = r !== 'granted'; // only fatal if no readings arrive below
     }
     window.addEventListener('devicemotion', this.onMotion);
+    window.addEventListener('deviceorientationabsolute', this.onCompass);
+    window.addEventListener('deviceorientation', this.onCompass);
     this.running = true;
+    this.mode = null; this.gyroSeen = false;
     this.state = 'idle';
     // no readings after a second means there is no motion sensor (e.g. a laptop)
     this.lastSample = 0;
@@ -59,6 +78,8 @@ export class BowTrainer {
 
   stop() {
     window.removeEventListener('devicemotion', this.onMotion);
+    window.removeEventListener('deviceorientationabsolute', this.onCompass);
+    window.removeEventListener('deviceorientation', this.onCompass);
     this.running = false;
   }
 
@@ -68,15 +89,31 @@ export class BowTrainer {
     if (!has(rr, 'beta') && !has(rr, 'gamma') && !has(la, 'x') && !has(ga, 'x')) return; // empty event (no sensor)
     const t = (e.timeStamp || performance.now()) / 1000;
     const r = e.rotationRate || {};
-    const gx = r.beta || 0, gy = r.gamma || 0, gz = r.alpha || 0; // deg/s about x, y, z
-    let ax = 0, ay = 0, az = 0;
-    if (e.acceleration && e.acceleration.x != null) ({ x: ax, y: ay, z: az } = e.acceleration);
-    else if (e.accelerationIncludingGravity) { const a = e.accelerationIncludingGravity; ax = a.x; ay = a.y; az = a.z - 9.81; }
-    const acc = Math.hypot(ax, ay, az);
+    if (r.alpha || r.beta || r.gamma) this.gyroSeen = true;
+    const g = this.grav.push(ga);
     const prev = this.samples[this.samples.length - 1];
     const dt = prev ? Math.min(0.1, Math.max(0, t - prev.t)) : 0;
     this.lastSample = t;
-    const s = { t, gx, gy, gz, acc, speed: Math.hypot(gx, gy) };
+    // the bow's cant (sideways lean) from gravity, in degrees; positive = top leans right
+    const cant = g ? (Math.atan2(g.x, g.y) * 180) / Math.PI : 0;
+    let gx, gy, gz = r.alpha || 0;
+    if (this.gyroSeen) { gx = r.beta || 0; gy = r.gamma || 0; }
+    else {
+      // no gyroscope: rates from the change in tilt (and compass) over ~0.1 s
+      const pitch = g ? (Math.atan2(-g.z, g.y) * 180) / Math.PI : 0;
+      this.tiltHist.push({ t, pitch, yaw: this.compass });
+      while (this.tiltHist.length > 2 && t - this.tiltHist[0].t > 0.1) this.tiltHist.shift();
+      const h = this.tiltHist[0], span = Math.max(1e-3, t - h.t);
+      gx = (pitch - h.pitch) / span;
+      gy = this.compass != null && h.yaw != null ? (((this.compass - h.yaw + 540) % 360) - 180) / span * -1 : 0;
+    }
+    if (!this.mode && this.samples.length > 20) { this.mode = this.gyroSeen ? 'gyro' : 'tilt'; this.emit('mode', { mode: this.mode, compass: this.compass != null }); }
+    // linear acceleration: from the sensor if offered, else what is left after removing gravity
+    let acc;
+    if (la && la.x != null) acc = Math.hypot(la.x, la.y, la.z);
+    else if (ga && g) acc = Math.hypot(ga.x * this.grav.sign - g.x, ga.y * this.grav.sign - g.y, ga.z * this.grav.sign - g.z);
+    else acc = 0;
+    const s = { t, gx, gy, gz, acc, cant, speed: Math.hypot(gx, gy) };
     this.samples.push(s);
     while (this.samples.length && t - this.samples[0].t > 6) this.samples.shift();
 
@@ -90,10 +127,11 @@ export class BowTrainer {
       if (t - this.releaseT > 1.5) this.state = 'idle';
       return;
     }
-    if (s.speed > MOVE_SPEED) {
+    const tilt = !this.gyroSeen;
+    if (s.speed > (tilt ? TILT_MOVE_SPEED : MOVE_SPEED)) {
       if (this.state === 'holding') this.emit('letdown', { hold: t - this.holdStart });
       this.state = 'moving'; this.stillSince = 0; this.trace = [];
-    } else if (s.speed < HOLD_SPEED) {
+    } else if (s.speed < (tilt ? TILT_HOLD_SPEED : HOLD_SPEED)) {
       if (!this.stillSince) this.stillSince = t;
       if (this.state !== 'holding' && t - this.stillSince > HOLD_MIN) {
         this.state = 'holding'; this.holdStart = this.stillSince; this.aim = { x: 0, y: 0 }; this.trace = [];
@@ -131,11 +169,14 @@ export class BowTrainer {
     const flinch = rms(last.map((s) => s.speed)) / Math.max(0.5, rms(early.map((s) => s.speed)));
     // bow jump after the shot: strongest left/right and up/down turn
     const peak = (k) => after.reduce((m, s) => (Math.abs(s[k]) > Math.abs(m) ? s[k] : m), 0);
-    const jumpSide = peak('gy'), jumpUp = peak('gx');
+    const gyro = this.gyroSeen;
+    const jumpSide = gyro ? peak('gy') : null, jumpUp = peak('gx');   // the sideways jump needs a gyroscope
+    const cant = hold.length ? hold.reduce((a, x) => a + x.cant, 0) / hold.length : 0;
     const holdTime = rT - this.holdStart;
-    const steadiness = Math.round(Math.max(0, Math.min(100, 100 - shake * 9 - wander * 25)));
+    // the tilt-based speed is noisier, so it counts for less
+    const steadiness = Math.round(Math.max(0, Math.min(100, 100 - shake * (gyro ? 9 : 3) - wander * 25)));
     const shot = {
-      n: this.shots.length + 1, holdTime, wander, shake, flinch, jumpSide, jumpUp, steadiness,
+      n: this.shots.length + 1, mode: gyro ? 'gyro' : 'tilt', cant, holdTime, wander, shake, flinch, jumpSide, jumpUp, steadiness,
       spreadCm: Math.tan((wander * Math.PI) / 180) * DIST * 100,
       trace: pts.map((p) => ({ x: p.x - mx, y: p.y - my })),
     };
@@ -149,7 +190,8 @@ export class BowTrainer {
     if (!s.length) return null;
     const avg = (k) => s.reduce((a, x) => a + x[k], 0) / s.length;
     return { count: s.length, steadiness: Math.round(avg('steadiness')), hold: avg('holdTime'), spreadCm: avg('spreadCm'),
-      flinches: s.filter((x) => x.flinch > 1.8).length, torqueLeft: s.filter((x) => x.jumpSide < -120).length, torqueRight: s.filter((x) => x.jumpSide > 120).length };
+      flinches: s.filter((x) => x.flinch > 1.8).length, torqueLeft: s.filter((x) => x.jumpSide != null && x.jumpSide < -120).length,
+      torqueRight: s.filter((x) => x.jumpSide != null && x.jumpSide > 120).length, cant: avg('cant') };
   }
 }
 
@@ -159,7 +201,9 @@ export function tipsFor(s) {
   if (s.flinch > 1.8) t.push('تحرّك القوس في آخر لحظة قبل الإطلاق: هذا «توقّع الإطلاق». دع الإطلاق يفاجئك، وواصل الشدّ بالظهر حتى يخرج السهم وحده.');
   if (s.holdTime > 6) t.push(`أمسكت ${s.holdTime.toFixed(1)} ث، والعضلات تتعب بعد 4 تقريباً. إن لم تستقرّ خلال 4 ثوانٍ فأنزل القوس وأعد السحب.`);
   if (s.holdTime < 1) t.push('أطلقت فور وصولك. خذ ثانية لتثبيت التصويب قبل الإطلاق.');
-  if (s.jumpSide < -120) t.push('قفز القوس إلى اليسار بعد الإطلاق: قبضتك تدير المقبض. أرخِ أصابع يد القوس، واجعل الضغط على لحم الإبهام.');
+  if (Math.abs(s.cant) > 3) t.push(`القوس مائل ${Math.abs(s.cant).toFixed(0)}° نحو ${s.cant > 0 ? 'اليمين' : 'اليسار'}. الميلان يرمي السهم جانباً وللأسفل؛ أبقِ الوتر عمودياً، أو أمِله بالمقدار نفسه في كل رمية.`);
+  if (s.jumpSide == null) { /* no gyroscope: the sideways jump cannot be measured */ }
+  else if (s.jumpSide < -120) t.push('قفز القوس إلى اليسار بعد الإطلاق: قبضتك تدير المقبض. أرخِ أصابع يد القوس، واجعل الضغط على لحم الإبهام.');
   else if (s.jumpSide > 120) t.push('قفز القوس إلى اليمين بعد الإطلاق: كعب اليد يضغط على المقبض. اجعل الضغط على لحم الإبهام، والأصابع مرتخية.');
   if (s.steadiness >= 80 && !t.length) t.push('رمية ممتازة: تصويب ثابت وإطلاق نظيف. حافظ على هذا الإيقاع.');
   else if (s.steadiness < 50) t.push('التصويب يهتز كثيراً. جرّب قوساً أخف، وقوِّ الظهر والكتفين، وتنفّس ثم احبس نصف النَّفَس عند التصويب.');
