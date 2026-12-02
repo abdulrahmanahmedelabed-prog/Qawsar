@@ -47,6 +47,7 @@
         <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
         <button id="lessonsBtn" class="btn primary">الدروس</button>
         <button id="hallBtn" class="btn">لوحة الشرف</button>
+        <button id="trainerBtn" class="btn">قوسي الحقيقي</button>
         <button id="settingsBtn" class="btn">الإعدادات</button>
         <button id="soundBtn" class="btn">الصوت: يعمل</button>
         <button id="arBtn" class="btn ar-btn">واقع معزز</button>
@@ -180,6 +181,22 @@
         <div class="btn-row"><button id="challengeBtn" class="btn primary">ابدأ تحدّياً</button><button id="verifyBtn" class="btn">لديّ رمز تحدٍّ</button></div>
       </fieldset>
       <p class="disclaimer">كل ما هنا محفوظ على هذا الجهاز فقط. لوحة الشرف العالمية ستأتي لاحقاً، وسيكون نشر اسمك فيها باختيارك وحدك.</p>
+    </aside>
+
+    <aside id="trainer" class="drawer trainer" hidden>
+      <div class="drawer-head">
+        <h2>مدرّب القوس الحقيقي</h2>
+        <button id="closeTrainer" class="btn ghost" aria-label="إغلاق">✕</button>
+      </div>
+      <p class="bow-note">ثبّت الجوال على قوسك الحقيقي، والشاشة نحوك والجوال واقف بالطول، بحامل مخصص على المقبض أو المثبِّت. ثم ارمِ كالمعتاد: يقيس الجوال ثبات تصويبك، ولحظة الإطلاق، وحركتك قبلها، وقفزة القوس بعدها.</p>
+      <p class="safety">⚠️ للسلامة: ارمِ أسهماً حقيقية دائماً، ولا تطلق الوتر فارغاً أبداً لأن ذلك يكسر القوس. ثبّت الجوال جيداً، فارتجاج الإطلاق قوي، وابدأ بقوس خفيف. ارمِ نحو هدف آمن وخلفه ساتر.</p>
+      <div class="btn-row"><button id="trainerStart" class="btn primary">ابدأ القياس</button></div>
+      <p id="trainerStatus" class="trainer-status">جاهز.</p>
+      <canvas id="trainerCanvas" class="trainer-canvas" aria-label="مسار التصويب"></canvas>
+      <p class="bow-note trainer-scale">مسار تصويبك في آخر 1.5 ثانية قبل الإطلاق. الحلقة الذهبية ±0.3°، أي نحو 9 سم على 18 م.</p>
+      <dl id="trainerShot" class="records"></dl>
+      <p id="trainerTips" class="coach-tips"></p>
+      <p id="trainerSummary" class="bow-note"></p>
     </aside>
 
     <div id="toast" class="toast" hidden></div>

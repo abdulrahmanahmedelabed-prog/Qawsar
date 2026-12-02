@@ -126,3 +126,10 @@ textarea.panel-input { font-size: 12px; font-family: ui-monospace, monospace; re
 .pip[hidden] { display: none; }
 body.with-bar .pip { top: 100px; }
 #overlay > .readout, #overlay > .pip { pointer-events: none; }
+
+.trainer { width: min(440px, 100vw); }
+.safety { font-size: 12.5px; line-height: 1.7; color: #ffcf8a; background: rgba(224, 102, 79, .12); border: 1px solid rgba(224, 102, 79, .4); border-radius: 10px; padding: 8px 10px; }
+.trainer-status { font-weight: 700; color: var(--gold-strong); min-height: 1.6em; }
+.trainer-canvas { display: block; width: min(300px, 80vw); aspect-ratio: 1; margin: 6px auto 10px; border-radius: 50%; background: #2a231a; }
+.coach-tips { color: var(--gold); line-height: 1.7; font-size: 14px; }
+.trainer-scale { text-align: center; margin-top: -4px; }

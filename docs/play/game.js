@@ -12,8 +12,9 @@ import { buildArena, buildSpecialTarget } from './arenas.js';
 import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
+import { initTrainerUI } from './trainerui.js';
 
-const APP_VERSION = '0.4.2';
+const APP_VERSION = '0.5.0';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1679,6 +1680,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+const bowTrainer = initTrainerUI({ $, sfx, showToast });
 $('scoreChip').textContent = totalScore;
 $('versionText').textContent = `قوسر ${APP_VERSION}`;
 refreshBowLocks();

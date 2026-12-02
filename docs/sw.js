@@ -2,12 +2,12 @@
 // Network first: when online you always get the newest version (and the cache
 // is refreshed); when offline the cached copy is used. Bump VERSION when the
 // file list changes.
-const VERSION = 'qawsar-v10';
+const VERSION = 'qawsar-v12';
 const FILES = [
   './', './index.html', './icon.svg',
   './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js',
   './play/animals.js', './play/audio.js', './play/lessons.js', './play/ar.js', './play/profile.js',
-  './play/certificate.js', './play/challenge.js', './play/arenas.js', './play/effects.js', './play/arworld.js', './play/archer.js',
+  './play/certificate.js', './play/challenge.js', './play/arenas.js', './play/effects.js', './play/arworld.js', './play/archer.js', './play/trainer.js', './play/trainerui.js',
   './play/icon.svg', './play/manifest.webmanifest', './play/vendor/three.module.min.js',
 ];
 self.addEventListener('install', (e) => {
