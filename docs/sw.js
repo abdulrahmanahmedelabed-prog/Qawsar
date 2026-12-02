@@ -1,27 +1,31 @@
-// قوسر — offline cache. Bump VERSION whenever any cached file changes.
-const VERSION = 'qawsar-v5';
+// قوسر — offline cache.
+// Network first: when online you always get the newest version (and the cache
+// is refreshed); when offline the cached copy is used. Bump VERSION when the
+// file list changes.
+const VERSION = 'qawsar-v6';
 const FILES = [
   './', './index.html', './icon.svg',
-  './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js', './play/animals.js', './play/audio.js', './play/lessons.js', './play/ar.js', './play/profile.js', './play/certificate.js', './play/challenge.js', './play/arenas.js',
-  './play/icon.svg', './play/manifest.webmanifest',
-  './play/vendor/three.module.min.js',
+  './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js',
+  './play/animals.js', './play/audio.js', './play/lessons.js', './play/ar.js', './play/profile.js',
+  './play/certificate.js', './play/challenge.js', './play/arenas.js',
+  './play/icon.svg', './play/manifest.webmanifest', './play/vendor/three.module.min.js',
 ];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the HTTP cache so a fresh copy is stored
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => Promise.all(FILES.map((f) => fetch(new Request(f, { cache: 'reload' })).then((r) => r.ok && c.put(f, r)).catch(() => {}))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// cache-first: the whole app works with no network after the first visit
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request).then((res) => {
-      if (res.ok && new URL(e.request.url).origin === location.origin) {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
-      }
+    fetch(req, { cache: 'no-cache' }).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
       return res;
-    }))
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./play/index.html')))
   );
 });

@@ -82,8 +82,10 @@ jobs:
         with: { path: out, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'latest-build' }}
-          name: قوسر ${{ github.ref_type == 'tag' && github.ref_name || '(آخر بناء)' }}
+          # every build gets its own release, so the "latest" download links switch over
+          # in one step and never point at a half-uploaded file
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
+          name: قوسر ${{ github.ref_type == 'tag' && github.ref_name || format('(بناء {0})', github.run_number) }}
           prerelease: false
           make_latest: true
           files: |

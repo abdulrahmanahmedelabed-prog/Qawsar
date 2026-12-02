@@ -1,6 +1,6 @@
 // قوسر — ميدان الرماية (نموذج أولي للويب + WebXR)
 import * as THREE from 'three';
-import { CameraAR, startWebXR, webXRSupported, explainARError } from './ar.js';
+import { CameraAR, startWebXR, explainARError } from './ar.js';
 import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
 import { Sfx } from './audio.js';
@@ -10,7 +10,11 @@ import { drawCertificate, saveImage } from './certificate.js';
 import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
 
+const APP_VERSION = '0.3.1';
 const $ = (id) => document.getElementById(id);
+// show unexpected errors instead of failing silently (helps when testing on a phone)
+addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
+addEventListener('unhandledrejection', (e) => { try { showToast(`خطأ: ${e.reason?.message || e.reason}`); } catch { /* UI not ready */ } });
 const DEG = Math.PI / 180;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('qawsar.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -1243,8 +1247,6 @@ $('verifyBtn').addEventListener('click', () => showPanel('رمز تحدٍّ', '�
 
 // ───────────────────────────── AR ─────────────────────────────
 const camAR = new CameraAR($('arVideo'));
-let xrOK = false;
-webXRSupported().then((ok) => { xrOK = ok; });
 
 function enterAR(mode) {
   arMode = mode;
@@ -1257,6 +1259,7 @@ function enterAR(mode) {
 }
 function leaveAR() {
   if (arMode === 'cam') camAR.stop();
+  setTimeout(restoreDistanceAfterAR, 0);
   arMode = false; groundY = 0; targetRoot.position.y = 0;
   world.visible = true; vm.visible = true;
   scene.background = SKY; scene.fog = new THREE.Fog('#d9d3c2', 90, 420);
@@ -1267,30 +1270,84 @@ function leaveAR() {
   updateDrawUI();
 }
 
+/** What this device and browser can do, for the AR chooser and error messages. */
+async function arCapabilities() {
+  let xrAR = false;
+  try { xrAR = !!(navigator.xr && await navigator.xr.isSessionSupported('immersive-ar')); } catch { /* unsupported */ }
+  const ua = navigator.userAgent;
+  return {
+    secure: window.isSecureContext,
+    camera: !!navigator.mediaDevices?.getUserMedia,
+    motion: 'DeviceOrientationEvent' in window,
+    touch: navigator.maxTouchPoints > 0,
+    xrAR,
+    inApp: /FBAN|FBAV|Instagram|WhatsApp|Line\/|Telegram|Snapchat|; wv\)/.test(ua) && !window.Capacitor,
+    app: !!window.Capacitor?.isNativePlatform?.(),
+  };
+}
+function capabilityText(c) {
+  const yes = (b) => (b ? '✓' : '✗');
+  const lines = [
+    `${yes(c.secure)} اتصال آمن (https)`,
+    `${yes(c.camera)} الوصول إلى الكاميرا`,
+    `${yes(c.motion && c.touch)} حساسات الحركة (جوال أو جهاز لوحي)`,
+    `${yes(c.xrAR)} التتبّع الكامل للمكان (ARCore في Chrome)`,
+  ];
+  if (c.inApp) lines.push('', 'يبدو أنك فتحت الرابط داخل تطبيق آخر (واتساب أو غيره). افتحه في Chrome أو Safari مباشرة.');
+  if (!c.touch) lines.push('', 'الواقع المعزز يحتاج جوالاً أو جهازاً لوحياً.');
+  lines.push('', `الإصدار ${APP_VERSION}`);
+  return lines.join('\n');
+}
+
+let arDistanceBefore = null;
+function closerTargetForAR() {
+  // a 1.2 m target 30 m away is a speck on a phone screen: bring it to 10 m outside lessons
+  if (lesson || challenge || S.distance <= 12) return;
+  arDistanceBefore = S.distance; S.distance = 10; syncControls(); resetTarget();
+  showToast('قرّبنا الهدف إلى 10 م ليظهر بوضوح. غيّر المسافة من الإعدادات');
+}
+function restoreDistanceAfterAR() {
+  if (arDistanceBefore == null) return;
+  S.distance = arDistanceBefore; arDistanceBefore = null;
+  if (!lesson && !challenge) { syncControls(); resetTarget(); }
+}
+
+async function startCameraAR(c) {
+  try {
+    await camAR.start();
+    enterAR('cam');
+    closerTargetForAR();
+    setTimeout(() => showToast('وجّه الجوال نحو الهدف. زر «توسيط» يعيده أمامك'), arDistanceBefore != null ? 3600 : 0);
+  } catch (e) {
+    showPanel('تعذّر تشغيل الواقع المعزز', `${explainARError(e)}\n\n${capabilityText(c)}`, [['حسناً', null, true]]);
+  }
+}
+async function startTrackedAR(c) {
+  try {
+    const { floorOffset } = await startWebXR(renderer, $('overlay'));
+    groundY = floorOffset; targetRoot.position.y = floorOffset;
+    enterAR('xr');
+    closerTargetForAR();
+    setTimeout(() => showToast('حرّك الجوال ببطء حتى يتعرّف على الأرض، والهدف أمامك'), arDistanceBefore != null ? 3600 : 0);
+  } catch (e) {
+    const msg = e?.name === 'NotSupportedError' ? 'هذا الجهاز لا يدعم التتبّع الكامل. ثبّت «Google Play Services for AR» من المتجر، أو استعمل وضع الكاميرا.' : explainARError(e);
+    showPanel('تعذّر تشغيل التتبّع الكامل', `${msg}\n\n${capabilityText(c)}`, [['جرّب وضع الكاميرا', () => startCameraAR(c), true], ['إغلاق', null]]);
+  }
+}
+
 async function toggleAR() {
   sfx.unlock();
   if (arMode === 'xr') { renderer.xr.getSession()?.end(); return; }
   if (arMode === 'cam') { leaveAR(); return; }
-  $('arBtn').disabled = true;
-  try {
-    if (xrOK) {
-      try {
-        const { floorOffset } = await startWebXR(renderer, $('overlay'));
-        groundY = floorOffset; targetRoot.position.y = floorOffset;
-        enterAR('xr');
-        return;
-      } catch (e) {
-        console.warn('WebXR failed, falling back to camera AR', e);
-      }
-    }
-    await camAR.start();
-    enterAR('cam');
-    showToast(xrOK ? 'وضع الكاميرا والحساسات' : 'وجّه الجوال نحو الميدان. زر «توسيط» يعيد الهدف أمامك');
-  } catch (e) {
-    showPanel('تعذّر تشغيل الواقع المعزز', explainARError(e), [['حسناً', null, true]]);
-  } finally {
-    $('arBtn').disabled = false;
-  }
+  const c = await arCapabilities();
+  const btns = [];
+  if (c.camera) btns.push(['بالكاميرا والحساسات', () => startCameraAR(c), true]);
+  if (c.xrAR) btns.push(['تتبّع كامل للمكان (ARCore)', () => startTrackedAR(c), !c.camera]);
+  btns.push(['إغلاق', null]);
+  const intro = c.camera || c.xrAR
+    ? 'وضع الكاميرا يعمل على أغلب الجوالات: ترمي من مكانك وتصوّب بتحريك الجوال. التتبّع الكامل يثبّت الهدف في المكان الحقيقي ويحتاج ARCore.'
+    : 'الواقع المعزز غير متاح هنا.';
+  showPanel('الواقع المعزز', `${intro}\n\n${capabilityText(c)}`, btns);
 }
 $('arBtn').addEventListener('click', toggleAR);
 $('recenterBtn').addEventListener('click', () => camAR.recenter());
@@ -1407,6 +1464,7 @@ addEventListener('resize', () => {
 });
 
 $('scoreChip').textContent = totalScore;
+$('versionText').textContent = `قوسر ${APP_VERSION}`;
 refreshBowLocks();
 applyMech({});
 refreshSpecs();
