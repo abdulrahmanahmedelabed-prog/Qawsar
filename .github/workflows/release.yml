@@ -23,6 +23,8 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: mobile } }
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +36,23 @@ jobs:
       - name: App icons
         run: npx capacitor-assets generate --android --iconBackgroundColor '#1d1812' --splashBackgroundColor '#14110d'
         continue-on-error: true
-      - name: Build APK
+      # Signed with the same key every time, so new versions install as updates.
+      - name: Build signed APK
+        if: env.HAS_KEY == 'true'
+        working-directory: mobile/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          QAWSAR_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/qawsar.jks"
+          export QAWSAR_KEYSTORE="$RUNNER_TEMP/qawsar.jks"
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Qawsar-android.apk
+          rm -f "$RUNNER_TEMP/qawsar.jks"
+      # Without the secrets (for example in a fork) fall back to a debug build.
+      - name: Build debug APK
+        if: env.HAS_KEY != 'true'
         working-directory: mobile/android
         run: |
           chmod +x gradlew

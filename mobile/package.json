@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "prepare-web": "rm -rf www && mkdir -p www && cp -r ../docs/play/. www/",
-    "android": "npm run prepare-web && npx cap add android && npx cap sync android && node add-permissions.cjs"
+    "android": "npm run prepare-web && npx cap add android && npx cap sync android && node add-permissions.cjs && node sign-release.cjs"
   },
   "dependencies": {
     "@capacitor/android": "6.2.0",
