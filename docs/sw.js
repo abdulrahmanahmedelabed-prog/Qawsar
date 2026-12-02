@@ -1,10 +1,10 @@
 // قوسر — offline cache. Bump VERSION whenever any cached file changes.
-const VERSION = 'qawsar-v2';
+const VERSION = 'qawsar-v4';
 const FILES = [
   './', './index.html', './icon.svg',
-  './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js', './play/animals.js', './play/audio.js', './play/lessons.js',
+  './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js', './play/animals.js', './play/audio.js', './play/lessons.js', './play/ar.js', './play/profile.js', './play/certificate.js', './play/challenge.js', './play/arenas.js',
   './play/icon.svg', './play/manifest.webmanifest',
-  './play/vendor/three.module.min.js', './play/vendor/ARButton.js',
+  './play/vendor/three.module.min.js',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -20,7 +20,12 @@
 | `docs/play/physics.js` | محرك الفيزياء: بيانات الأقواس والسهام، وكثافة الهواء، و RK4، والريح |
 | `docs/play/animals.js` | نماذج الغزال والأرنب والحبارى والطائر، ومناطق الإصابة |
 | `docs/play/audio.js` | أصوات مولَّدة بالكامل (Web Audio) |
-| `docs/play/lessons.js` | خطة التدريب: 12 درساً |
+| `docs/play/lessons.js` | خطة التدريب: التأسيس والاحتراف والأساطير (36 درساً) |
+| `docs/play/profile.js` | اللاعبون والرتب ونقاط الخبرة وفتح الأقواس |
+| `docs/play/arenas.js` | الميادين الخاصة (أوقميداني، رواق المعبد، الخيل، القلع) والعوائق |
+| `docs/play/challenge.js` | رمز التحدّي والتحقق منه بإعادة المحاكاة |
+| `docs/play/certificate.js` | شهادة الإتمام |
+| `docs/play/ar.js` | الواقع المعزز: WebXR، ووضع الكاميرا والحساسات |
 | `docs/sw.js` | Service Worker للعمل دون إنترنت |
 | `mobile/` | تطبيق Android عبر Capacitor |
 | `desktop/` | تطبيق Windows عبر Electron |

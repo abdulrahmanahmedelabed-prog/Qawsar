@@ -12,7 +12,9 @@
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body>
+  <video id="arVideo" class="ar-video" playsinline muted hidden></video>
   <div id="app"></div>
+  <div class="reticle" aria-hidden="true"></div>
 
   <div id="overlay">
     <!-- top HUD -->
@@ -25,7 +27,7 @@
       <div class="chip" id="distChip">50 م</div>
       <div class="chip score" id="scoreChip">0</div>
     </header>
-    <div class="lesson-bar" id="lessonBar" hidden><span id="lessonText"></span><button id="exitLesson" class="btn ghost">إنهاء</button></div>
+    <div class="lesson-bar" id="lessonBar" hidden><span id="lessonText"></span><b id="lessonTimer" class="timer"></b><button id="exitLesson" class="btn ghost">إنهاء</button></div>
 
     <!-- shot readout -->
     <section class="readout" id="readout" hidden>
@@ -41,9 +43,11 @@
         <button id="viewBtn" class="btn">منظور: أول</button>
         <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
         <button id="lessonsBtn" class="btn primary">الدروس</button>
+        <button id="hallBtn" class="btn">لوحة الشرف</button>
         <button id="settingsBtn" class="btn">الإعدادات</button>
         <button id="soundBtn" class="btn">الصوت: يعمل</button>
-        <span id="arSlot"></span>
+        <button id="arBtn" class="btn ar-btn">واقع معزز</button>
+        <button id="recenterBtn" class="btn" hidden>توسيط</button>
       </div>
     </footer>
 
@@ -123,6 +127,7 @@
           </select></label>
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
+        <label id="goldenRow" hidden><input type="checkbox" id="goldenIn"> القوس الذهبي (مكافأة الأساطير)</label>
         <label>قوة الرامي المريحة <output id="strOut"></output> رطل
           <input type="range" id="strIn" min="20" max="120" step="5" value="45"></label>
         <button id="resetStats" class="btn ghost">تصفير الإحصاءات</button>
@@ -134,14 +139,45 @@
         <h2>خطة التدريب</h2>
         <button id="closeLessons" class="btn ghost" aria-label="إغلاق">✕</button>
       </div>
-      <p class="bow-note">اثنا عشر درساً من الوقفة الأولى حتى المسافة الأولمبية والصيد. كل درس يفتح الذي بعده، والنجوم تقيس إتقانك.</p>
+      <p class="bow-note">ثلاث مراحل: التأسيس ثم الاحتراف ثم الأساطير، في كل منها 12 درساً. كل درس يفتح الذي بعده، وكل مرحلة تمنحك لقباً وشهادة، وبعض الدروس تفتح أقواساً جديدة.</p>
       <div id="lessonList" class="lesson-list"></div>
     </aside>
+
+    <aside id="hall" class="drawer" hidden>
+      <div class="drawer-head">
+        <h2>لوحة الشرف</h2>
+        <button id="closeHall" class="btn ghost" aria-label="إغلاق">✕</button>
+      </div>
+      <section class="hall-me">
+        <div class="hall-name"><b id="hallName"></b><button id="renameBtn" class="btn ghost">تغيير الاسم</button></div>
+        <p id="hallRank" class="hall-rank"></p>
+        <div id="hallTiers" class="bars"></div>
+        <dl id="hallRecords" class="records"></dl>
+        <div id="hallCerts" class="certs"></div>
+      </section>
+      <fieldset>
+        <legend>لاعبو هذا الجهاز</legend>
+        <div class="scroll"><table class="hall-table"><thead><tr><th>#</th><th>الاسم</th><th>الرتبة</th><th>النجوم</th><th>الخبرة</th></tr></thead><tbody id="hallTable"></tbody></table></div>
+        <p class="bow-note">اضغط على اسم للتبديل إليه.</p>
+        <button id="newPlayerBtn" class="btn">لاعب جديد</button>
+      </fieldset>
+      <fieldset>
+        <legend>تحدَّ صديقاً</legend>
+        <p class="bow-note">ستة أسهم بإعداداتك الحالية. تحصل على رمز ترسله لصديقك، فيعيد جهازه رمياتك بالفيزياء نفسها ويتأكد من نتيجتك، ثم يحاول التفوّق عليك في الظروف نفسها. لا يحتاج إنترنت ولا حساباً.</p>
+        <div class="btn-row"><button id="challengeBtn" class="btn primary">ابدأ تحدّياً</button><button id="verifyBtn" class="btn">لديّ رمز تحدٍّ</button></div>
+      </fieldset>
+      <p class="disclaimer">كل ما هنا محفوظ على هذا الجهاز فقط. لوحة الشرف العالمية ستأتي لاحقاً، وسيكون نشر اسمك فيها باختيارك وحدك.</p>
+    </aside>
+
+    <div id="toast" class="toast" hidden></div>
 
     <div id="panel" class="panel" hidden role="dialog" aria-modal="true">
       <div class="panel-card">
         <h2 id="panelTitle"></h2>
         <p id="panelBody"></p>
+        <img id="panelImg" class="panel-img" alt="الشهادة" hidden>
+        <input id="panelInput" class="panel-input" type="text" maxlength="30" hidden>
+        <textarea id="panelArea" class="panel-input" rows="4" dir="ltr" hidden></textarea>
         <div id="panelBtns" class="btn-row"></div>
       </div>
     </div>

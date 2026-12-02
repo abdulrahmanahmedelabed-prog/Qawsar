@@ -1,16 +1,18 @@
 {
   "name": "qawsar-mobile",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Android wrapper for the Qawsar archery range (Capacitor)",
   "license": "MIT",
   "scripts": {
     "prepare-web": "rm -rf www && mkdir -p www && cp -r ../docs/play/. www/",
-    "android": "npm run prepare-web && npx cap add android && npx cap sync android"
+    "android": "npm run prepare-web && npx cap add android && npx cap sync android && node add-permissions.cjs"
   },
   "dependencies": {
     "@capacitor/android": "6.2.0",
-    "@capacitor/core": "6.2.0"
+    "@capacitor/core": "6.2.0",
+    "@capacitor/filesystem": "6.0.4",
+    "@capacitor/share": "6.0.4"
   },
   "devDependencies": {
     "@capacitor/assets": "3.0.5",

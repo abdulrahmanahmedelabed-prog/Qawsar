@@ -77,4 +77,6 @@ jobs:
             - **Android:** حمّل `Qawsar-android.apk`. سيطلب منك الجهاز السماح بالتثبيت من مصادر غير معروفة، لأن التطبيق ليس من متجر Google Play بعد.
             - **Windows:** حمّل `Qawsar-windows.exe` وشغّله مباشرة دون تثبيت. قد يظهر تحذير SmartScreen لأن الملف غير موقّع رقمياً: اضغط «More info» ثم «Run anyway».
 
-            الواقع المعزز متاح حالياً من المتصفح فقط (Chrome على Android): https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/
+            **الواقع المعزز:** اضغط «واقع معزز» واسمح بالكاميرا. في التطبيق وفي المتصفحات يعمل بالكاميرا وحساسات الحركة، وفي Chrome على Android بتتبّع كامل للمكان.
+
+            المتصفح: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/

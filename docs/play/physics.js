@@ -26,6 +26,8 @@ export const ARROWS = {
   war:          { name: 'سهم حرب ثقيل', en: 'Heavy war arrow', mass: 0.045, diameter: 0.0100, cd: 1.7 },
   longbowWar:   { name: 'سهم القوس الطويل', en: 'Longbow war arrow', mass: 0.060, diameter: 0.0110, cd: 1.6 },
   bolt:         { name: 'مقذوف القوس المستعرض', en: 'Crossbow bolt', mass: 0.026, diameter: 0.0090, cd: 1.6 },
+  siper:        { name: 'سهم المسافات العثماني (مع السِّبَر)', en: 'Ottoman flight arrow (siper)', mass: 0.016, diameter: 0.0062, cd: 1.0 },
+  toshiya:      { name: 'سهم الرواق الياباني', en: 'Tōshiya arrow', mass: 0.022, diameter: 0.0075, cd: 1.6 },
 };
 
 /**

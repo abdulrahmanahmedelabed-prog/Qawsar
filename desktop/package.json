@@ -1,7 +1,7 @@
 {
   "name": "qawsar",
   "productName": "Qawsar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "قوسر — محاكي رماية بالقوس بفيزياء حقيقية",
   "author": "Qawsar contributors",
   "license": "MIT",
@@ -20,9 +20,24 @@
   "build": {
     "appId": "io.github.qawsar",
     "productName": "Qawsar",
-    "files": ["main.js", "www/**/*"],
-    "directories": { "buildResources": "build", "output": "dist" },
-    "win": { "target": "portable", "icon": "build/icon.png", "artifactName": "Qawsar-windows.exe" },
-    "linux": { "target": "AppImage", "icon": "build/icon.png", "category": "Game", "artifactName": "Qawsar-linux.AppImage" }
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.png",
+      "artifactName": "Qawsar-windows.exe"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Game",
+      "artifactName": "Qawsar-linux.AppImage"
+    }
   }
 }

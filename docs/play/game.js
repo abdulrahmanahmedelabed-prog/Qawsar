@@ -1,10 +1,14 @@
 // قوسر — ميدان الرماية (نموذج أولي للويب + WebXR)
 import * as THREE from 'three';
-import { ARButton } from './vendor/ARButton.js';
+import { CameraAR, startWebXR, webXRSupported, explainARError } from './ar.js';
 import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
 import { Sfx } from './audio.js';
-import { LESSONS, starsFor } from './lessons.js';
+import { TIERS, LESSONS, starsFor, goalText, metricValue } from './lessons.js';
+import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed } from './profile.js';
+import { drawCertificate, saveImage } from './certificate.js';
+import * as CH from './challenge.js';
+import { buildArena, buildSpecialTarget } from './arenas.js';
 
 const $ = (id) => document.getElementById(id);
 const DEG = Math.PI / 180;
@@ -25,9 +29,16 @@ if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
 if (!P.ARROWS[S.arrow]) S.arrow = P.BOWS[S.bow].arrow;
 const save = () => store.set('settings', S);
 const sfx = new Sfx();
+const profiles = new Profiles(store);
+const prof = () => profiles.active;
+let mech = {};        // special mechanics of the running lesson (see applyMech)
+let arena = null;     // scenery + obstacles for the running lesson
+let challenge = null; // running challenge round
+const rider = { x: 0, dir: 1, speed: 0, span: 0 }; // archer walking / riding along x
+if (!bowUnlocked(profiles.active, S.bow)) { S.bow = 'arabic'; S.arrow = P.BOWS.arabic.arrow; S.drawWeight = P.BOWS.arabic.drawWeight; }
 sfx.setMuted(store.get('muted', false));
 
-const bow = () => ({ ...P.BOWS[S.bow], drawWeight: S.drawWeight });
+const bow = () => ({ ...P.BOWS[S.bow], drawWeight: S.drawWeight, ...(mech.bowPatch || {}) });
 const arrow = () => P.ARROWS[S.arrow];
 const env = () => ({ temperature: S.temperature, humidity: S.humidity, altitude: S.altitude });
 
@@ -43,10 +54,11 @@ const scene = new THREE.Scene();
 const SKY = new THREE.Color('#a9c9dc');
 scene.background = SKY;
 scene.fog = new THREE.Fog('#d9d3c2', 90, 420);
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.03, 1200);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.03, 4000);
 scene.add(camera);
 
-scene.add(new THREE.HemisphereLight('#fff6e0', '#7a6440', 1.4));
+const hemi = new THREE.HemisphereLight('#fff6e0', '#7a6440', 1.4);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#ffffff', 1.6);
 sun.position.set(-40, 80, 30);
 scene.add(sun);
@@ -58,8 +70,9 @@ const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...ext
 
 // ground with a little colour noise
 {
-  const g = new THREE.PlaneGeometry(900, 900, 90, 90);
+  const g = new THREE.PlaneGeometry(2600, 2600, 120, 120);
   g.rotateX(-Math.PI / 2);
+  g.translate(0, 0, -900); // the range runs far for flight shooting
   const cols = [];
   const c = new THREE.Color();
   for (let i = 0; i < g.attributes.position.count; i++) {
@@ -74,14 +87,16 @@ const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...ext
 }
 
 // sky dome (vertical gradient) and distant dunes
+let skyDome = null;
 {
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), new THREE.ShaderMaterial({
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { top: { value: new THREE.Color('#4f8fc6') }, mid: { value: new THREE.Color('#c9dde6') }, bot: { value: new THREE.Color('#e6d3aa') } },
     vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }',
     fragmentShader: 'uniform vec3 top; uniform vec3 mid; uniform vec3 bot; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = h > 0.0 ? mix(mid, top, pow(h, 0.55)) : bot; gl_FragColor = vec4(c, 1.0); \n#include <colorspace_fragment>\n}',
   }));
   world.add(sky);
+  skyDome = sky;
   const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(18, 32), new THREE.MeshBasicMaterial({ color: '#fff6dc', fog: false }));
   sunDisc.position.set(-260, 420, -380); sunDisc.lookAt(0, 0, 0); world.add(sunDisc);
   const duneMat = mat('#c49d63');
@@ -106,10 +121,12 @@ function labelSprite(text, size = 0.9, color = '#3b2a12') {
   return s;
 }
 // distance markers every 10 m
+const markers = new THREE.Group();
+world.add(markers);
 for (let d = 10; d <= 150; d += 10) {
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6), mat('#6b4a24'));
-  post.position.set(-4.4, 0.3, -d); world.add(post);
-  const l = labelSprite(String(d)); l.position.set(-4.4, 0.95, -d); world.add(l);
+  post.position.set(-4.4, 0.3, -d); markers.add(post);
+  const l = labelSprite(String(d)); l.position.set(-4.4, 0.95, -d); markers.add(l);
 }
 // shrubs and rocks for depth cues
 {
@@ -143,12 +160,8 @@ makeSock(-5.5, -8); makeSock(5.5, -40);
 // ───────────────────────────── wind (with gusts) ─────────────────────────────
 let clock = 0;
 function currentWind() {
-  let speed = S.windSpeed, from = S.windFrom;
-  if (S.gust && speed > 0) {
-    speed *= 1 + 0.28 * Math.sin(clock * 0.53) + 0.12 * Math.sin(clock * 1.7 + 1.3);
-    from += 12 * Math.sin(clock * 0.31 + 0.7);
-  }
-  return { speed: Math.max(0, speed), from };
+  const t = challenge ? clock - challenge.t0 : clock;
+  return CH.windAt({ windSpeed: S.windSpeed, windFrom: S.windFrom, gust: S.gust, windShift: !!mech.windShift }, t);
 }
 
 // ───────────────────────────── targets ─────────────────────────────
@@ -183,6 +196,7 @@ function buildFace(qirtas) {
 }
 
 const isFace = (k) => k === 'face' || k === 'qirtas';
+const SPECIAL = ['flight', 'gwan', 'endwall', 'clout'];
 let A = null; // current animal: { obj, legs, wings, vital, hit, name, energy, ... }
 
 function resetTarget() {
@@ -190,8 +204,13 @@ function resetTarget() {
   targetRoot.clear();
   T.kind = S.target;
   A = null;
-  if (isFace(T.kind)) T.obj = buildFace(T.kind === 'qirtas');
+  if (isFace(T.kind)) { T.obj = buildFace(T.kind === 'qirtas'); if (mech.faceScale) T.obj.scale.setScalar(mech.faceScale); }
+  else if (SPECIAL.includes(T.kind)) T.obj = buildSpecialTarget(T.kind);
   else { A = (ANIMALS[T.kind] || ANIMALS.deer)(); T.obj = A.obj; }
+  const rnd = ([a, b]) => a + Math.random() * (b - a);
+  T.dist = mech.perShot ? Math.round(rnd(mech.perShot.dist)) : mech.distRange ? Math.round(rnd(mech.distRange)) : S.distance;
+  T.x = mech.perShot ? rnd(mech.perShot.x) : 0;
+  T.fleeAt = mech.fleeAfter ? clock + mech.fleeAfter : 0;
   T.vital = A?.vital || null;
   targetRoot.add(T.obj);
   T.obj.rotation.order = 'YXZ';
@@ -202,8 +221,9 @@ function resetTarget() {
 
 function placeTarget() {
   const o = T.obj;
-  o.position.set(0, 0, -S.distance);
+  o.position.set(T.x || 0, 0, -T.dist);
   o.rotation.set(0, 0, 0);
+  targetRoot.position.y = groundY + (mech.elevation || 0);
   if (isFace(T.kind)) o.position.y = 1.3;
   else if (T.kind === 'bird') {
     o.position.y = S.motion === 'static' ? 3 : 6 + Math.random() * 4;
@@ -213,7 +233,7 @@ function placeTarget() {
     }
   }
   if (S.motion === 'crossing') o.position.x = -crossSpan() * (0.4 + Math.random() * 0.6);
-  T.baseZ = -S.distance;
+  T.baseZ = -T.dist;
   if (T.vital) T.vital.visible = S.assist === 'beginner';
   orientTarget();
 }
@@ -221,7 +241,7 @@ function placeTarget() {
 const crossSpan = () => Math.min(30, 6 + S.distance * 0.4);
 
 function orientTarget() {
-  if (isFace(T.kind)) return;
+  if (!A) return;
   const o = T.obj;
   if (S.motion === 'approaching') o.rotation.y = -Math.PI / 2;
   else if (S.motion === 'receding') o.rotation.y = Math.PI / 2;
@@ -244,6 +264,7 @@ function updateTarget(dt) {
     if (T.timer <= 0) resetTarget();
     return;
   }
+  if (T.state === 'alive' && T.fleeAt && clock > T.fleeAt) { T.fleeAt = 0; scare(3); }
   let speed = S.motion === 'static' ? 0 : S.targetSpeed;
   if (A?.gait === 'walk' && !T.flying) speed = Math.min(speed, 2.5);
   if (T.state === 'fleeing') {
@@ -314,7 +335,7 @@ function buildBowVM(draw) {
   lastDrawBuilt = draw;
   vm.clear();
   const { pts, top, bot, brace } = bowCurve(draw);
-  const st = BOW_STYLE[S.bow] || BOW_STYLE.arabic;
+  const st = S.golden && passed(prof(), GOLDEN_UNLOCK) ? ['#c9a227', '#7a5a10', '#f4e2a1'] : BOW_STYLE[S.bow] || BOW_STYLE.arabic;
   const rad = S.bow === 'longbow' || S.bow === 'yumi' ? 0.018 : S.bow === 'recurve' ? 0.016 : 0.014;
   bowMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, rad, 8), mat(st[0]));
   vm.add(bowMesh);
@@ -390,12 +411,13 @@ let swayYaw = 0, swayPitch = 0;
 let flight = null; // { s, params, path, origin, dir, launch, t, startWind }
 let lastFlight = null, landedHold = 0;
 let view = store.get('view', 'fp'); // fp | tp | arrow
-let arMode = false;
+let arMode = false; // false | 'xr' (WebXR world tracking) | 'cam' (camera + motion sensors)
+let groundY = 0;    // floor height in the current frame of reference
 const history = store.get('history', []);
 let totalScore = store.get('score', 0);
 
 const EYE = new THREE.Vector3(0, 1.62, 0);
-const SHOT_ORIGIN = { x: 0, y: 1.5, z: -0.3 };
+const SHOT_ORIGIN = { x: 0, y: 1.5, z: -0.3 }; // moves with the archer (walking, riding, tower, kneeling)
 
 function maxDrawFor(b) {
   if (S.bow === 'crossbow') return 1;
@@ -407,6 +429,8 @@ function startDraw() {
   sfx.unlock();
   if (phase === 'flying' || phase === 'replay') return;
   if (lesson && lesson.shots >= lesson.L.arrows) return;
+  if (challenge && challenge.shots.length >= CH.ARROWS_PER_ROUND) return;
+  if (lesson && mech.timeLimit && !lesson.deadline && !lesson.timeUp) lesson.deadline = clock + mech.timeLimit;
   phase = 'drawing'; draw = 0; hold = 0;
   $('readout').hidden = true;
 }
@@ -415,15 +439,22 @@ function releaseShot(originOverride, dirOverride) {
   if (phase !== 'drawing') return;
   if (draw < 0.15) { phase = 'idle'; draw = 0; updateDrawUI(); return; } // let-down
   const b = bow(), a = arrow();
-  const L = P.launch(b, a, draw, env());
-  const w = currentWind();
+  let dir = dirOverride || P.aimVector(yaw + swayYaw, pitch + swayPitch);
+  let w = currentWind(), shotDraw = draw;
+  if (challenge) { // record a reproducible shot: rounded time, aim and draw
+    const q = CH.quantize(clock - challenge.t0, yaw + swayYaw, pitch + swayPitch, draw);
+    challenge.shots.push(q);
+    shotDraw = q[3]; dir = P.aimVector(q[1], q[2]); w = CH.windAt(challenge.cfg, q[0]);
+  }
+  const L = P.launch(b, a, shotDraw, env());
   const params = P.flightParams(a, { ...env(), wind: P.windVector(w.speed, w.from) });
-  const dir = dirOverride || P.aimVector(yaw + swayYaw, pitch + swayPitch);
-  const origin = originOverride || SHOT_ORIGIN;
+  const origin = originOverride || { ...SHOT_ORIGIN };
   flight = {
     s: P.initialState(origin, dir, L.speed), params, path: [{ ...origin }], origin, dir, launch: L,
-    draw, hold, wind: w, aimYaw: yaw + swayYaw, aimPitch: pitch + swayPitch, apex: origin.y,
+    draw: shotDraw, hold, wind: w, aimYaw: yaw + swayYaw, aimPitch: pitch + swayPitch, apex: origin.y,
+    riderX: rider.x, riderDir: rider.dir, acc: 0,
   };
+  if (rider.speed && !arMode) flight.s.vx += rider.dir * rider.speed; // the arrow keeps the archer's speed
   phase = 'flying';
   sfx.twang(b.drawWeight, S.bow === 'crossbow');
   sfx.whoosh(Math.hypot(T.obj?.position.x || 0, T.obj?.position.z || S.distance) / L.speed);
@@ -445,25 +476,37 @@ function segSphere(p0, p1, c, r) {
 }
 
 function testHit(p0w, p1w) {
+  // trees, walls, roofs, hills
+  if (arena) for (const ob of arena.obstacles) {
+    const q = ob.test(p0w, p1w);
+    if (q) return { kind: ob.ground ? 'ground' : 'obstacle', name: ob.name, point: q };
+  }
   // ground
-  if (p1w.y <= 0) {
-    const t = p0w.y / (p0w.y - p1w.y);
-    return { kind: 'ground', point: p0w.clone().lerp(p1w, t) };
+  if (p1w.y <= groundY) {
+    const t = (p0w.y - groundY) / (p0w.y - p1w.y);
+    const point = p0w.clone().lerp(p1w, t);
+    if (T.kind === 'clout' && T.obj) { // ground target: score by distance from the flag
+      const wp = T.obj.getWorldPosition(new THREE.Vector3());
+      const r = Math.hypot(point.x - wp.x, point.z - wp.z);
+      return { kind: 'target', point, r, dx: point.x - wp.x, dy: wp.z - point.z, score: r < 7.5 ? 5 - Math.floor(r / 1.5) : 0 };
+    }
+    if (T.kind === 'flight') return { kind: 'flight', point };
+    return { kind: 'ground', point };
   }
   const o = T.obj;
-  if (!o || T.state === 'down') return null;
-  if (T.kind === 'face' || T.kind === 'qirtas') {
-    const tz = o.position.z;
+  if (!o || T.state === 'down' || T.kind === 'flight' || T.kind === 'clout') return null;
+  if (isFace(T.kind) || T.kind === 'gwan' || T.kind === 'endwall') {
+    const wp = o.getWorldPosition(new THREE.Vector3());
+    const tz = wp.z;
     if (p0w.z > tz && p1w.z <= tz) {
       const t = (p0w.z - tz) / (p0w.z - p1w.z);
       const pt = p0w.clone().lerp(p1w, t);
-      const dx = pt.x - o.position.x, dy = pt.y - o.position.y;
-      if (Math.abs(dx) <= 0.675 && Math.abs(dy) <= 0.675) {
-        const r = Math.hypot(dx, dy);
-        let score = 0;
-        if (T.kind === 'face') score = r <= 0.61 ? Math.min(10, 10 - Math.floor(r / 0.061)) : 0;
-        else score = r <= 0.1 ? 10 : r <= 0.42 ? 5 : 0;
-        return { kind: 'target', point: pt, dx, dy, r, score };
+      const dx = pt.x - wp.x, dy = pt.y - wp.y;
+      if (T.kind === 'gwan') return Math.abs(dx) <= 1 && dy >= 0 && dy <= 2.67 ? { kind: 'target', point: pt, dx, dy: dy - 1.4, r: Math.hypot(dx, dy - 1.4), score: 10 } : null;
+      if (T.kind === 'endwall') return Math.abs(dx) <= 2.2 && dy >= 0 && dy <= 5 ? { kind: 'target', point: pt, dx, dy: dy - 1.4, r: Math.hypot(dx, dy - 1.4), score: 10 } : null;
+      const sc = o.scale.x, ux = dx / sc, uy = dy / sc;
+      if (Math.abs(ux) <= 0.675 && Math.abs(uy) <= 0.675) {
+        return { kind: 'target', point: pt, dx, dy, r: Math.hypot(dx, dy), score: CH.faceScore(T.kind, Math.hypot(ux, uy)) };
       }
     }
     return null;
@@ -488,19 +531,18 @@ function testHit(p0w, p1w) {
 const SUBSTEP = 1 / 240;
 function updateFlight(dt) {
   const f = flight;
-  let remaining = dt;
+  f.acc += dt;
   const p0 = new THREE.Vector3(), p1 = new THREE.Vector3();
-  while (remaining > 1e-6) {
-    const h = Math.min(SUBSTEP, remaining);
-    remaining -= h;
+  while (f.acc >= SUBSTEP) {
+    f.acc -= SUBSTEP;
     p0.set(f.s.x, f.s.y, f.s.z);
-    P.step(f.s, h, f.params);
-    f.s.t += h;
+    P.step(f.s, SUBSTEP, f.params);
+    f.s.t += SUBSTEP;
     p1.set(f.s.x, f.s.y, f.s.z);
     f.apex = Math.max(f.apex, f.s.y);
     f.path.push({ x: f.s.x, y: f.s.y, z: f.s.z });
     const hit = testHit(p0, p1);
-    if (hit || f.s.t > 25 || -f.s.z > 600) { land(hit || { kind: 'lost', point: p1.clone() }); return; }
+    if (hit || f.s.t > 25 || -f.s.z > 2000) { land(hit || { kind: 'lost', point: p1.clone() }); return; }
   }
   const v = new THREE.Vector3(f.s.vx, f.s.vy, f.s.vz);
   flyingArrow.position.set(f.s.x, f.s.y, f.s.z);
@@ -542,6 +584,7 @@ function land(hit) {
   const drop = lineY - hit.point.y;
 
   const res = scoreShot(hit, impactEnergy, f);
+  if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) setTimeout(() => { if (phase !== 'flying') resetTarget(); }, 1200);
   lastFlight = { path: f.path.slice(), point: hit.point.clone() };
   $('replayBtn').disabled = false;
   landedHold = view === 'arrow' ? 1.3 : 0;
@@ -561,16 +604,46 @@ function land(hit) {
 
 function scoreShot(hit, energy, f) {
   let text = '', good = false, pts = 0, clean = false;
-  if (hit.kind === 'target') {
+  const extra = { hit: false, reach: false, split: false, distance: 0 };
+  const st = prof().stats;
+  st.shots++;
+  const shotDist = Math.hypot(hit.point.x - f.origin.x, hit.point.z - f.origin.z);
+  if (hit.kind === 'flight') {
+    extra.distance = shotDist; good = true;
+    st.bestFlight = Math.max(st.bestFlight, shotDist);
+    text = `بلغ السهم ${shotDist.toFixed(0)} م`;
+    if (mech.stele) text += shotDist >= mech.stele[0] ? ` — تجاوزت ${mech.stele[1]}!` : ` · ${mech.stele[1]} على ${mech.stele[0]} م`;
+    sfx.impact('ground');
+    if (mech.stele && shotDist >= mech.stele[0]) sfx.chime(3);
+  } else if (hit.kind === 'obstacle') {
+    text = `اصطدم السهم بـ${hit.name}`;
+    sfx.impact('ground');
+  } else if (hit.kind === 'target') {
     pts = hit.score;
     good = pts >= 7; clean = pts >= 9;
-    text = pts === 0 ? 'أصبت المِخدّة خارج الحلقات' : T.kind === 'qirtas' && pts === 10 ? 'خَسَق! أصبت قلب القرطاس' : `${pts} نقاط${pts >= 9 ? ' — في الذهب!' : ''}`;
-    history.push({ dx: hit.dx, dy: hit.dy, draw: f.draw, hold: f.hold, wx: f.params.wind.x, kind: T.kind, dist: S.distance });
+    if (T.kind === 'clout') { good = pts >= 3; clean = pts === 5; text = pts ? `${pts} من 5 · على ${hit.r.toFixed(1)} م من الراية` : `بعيد عن الراية (${hit.r.toFixed(1)} م)`; }
+    else if (T.kind === 'gwan') text = 'إصابة اللوح!';
+    else if (T.kind === 'endwall') { text = 'بلغ السهم نهاية الرواق!'; extra.reach = true; }
+    else text = pts === 0 ? 'أصبت المِخدّة خارج الحلقات' : T.kind === 'qirtas' && pts === 10 ? 'خَسَق! أصبت قلب القرطاس' : `${pts} نقاط${pts >= 9 ? ' — في الذهب!' : ''}`;
+    if (mech.parthian) {
+      const past = f.riderDir > 0 ? f.riderX > 5 : f.riderX < -5;
+      if (!past) { pts = 0; good = clean = false; text = 'ليست رمية بارثية: أطلق بعد أن تتجاوز الهدف وأنت تبتعد'; }
+    }
+    if (mech.split && lesson && pts > 0) {
+      const sc = T.obj.scale.x;
+      if (lesson.impacts.some(([x, y]) => Math.hypot(x - hit.dx, y - hit.dy) < 0.012 * sc)) {
+        extra.split = true; st.splits++; text = 'شققت السهم! أسطورة تحققت'; sfx.chime(3);
+      }
+      lesson.impacts.push([hit.dx, hit.dy]);
+    }
+    extra.hit = pts > 0;
+    if (isFace(T.kind)) history.push({ dx: hit.dx, dy: hit.dy, draw: f.draw, hold: f.hold, wx: f.params.wind.x, kind: T.kind, dist: T.dist });
     sfx.impact('target');
-    if (pts >= 9) sfx.chime(pts === 10 ? 2 : 1);
+    if (!extra.split && (pts >= 9 || T.kind === 'gwan' || T.kind === 'endwall')) sfx.chime(pts === 10 ? 2 : 1);
   } else if (hit.kind === 'animal') {
     const name = A.name, enough = energy >= A.energy, small = T.kind !== 'deer';
     sfx.impact('animal');
+    extra.hit = true;
     if ((hit.zone === 'vital' || T.kind === 'bird') && enough) {
       pts = 10; good = clean = true;
       text = T.kind === 'deer' ? 'إصابة قاتلة نظيفة في القلب والرئتين' : T.flying ? `أسقطت ${name} في الجو!` : `إصابة قاتلة نظيفة: سقط ${name}`;
@@ -588,14 +661,18 @@ function scoreShot(hit, energy, f) {
   } else {
     text = 'خطأ';
     sfx.impact('ground');
-    if (A && T.obj && hit.point.distanceTo(T.obj.position) < 6 && T.state === 'alive') { text = `خطأ قريب: فزِع ${A.name} وهرب`; scare(2.5); }
-    history.push({ kind: T.kind, miss: true, missX: hit.point.x - (T.obj?.position.x || 0), missZ: hit.point.z - (T.obj?.position.z || 0) });
+    if (A && T.obj && hit.point.distanceTo(T.obj.getWorldPosition(new THREE.Vector3())) < 6 && T.state === 'alive') { text = `خطأ قريب: فزِع ${A.name} وهرب`; scare(2.5); }
+    history.push({ kind: T.kind, miss: true });
   }
+  if (extra.hit) { st.hits++; st.longestHit = Math.max(st.longestHit, shotDist); }
+  if (clean) st.clean++;
+  profiles.save();
   while (history.length > 40) history.shift();
   totalScore += pts;
   store.set('score', totalScore); store.set('history', history);
   $('scoreChip').textContent = totalScore;
-  lessonRecord(pts, clean);
+  lessonRecord(pts, clean, extra);
+  challengeRecord(pts);
   return { text, good, pts };
 }
 
@@ -672,6 +749,10 @@ function updateGhost() {
 }
 
 function aimNow() {
+  if (arMode === 'cam') {
+    const d = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    return { origin: { x: camera.position.x, y: camera.position.y - 0.1, z: camera.position.z }, dir: { x: d.x, y: d.y, z: d.z } };
+  }
   if (arMode) {
     const xrCam = renderer.xr.getCamera();
     const pos = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -686,21 +767,29 @@ function aimNow() {
 const el = renderer.domElement;
 let pointerId = null, lastX = 0, lastY = 0;
 el.addEventListener('pointerdown', (e) => {
-  if (arMode) return;
+  if (arMode === 'xr') return;
+  if (arMode === 'cam') {
+    const v = $('arVideo'); if (v.paused) v.play().catch(() => {}); // some WebViews need a tap to start video
+    pointerId = e.pointerId; el.setPointerCapture(e.pointerId); startDraw(); return;
+  }
   pointerId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
   el.setPointerCapture(e.pointerId);
   startDraw();
 });
 el.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== pointerId) return;
+  if (e.pointerId !== pointerId || arMode) return;
   const k = 0.07 * (camera.fov / 60);
   yaw += (e.clientX - lastX) * k;
   pitch -= (e.clientY - lastY) * k;
   pitch = Math.max(-25, Math.min(60, pitch));
-  yaw = Math.max(-80, Math.min(80, yaw));
+  if (!mech.freeYaw) yaw = Math.max(-80, Math.min(80, yaw));
   lastX = e.clientX; lastY = e.clientY;
 });
-const endPointer = (e) => { if (e.pointerId !== pointerId) return; pointerId = null; releaseShot(); };
+const endPointer = (e) => {
+  if (e.pointerId !== pointerId) return;
+  pointerId = null;
+  if (arMode === 'cam') { const { origin, dir } = aimNow(); releaseShot(origin, dir); } else releaseShot();
+};
 el.addEventListener('pointerup', endPointer);
 el.addEventListener('pointercancel', endPointer);
 
@@ -719,11 +808,8 @@ addEventListener('keyup', (e) => {
 // ───────────────────────────── UI ─────────────────────────────
 const VIEW_NAMES = { fp: 'منظور: أول', tp: 'منظور: ثالث', arrow: 'منظور: السهم' };
 $('viewBtn').textContent = VIEW_NAMES[view];
-$('viewBtn').addEventListener('click', () => {
-  view = view === 'fp' ? 'tp' : view === 'tp' ? 'arrow' : 'fp';
-  $('viewBtn').textContent = VIEW_NAMES[view];
-  store.set('view', view);
-});
+function setView(v) { view = v; $('viewBtn').textContent = VIEW_NAMES[view]; store.set('view', view); }
+$('viewBtn').addEventListener('click', () => setView(view === 'fp' ? 'tp' : view === 'tp' ? 'arrow' : 'fp'));
 $('settingsBtn').addEventListener('click', () => { $('settings').hidden = false; });
 $('closeSettings').addEventListener('click', () => { $('settings').hidden = true; });
 $('resetStats').addEventListener('click', () => {
@@ -771,6 +857,7 @@ bindRange('altIn', 'altOut', 'altitude');
 bindSelect('assistSel', 'assist');
 bindCheck('swayIn', 'sway');
 bindCheck('slowIn', 'slow');
+bindCheck('goldenIn', 'golden');
 bindRange('strIn', 'strOut', 'strength');
 
 function onSettings(key) {
@@ -781,6 +868,7 @@ function onSettings(key) {
     save(); lastDrawBuilt = -1;
   }
   if (['target', 'distance', 'motion'].includes(key)) resetTarget();
+  if (key === 'golden') lastDrawBuilt = -1;
   if (key === 'assist' && T.vital) T.vital.visible = S.assist === 'beginner';
   refreshSpecs();
 }
@@ -811,12 +899,13 @@ function updateDrawUI() {
 
 function updateHUD() {
   const w = currentWind();
-  $('windText').textContent = `${w.speed.toFixed(1)} م/ث`;
+  $('windText').textContent = mech.hideWind ? '؟' : `${w.speed.toFixed(1)} م/ث`;
+  $('windArrow').style.visibility = mech.hideWind ? 'hidden' : 'visible';
   sfx.wind(arMode ? 0 : w.speed);
   $('windArrow').parentNode.style.transform = `rotate(${w.from + 180 - yaw}deg)`;
   if (T.obj) {
     const d = Math.hypot(T.obj.position.x, T.obj.position.z);
-    $('distChip').textContent = `${d.toFixed(0)} م`;
+    $('distChip').textContent = mech.hideDistance ? '؟ م' : `${d.toFixed(0)} م`;
   }
   // wind socks: point downwind, droop less as speed rises
   const wv = P.windVector(w.speed, w.from);
@@ -830,135 +919,399 @@ const soundLabel = () => { $('soundBtn').textContent = sfx.muted ? 'الصوت: 
 soundLabel();
 $('soundBtn').addEventListener('click', () => { sfx.unlock(); sfx.setMuted(!sfx.muted); store.set('muted', sfx.muted); soundLabel(); });
 
-// ───────────────────────────── lessons ─────────────────────────────
-const progress = store.get('progress', {});
-let lesson = null; // { L, shots, total, clean, saved }
-const unlocked = (id) => id === 1 || (progress[id - 1] || 0) > 0;
+// ───────────────────────────── lessons, ranks and rewards ─────────────────────────────
+let lesson = null; // { L, shots, total, clean, hits, reach, split, best, impacts, saved, deadline }
 const starText = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-const goalText = (L) => L.goal.type === 'avg'
-  ? `متوسط ${L.goal.pass} نقاط أو أكثر في ${L.arrows} أسهم`
-  : `${L.goal.pass} إصابة نظيفة على الأقل من ${L.arrows} أسهم`;
+const DEFAULT_SETUP = { motion: 'static', targetSpeed: 3, windSpeed: 0, windFrom: 90, gust: false };
+
+function atmosphere() {
+  if (arMode) return;
+  const dawn = mech.light === 'dawn';
+  hemi.intensity = dawn ? 0.45 : 1.4;
+  sun.intensity = dawn ? 0.3 : 1.6;
+  scene.fog = new THREE.Fog(dawn ? '#3d4257' : '#d9d3c2', dawn ? 25 : 90, dawn ? 160 : (arena?.fogFar || 420));
+  scene.background = dawn ? new THREE.Color('#2a3048') : SKY;
+  if (skyDome) skyDome.visible = !dawn;
+}
+
+/** Switch special mechanics on or off. Builds the arena after the target is placed. */
+function applyMech(m) {
+  if (arena) arena.group.removeFromParent();
+  mech = m || {};
+  resetTarget();
+  arena = buildArena(mech, { distance: T.dist });
+  scene.add(arena.group);
+  markers.visible = !mech.hideDistance;
+  Object.assign(rider, { x: 0, dir: 1, speed: mech.archerMove?.speed || 0, span: mech.archerMove?.span || 0 });
+  if (!mech.freeYaw) yaw = Math.max(-80, Math.min(80, yaw));
+  atmosphere();
+}
+
+function updateArcherPose(dt) {
+  if (rider.speed && phase !== 'replay') {
+    rider.x += rider.dir * rider.speed * dt;
+    if (Math.abs(rider.x) > rider.span) { rider.x = Math.sign(rider.x) * rider.span; rider.dir *= -1; }
+  }
+  const lift = (mech.archerHeight || 0) + (mech.kneel ? -0.45 : 0) + (mech.arena === 'horse' ? 0.8 : 0);
+  SHOT_ORIGIN.x = rider.x; SHOT_ORIGIN.y = 1.5 + lift;
+  EYE.set(rider.x, 1.62 + lift, 0);
+  archer.position.set(rider.x, lift, 0);
+  if (arena) arena.update(rider.x, rider.dir, clock, view !== 'fp');
+}
+
+function tierUnlocked(t) { const i = TIERS.indexOf(t); return i === 0 || tierDone(prof(), TIERS[i - 1]); }
 
 function renderLessons() {
   const list = $('lessonList');
   list.textContent = '';
-  for (const L of LESSONS) {
-    const b = document.createElement('button');
-    b.className = 'lesson';
-    b.disabled = !unlocked(L.id);
-    b.innerHTML = '<span class="num"></span><span class="t"></span><span class="stars"></span>';
-    b.querySelector('.num').textContent = L.id;
-    b.querySelector('.t').textContent = L.title;
-    b.querySelector('.stars').textContent = b.disabled ? 'مقفل' : starText(progress[L.id] || 0);
-    b.addEventListener('click', () => openLesson(L));
-    list.appendChild(b);
+  const p = prof();
+  for (const t of TIERS) {
+    const done = t.lessons.filter((l) => passed(p, l.key)).length;
+    const head = document.createElement('div');
+    head.className = 'tier-head';
+    head.innerHTML = '<b></b><span></span>';
+    head.querySelector('b').textContent = `${t.name}`;
+    head.querySelector('span').textContent = tierUnlocked(t) ? `${done}/12 · لقبها: ${t.rank}` : `مقفلة: أتمّ ${TIERS[TIERS.indexOf(t) - 1].name} أولاً`;
+    list.appendChild(head);
+    if (!tierUnlocked(t)) continue;
+    for (const L of t.lessons) {
+      const b = document.createElement('button');
+      b.className = 'lesson';
+      b.disabled = !lessonUnlocked(p, L);
+      b.innerHTML = '<span class="num"></span><span class="t"></span><span class="stars"></span>';
+      b.querySelector('.num').textContent = L.n;
+      b.querySelector('.t').textContent = L.title;
+      b.querySelector('.stars').textContent = b.disabled ? 'مقفل' : starText(p.progress[L.key] || 0);
+      b.addEventListener('click', () => openLesson(L));
+      list.appendChild(b);
+    }
   }
 }
 
-function showPanel(title, body, buttons) {
+/** Modal panel. buttons: [label, fn(inputValue), primary]. opts: { input, multiline, image, code }. */
+function showPanel(title, body, buttons, opts = {}) {
   $('panelTitle').textContent = title;
   $('panelBody').textContent = body;
+  const inp = $('panelInput'), area = $('panelArea'), img = $('panelImg');
+  inp.hidden = !(opts.input && !opts.multiline);
+  area.hidden = !(opts.code != null || (opts.input && opts.multiline));
+  img.hidden = !opts.image;
+  if (!inp.hidden) { inp.value = opts.input.value || ''; inp.placeholder = opts.input.placeholder || ''; }
+  if (!area.hidden) { area.value = opts.code ?? opts.input?.value ?? ''; area.readOnly = opts.code != null; area.placeholder = opts.input?.placeholder || ''; }
+  if (opts.image) img.src = opts.image;
   const row = $('panelBtns');
   row.textContent = '';
-  for (const [label, fn, primary] of buttons) {
+  for (const [label, fn, primary, keepOpen] of buttons) {
     const b = document.createElement('button');
     b.className = 'btn' + (primary ? ' primary' : '');
     b.textContent = label;
-    b.addEventListener('click', () => { $('panel').hidden = true; fn && fn(); });
+    b.addEventListener('click', () => {
+      const v = !inp.hidden ? inp.value : area.value;
+      if (!keepOpen) $('panel').hidden = true;
+      fn && fn(v, b);
+    });
     row.appendChild(b);
   }
   $('panel').hidden = false;
+  if (!inp.hidden) setTimeout(() => inp.focus(), 50);
 }
 
 function openLesson(L) {
   $('lessons').hidden = true;
-  showPanel(`الدرس ${L.id}: ${L.title}`, `${L.tip}\n\nالهدف: ${goalText(L)}.`, [['ابدأ الدرس', () => startLesson(L), true], ['رجوع', () => { $('lessons').hidden = false; }]]);
+  showPanel(`${L.tier.name} ${L.n}: ${L.title}`, `${L.tip}\n\nالهدف: ${goalText(L)}.`, [['ابدأ', () => startLesson(L), true], ['رجوع', () => { renderLessons(); $('lessons').hidden = false; }]]);
 }
 
 function startLesson(L) {
+  if (challenge) endChallenge(false);
+  if (arMode === 'cam' && L.mech?.arena) leaveAR();
   const saved = lesson ? lesson.saved : { ...S };
-  lesson = { L, shots: 0, total: 0, clean: 0, saved };
-  Object.assign(S, { motion: 'static', targetSpeed: 3, windFrom: 90, gust: false }, L.setup);
-  syncControls(); resetTarget(); refreshSpecs();
-  $('settings').hidden = true; $('readout').hidden = true;
+  if (lesson?.viewBefore) setView(lesson.viewBefore);
+  lesson = { L, shots: 0, total: 0, clean: 0, hits: 0, reach: 0, split: 0, best: 0, impacts: [], saved, deadline: null, timeUp: false };
+  Object.assign(S, saved, DEFAULT_SETUP, L.setup);
+  if (L.setup.bow && L.setup.drawWeight == null) S.drawWeight = P.BOWS[S.bow].drawWeight;
+  if (L.setup.bow && !L.setup.arrow) S.arrow = P.BOWS[S.bow].arrow;
+  syncControls();
+  applyMech(L.mech || {});
+  refreshSpecs();
+  $('settings').hidden = true; $('readout').hidden = true; $('lessons').hidden = true;
+  if (mech.arena === 'flight' && view !== 'arrow') { lesson.viewBefore = view; setView('arrow'); }
   updateLessonBar();
 }
 
 function updateLessonBar() {
   const bar = $('lessonBar');
-  bar.hidden = !lesson;
+  bar.hidden = !lesson && !challenge;
+  if (challenge) {
+    const n = challenge.shots.length, total = challenge.ps.reduce((a, b) => a + b, 0);
+    $('lessonText').textContent = `تحدٍّ: السهم ${Math.min(n + 1, CH.ARROWS_PER_ROUND)}/${CH.ARROWS_PER_ROUND} · المجموع ${total}` + (challenge.vs ? ` · خصمك ${challenge.vs.s}` : '');
+    return;
+  }
   if (!lesson) return;
-  const { L, shots, total, clean } = lesson;
-  $('lessonText').textContent = `الدرس ${L.id}: ${L.title} · السهم ${Math.min(shots + 1, L.arrows)}/${L.arrows} · ` +
-    (L.goal.type === 'avg' ? `المتوسط ${shots ? (total / shots).toFixed(1) : '—'} (المطلوب ${L.goal.pass})` : `إصابات نظيفة ${clean}/${L.goal.pass}`);
+  const { L, shots } = lesson;
+  const v = metricValue(L, lesson);
+  const metric = { avg: `المتوسط ${shots ? (lesson.total / shots).toFixed(1) : '—'}`, clean: `نظيفة ${lesson.clean}`, hits: `إصابات ${lesson.hits}`, reach: `بلغت النهاية ${lesson.reach}`, split: `شقّ ${lesson.split}`, distance: `أبعد رمية ${v ? v.toFixed(0) + ' م' : '—'}` }[L.goal.metric];
+  $('lessonText').textContent = `${L.tier.name} ${L.n}: ${L.title} · السهم ${Math.min(shots + 1, L.arrows)}/${L.arrows} · ${metric} (المطلوب ${L.goal.stars[0]})`;
 }
 
-function lessonRecord(pts, clean) {
+function lessonRecord(pts, clean, extra) {
   if (!lesson) return;
-  lesson.shots++; lesson.total += pts; if (clean) lesson.clean++;
+  lesson.shots++; lesson.total += pts;
+  if (clean) lesson.clean++;
+  if (extra.hit) lesson.hits++;
+  if (extra.reach) lesson.reach++;
+  if (extra.split) lesson.split++;
+  lesson.best = Math.max(lesson.best, extra.distance || 0);
   updateLessonBar();
   if (lesson.shots >= lesson.L.arrows) setTimeout(finishLesson, 1800);
 }
 
 function finishLesson() {
-  if (!lesson) return;
+  if (!lesson || lesson.finished) return;
+  lesson.finished = true;
   const { L } = lesson;
+  const p = prof();
   const stars = starsFor(L, lesson);
-  if (stars > (progress[L.id] || 0)) { progress[L.id] = stars; store.set('progress', progress); }
-  const next = LESSONS.find((x) => x.id === L.id + 1);
-  const summary = L.goal.type === 'avg' ? `متوسطك ${(lesson.total / L.arrows).toFixed(1)} من 10.` : `إصاباتك النظيفة ${lesson.clean} من ${L.arrows}.`;
-  sfx.chime(stars ? stars : 0);
-  const btns = [['أعد الدرس', () => startLesson(L), !stars]];
-  if (stars && next) btns.unshift([`الدرس التالي: ${next.title}`, () => startLesson(next), true]);
+  const firstPass = stars > 0 && !passed(p, L.key);
+  const tierWasDone = tierDone(p, L.tier);
+  const rankBefore = rankOf(p).name, xpBefore = xpOf(p);
+  if (stars > (p.progress[L.key] || 0)) { p.progress[L.key] = stars; profiles.save(); }
+  const lines = [];
+  const v = metricValue(L, lesson);
+  lines.push(L.goal.metric === 'avg' ? `متوسطك ${v.toFixed(1)} من 10.` : L.goal.metric === 'distance' ? `أبعد رمياتك ${v.toFixed(0)} م.` : `نتيجتك ${v} من ${L.arrows}.`);
+  const xpGain = xpOf(p) - xpBefore;
+  if (xpGain > 0) lines.push(`+${xpGain} نقطة خبرة.`);
+  if (firstPass) for (const u of newlyUnlocked(p, L.key)) lines.push(u.type === 'bow' ? `فُتح قوس جديد: ${P.BOWS[u.id].name}.` : 'فُتح «القوس الذهبي» في الإعدادات.');
+  const rankAfter = rankOf(p).name;
+  if (rankAfter !== rankBefore) lines.push(`رتبتك الجديدة: ${rankAfter}!`);
+  if (!stars) lines.push(`المطلوب: ${goalText(L)}.`, L.tip);
+  sfx.chime(stars);
+  refreshBowLocks();
+  const idx = LESSONS.indexOf(L), next = LESSONS[idx + 1];
+  const btns = [];
+  if (stars && !tierWasDone && tierDone(p, L.tier)) btns.push(['استلم شهادتك', () => certificateFor(L.tier), true]);
+  if (stars && next && lessonUnlocked(p, next)) btns.push([`التالي: ${next.title}`, () => startLesson(next), !btns.length]);
+  btns.push(['أعد الدرس', () => startLesson(L), !stars]);
   btns.push(['إنهاء التدريب', exitLesson]);
-  showPanel(stars ? `نجحت! ${starText(stars)}` : 'لم تنجح هذه المرة', `${summary}\n${stars ? 'أحسنت.' : `المطلوب: ${goalText(L)}. ${L.tip}`}`, btns);
+  showPanel(stars ? `نجحت! ${starText(stars)}` : 'لم تنجح هذه المرة', lines.join('\n'), btns);
 }
 
 function exitLesson() {
   if (!lesson) return;
   Object.assign(S, lesson.saved);
+  if (lesson.viewBefore) setView(lesson.viewBefore);
   lesson = null;
-  save(); syncControls(); resetTarget(); refreshSpecs(); updateLessonBar();
+  save(); syncControls(); applyMech({}); refreshSpecs(); updateLessonBar();
 }
 
 $('lessonsBtn').addEventListener('click', () => { renderLessons(); $('lessons').hidden = false; });
 $('closeLessons').addEventListener('click', () => { $('lessons').hidden = true; });
-$('exitLesson').addEventListener('click', exitLesson);
+$('exitLesson').addEventListener('click', () => { if (challenge) endChallenge(false); else exitLesson(); });
 
-// ───────────────────────────── AR (WebXR) ─────────────────────────────
-if (navigator.xr && navigator.xr.isSessionSupported) {
-  navigator.xr.isSessionSupported('immersive-ar').then((ok) => {
-    if (!ok) return;
-    const btn = ARButton.createButton(renderer, { optionalFeatures: ['local-floor', 'dom-overlay'], domOverlay: { root: $('overlay') } });
-    const tr = () => { if (btn.textContent === 'START AR') btn.textContent = 'واقع معزز AR'; else if (btn.textContent === 'STOP AR') btn.textContent = 'إيقاف AR'; };
-    new MutationObserver(tr).observe(btn, { childList: true, characterData: true, subtree: true }); tr();
-    $('arSlot').appendChild(btn);
-  }).catch(() => {});
+// ── bows that are still locked
+function refreshBowLocks() {
+  const p = prof();
+  for (const opt of $('bowSel').options) {
+    const b = P.BOWS[opt.value], ok = bowUnlocked(p, opt.value);
+    opt.disabled = !ok && opt.value !== S.bow;
+    opt.textContent = `${b.name} — ${b.en}${ok ? '' : ` (مقفل: ${unlockLabel(BOW_UNLOCKS[opt.value])})`}`;
+  }
+  $('goldenRow').hidden = !passed(p, GOLDEN_UNLOCK);
 }
-for (const id of ['overlay']) $(id).addEventListener('beforexrselect', (e) => { if (e.target.closest('button,select,input,aside,label')) e.preventDefault(); });
+
+// ── certificates
+function certificateFor(tier, askedName) {
+  const p = prof();
+  if (!p.name && !askedName) {
+    showPanel('ما اسمك؟', 'يُكتب على شهادتك وفي لوحة الشرف على هذا الجهاز فقط، ولا يُرسل إلى أي مكان.', [['متابعة', (v) => { if (v.trim()) profiles.rename(v); certificateFor(tier, true); }, true]], { input: { placeholder: 'اسمك' } });
+    return;
+  }
+  const url = drawCertificate({ name: p.name, rank: tier.rank, tierName: tier.name, stars: totalStars(p), xp: xpOf(p), date: new Date().toLocaleDateString('ar') });
+  showPanel(`شهادة ${tier.name}`, 'احفظها أو شاركها.', [
+    ['حفظ / مشاركة', () => saveImage(url, `qawsar-${tier.id}.png`).catch(() => showToast('تعذّر الحفظ: اضغط مطوّلاً على الصورة')), true, true],
+    ['إغلاق', null],
+  ], { image: url });
+}
+
+// ── hall of fame (this device only)
+function renderHall() {
+  const p = prof(), st = p.stats;
+  $('hallName').textContent = p.name || 'رامٍ بلا اسم';
+  $('hallRank').textContent = `${rankOf(p).name} · ${xpOf(p)} نقطة خبرة · ${totalStars(p)} نجمة`;
+  $('hallTiers').innerHTML = TIERS.map((t) => {
+    const n = t.lessons.filter((l) => passed(p, l.key)).length;
+    return `<div class="bar"><span>${t.name}</span><i style="width:${(n / 12) * 100}%"></i><b>${n}/12</b></div>`;
+  }).join('');
+  const acc = st.shots ? Math.round((st.hits / st.shots) * 100) : 0;
+  const rec = [['الأسهم', st.shots], ['نسبة الإصابة', `${acc}%`], ['إصابات نظيفة', st.clean], ['أبعد إصابة', `${st.longestHit.toFixed(0)} م`], ['أبعد رمية مسافات', `${st.bestFlight.toFixed(0)} م`], ['أسهم مشقوقة', st.splits]];
+  $('hallRecords').innerHTML = rec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  const certs = $('hallCerts'); certs.textContent = '';
+  for (const t of TIERS) if (tierDone(p, t)) {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = `شهادة ${t.name}`;
+    b.addEventListener('click', () => certificateFor(t)); certs.appendChild(b);
+  }
+  if (!certs.children.length) certs.textContent = 'تظهر شهاداتك هنا عند إتمام كل مرحلة.';
+  const rows = [...profiles.list].sort((a, b) => xpOf(b) - xpOf(a));
+  const tb = $('hallTable'); tb.textContent = '';
+  rows.forEach((q, i) => {
+    const tr = document.createElement('tr');
+    if (q.id === p.id) tr.className = 'me';
+    for (const v of [i + 1, q.name || 'بلا اسم', rankOf(q).name, totalStars(q), xpOf(q)]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+    tr.addEventListener('click', () => { profiles.select(q.id); afterProfileChange(); });
+    tb.appendChild(tr);
+  });
+}
+function afterProfileChange() {
+  if (lesson) exitLesson();
+  if (!bowUnlocked(prof(), S.bow)) { S.bow = 'arabic'; S.arrow = P.BOWS.arabic.arrow; S.drawWeight = P.BOWS.arabic.drawWeight; save(); syncControls(); lastDrawBuilt = -1; }
+  refreshBowLocks(); refreshSpecs(); renderHall();
+}
+$('hallBtn').addEventListener('click', () => { renderHall(); $('hall').hidden = false; });
+$('closeHall').addEventListener('click', () => { $('hall').hidden = true; });
+$('renameBtn').addEventListener('click', () => showPanel('تغيير الاسم', 'يبقى على هذا الجهاز فقط.', [['حفظ', (v) => { if (v.trim()) profiles.rename(v); renderHall(); }, true], ['إلغاء', null]], { input: { value: prof().name, placeholder: 'اسمك' } }));
+$('newPlayerBtn').addEventListener('click', () => showPanel('لاعب جديد', 'لكل لاعب تقدّمه ونجومه وشهاداته على هذا الجهاز.', [['إضافة', (v) => { profiles.add(v || ''); afterProfileChange(); }, true], ['إلغاء', null]], { input: { placeholder: 'الاسم' } }));
+
+// ── challenge codes
+function startChallenge(vs) {
+  if (arMode) { showToast('التحدّي يُلعب في الميدان العادي، لا في الواقع المعزز'); return; }
+  if (lesson) exitLesson();
+  const saved = { ...S };
+  if (vs) Object.assign(S, { bow: vs.bow, drawWeight: vs.dw, arrow: vs.arrow, target: vs.tg, distance: vs.d, windSpeed: vs.windSpeed, windFrom: vs.windFrom, gust: vs.gust, temperature: vs.T, humidity: vs.H, altitude: vs.A });
+  Object.assign(S, { motion: 'static' });
+  if (!isFace(S.target)) S.target = 'face';
+  syncControls(); applyMech({}); refreshSpecs();
+  challenge = {
+    saved, vs, shots: [], ps: [], t0: clock,
+    cfg: { v: 1, n: prof().name || '', bow: S.bow, dw: S.drawWeight, arrow: S.arrow, tg: S.target, d: S.distance, windSpeed: S.windSpeed, windFrom: S.windFrom, gust: !!S.gust, T: S.temperature, H: S.humidity, A: S.altitude },
+  };
+  $('hall').hidden = true; $('readout').hidden = true;
+  updateLessonBar();
+  showToast(vs ? `تحدّي ${vs.n || 'صديقك'}: ${vs.s} نقطة. ستة أسهم!` : 'ستة أسهم. يُسجَّل كل سهم في الرمز');
+}
+function challengeRecord(pts) {
+  if (!challenge) return;
+  challenge.ps.push(pts);
+  updateLessonBar();
+  if (challenge.ps.length >= CH.ARROWS_PER_ROUND) setTimeout(() => endChallenge(true), 1500);
+}
+function endChallenge(completed) {
+  const c = challenge;
+  if (!c) return;
+  challenge = null;
+  Object.assign(S, c.saved); save(); syncControls(); applyMech({}); refreshSpecs(); updateLessonBar();
+  if (!completed) return;
+  const cfg = { ...c.cfg, shots: c.shots, ps: c.ps, s: c.ps.reduce((a, b) => a + b, 0) };
+  const code = CH.encode(cfg);
+  const check = CH.verify(cfg);
+  let body = `مجموعك ${cfg.s} من 60.`;
+  if (c.vs) body += cfg.s > c.vs.s ? ` فزت على ${c.vs.n || 'صديقك'} (${c.vs.s})!` : cfg.s === c.vs.s ? ' تعادل!' : ` ${c.vs.n || 'صديقك'} متقدّم عليك (${c.vs.s}).`;
+  body += check.ok ? '\nأرسل هذا الرمز لصديقك: جهازه سيعيد رمياتك بالفيزياء نفسها ويتأكد منها.' : '\nتنبيه: لم يتطابق التحقق الداخلي من الرمز.';
+  showPanel('انتهى التحدّي', body, [
+    ['نسخ الرمز', (v, btn) => copyText(code, btn), true, true],
+    ['مشاركة', () => shareText(`تحدّاني في قوسر! مجموعي ${cfg.s} من 60.\n${code}`), false, true],
+    ['إغلاق', null],
+  ], { code });
+}
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); btn.textContent = 'نُسخ ✓'; }
+  catch { const a = $('panelArea'); a.focus(); a.select(); btn.textContent = 'انسخ المحدَّد'; }
+}
+async function shareText(text) {
+  const cap = window.Capacitor;
+  try {
+    if (cap?.isNativePlatform?.() && cap.Plugins?.Share) await cap.Plugins.Share.share({ text });
+    else if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); showToast('نُسخ النص، الصقه حيث تريد'); }
+  } catch { /* cancelled */ }
+}
+$('challengeBtn').addEventListener('click', () => startChallenge(null));
+$('verifyBtn').addEventListener('click', () => showPanel('رمز تحدٍّ', 'الصق الرمز الذي وصلك.', [['تحقّق', (v) => {
+  let cfg;
+  try { cfg = CH.decode(v); } catch { showPanel('رمز غير صالح', 'تأكد أنك نسخت الرمز كاملاً، ويبدأ بـ QWS1.', [['حسناً', null, true]]); return; }
+  const r = CH.verify(cfg);
+  const who = cfg.n || 'رامٍ مجهول';
+  if (!r.ok) { showPanel('النتيجة غير مطابقة', `أعاد جهازك رميات ${who} فكان المجموع ${r.total}، لا ${cfg.s} كما يدّعي الرمز.`, [['حسناً', null, true]]); return; }
+  showPanel('رمز صحيح ✓', `أعاد جهازك الرميات الست فتأكدت النتيجة: ${who} سجّل ${cfg.s} من 60 بـ${P.BOWS[cfg.bow].name} على ${cfg.d} م، والريح ${cfg.windSpeed} م/ث.`, [['اقبل التحدّي', () => startChallenge(cfg), true], ['إغلاق', null]]);
+}, true], ['إلغاء', null]], { input: { placeholder: 'QWS1....' }, multiline: true }));
+
+// ───────────────────────────── AR ─────────────────────────────
+const camAR = new CameraAR($('arVideo'));
+let xrOK = false;
+webXRSupported().then((ok) => { xrOK = ok; });
+
+function enterAR(mode) {
+  arMode = mode;
+  world.visible = false; archer.visible = false; vm.visible = false;
+  scene.background = null; scene.fog = null;
+  $('arBtn').textContent = 'إيقاف الواقع المعزز';
+  $('recenterBtn').hidden = mode !== 'cam';
+  document.body.classList.add('ar');
+  updateDrawUI();
+}
+function leaveAR() {
+  if (arMode === 'cam') camAR.stop();
+  arMode = false; groundY = 0; targetRoot.position.y = 0;
+  world.visible = true; vm.visible = true;
+  scene.background = SKY; scene.fog = new THREE.Fog('#d9d3c2', 90, 420);
+  camera.fov = 60; camera.updateProjectionMatrix();
+  $('arBtn').textContent = 'واقع معزز';
+  $('recenterBtn').hidden = true;
+  document.body.classList.remove('ar');
+  updateDrawUI();
+}
+
+async function toggleAR() {
+  sfx.unlock();
+  if (arMode === 'xr') { renderer.xr.getSession()?.end(); return; }
+  if (arMode === 'cam') { leaveAR(); return; }
+  $('arBtn').disabled = true;
+  try {
+    if (xrOK) {
+      try {
+        const { floorOffset } = await startWebXR(renderer, $('overlay'));
+        groundY = floorOffset; targetRoot.position.y = floorOffset;
+        enterAR('xr');
+        return;
+      } catch (e) {
+        console.warn('WebXR failed, falling back to camera AR', e);
+      }
+    }
+    await camAR.start();
+    enterAR('cam');
+    showToast(xrOK ? 'وضع الكاميرا والحساسات' : 'وجّه الجوال نحو الميدان. زر «توسيط» يعيد الهدف أمامك');
+  } catch (e) {
+    showPanel('تعذّر تشغيل الواقع المعزز', explainARError(e), [['حسناً', null, true]]);
+  } finally {
+    $('arBtn').disabled = false;
+  }
+}
+$('arBtn').addEventListener('click', toggleAR);
+$('recenterBtn').addEventListener('click', () => camAR.recenter());
+
+let toastTimer = 0;
+function showToast(text) {
+  const t = $('toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3500);
+}
+
+$('overlay').addEventListener('beforexrselect', (e) => { if (e.target.closest('button,select,input,aside,label,.panel')) e.preventDefault(); });
 const controller = renderer.xr.getController(0);
-controller.addEventListener('selectstart', () => { if (arMode) startDraw(); });
-controller.addEventListener('selectend', () => { if (!arMode) return; const { origin, dir } = aimNow(); releaseShot(origin, dir); });
+controller.addEventListener('selectstart', () => { if (arMode === 'xr') startDraw(); });
+controller.addEventListener('selectend', () => { if (arMode !== 'xr') return; const { origin, dir } = aimNow(); releaseShot(origin, dir); });
 scene.add(controller);
-renderer.xr.addEventListener('sessionstart', () => {
-  arMode = true; world.visible = false; archer.visible = false; vm.visible = false;
-  scene.background = null; scene.fog = null; updateDrawUI();
-});
-renderer.xr.addEventListener('sessionend', () => {
-  arMode = false; world.visible = true; vm.visible = true;
-  scene.background = SKY; scene.fog = new THREE.Fog('#d9d3c2', 90, 420); updateDrawUI();
-});
+renderer.xr.addEventListener('sessionend', () => { if (arMode === 'xr') leaveAR(); });
 
 // ───────────────────────────── camera ─────────────────────────────
 function updateCamera(dt) {
-  if (arMode) return;
+  if (arMode === 'xr') return;
+  if (arMode === 'cam') { camera.position.copy(EYE); camAR.update(camera); return; }
   const ay = yaw + swayYaw, ap = pitch + swayPitch;
   const fpPose = () => {
     camera.position.copy(EYE);
     camera.rotation.set(ap * DEG, -ay * DEG, 0, 'YXZ');
   };
   vm.visible = view === 'fp' && phase !== 'replay';
-  archer.visible = view !== 'fp';
+  archer.visible = view === 'tp';
   archer.rotation.y = -yaw * DEG;
   const following = (phase === 'flying' || phase === 'replay') && (view === 'arrow' || phase === 'replay');
   if (following) {
@@ -977,7 +1330,7 @@ function updateCamera(dt) {
   }
   if (view === 'tp') {
     const back = new THREE.Vector3(1.25, 2.3, 3.6).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
-    camera.position.copy(back);
+    camera.position.copy(back).add(new THREE.Vector3(rider.x, SHOT_ORIGIN.y - 1.5, 0));
     const d = P.aimVector(ay, ap);
     camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
     return;
@@ -992,6 +1345,16 @@ function loop(now) {
   last = now;
   clock += rdt;
   const b = bow();
+  updateArcherPose(rdt);
+  if (lesson?.deadline) {
+    const left = lesson.deadline - clock;
+    $('lessonTimer').textContent = left > 0 ? `${left.toFixed(1)} ث` : '';
+    if (left <= 0 && phase !== 'flying') {
+      lesson.deadline = null; lesson.timeUp = true;
+      const missing = lesson.L.arrows - lesson.shots;
+      if (missing > 0) { showToast(`انتهى الوقت! ${missing} سهم لم يُرمَ`); lesson.shots = lesson.L.arrows; updateLessonBar(); setTimeout(finishLesson, 900); }
+    }
+  } else $('lessonTimer').textContent = '';
 
   // keyboard aim
   const ks = 30 * rdt;
@@ -1023,6 +1386,7 @@ function loop(now) {
   if (view === 'fp' && !arMode) { buildBowVM(phase === 'drawing' ? draw : 0); placeVM(); }
   updateGhost();
   updateCamera(rdt);
+  if (skyDome) skyDome.position.copy(camera.position);
   updateDrawUI();
   updateHUD();
   renderer.render(scene, camera);
@@ -1035,7 +1399,8 @@ addEventListener('resize', () => {
 });
 
 $('scoreChip').textContent = totalScore;
-resetTarget();
+refreshBowLocks();
+applyMech({});
 refreshSpecs();
 renderer.setAnimationLoop(loop);
-window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; } };
+window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView };
