@@ -13,7 +13,7 @@ import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
 
-const APP_VERSION = '0.4.1';
+const APP_VERSION = '0.4.2';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1582,7 +1582,7 @@ function updateCamera(dt) {
   if (archer.visible) {
     const [len, reflex] = BOW_SHAPE[S.bow] || BOW_SHAPE.arabic;
     const limb = S.golden && passed(prof(), GOLDEN_UNLOCK) ? '#c9a227' : (BOW_STYLE[S.bow] || BOW_STYLE.arabic)[0];
-    archerRig.update(ap * DEG, draw, { length: Math.min(len, 1.9), reflex, limb }, phase === 'drawing');
+    archerRig.update(ap * DEG, draw, { length: Math.min(len, 1.9), reflex, limb }, phase === 'drawing', clock, currentWind().speed);
   }
   const following = (phase === 'flying' || phase === 'replay') && (view === 'arrow' || phase === 'replay');
   if (following) {
