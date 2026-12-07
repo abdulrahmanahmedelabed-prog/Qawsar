@@ -1,0 +1,147 @@
+1
+00:00:00,600 --> 00:00:01,466
+Welcome to Qawsar.
+
+2
+00:00:01,516 --> 00:00:04,010
+In this lesson you'll shoot your very first arrow,
+
+3
+00:00:04,060 --> 00:00:05,078
+and learn the stance,
+
+4
+00:00:05,128 --> 00:00:05,638
+the anchor,
+
+5
+00:00:05,688 --> 00:00:06,452
+and the release.
+
+6
+00:00:07,702 --> 00:00:08,543
+This is the range.
+
+7
+00:00:08,593 --> 00:00:11,118
+At the top you can see the wind speed and direction,
+
+8
+00:00:11,168 --> 00:00:12,456
+the distance to the target,
+
+9
+00:00:12,506 --> 00:00:13,495
+and your total score.
+
+10
+00:00:14,746 --> 00:00:17,261
+To draw the string, press and hold on the screen.
+
+11
+00:00:17,311 --> 00:00:19,355
+The bar at the bottom fills as you draw,
+
+12
+00:00:19,405 --> 00:00:20,611
+and when it turns green,
+
+13
+00:00:20,661 --> 00:00:21,658
+you're at full draw.
+
+14
+00:00:21,708 --> 00:00:23,386
+Then lift your finger to release.
+
+15
+00:00:24,636 --> 00:00:25,163
+Well done!
+
+16
+00:00:25,213 --> 00:00:27,472
+The result line tells you where you hit.
+
+17
+00:00:27,522 --> 00:00:30,242
+Tap Details to see the arrow's speed and energy,
+
+18
+00:00:30,292 --> 00:00:31,685
+and a tip from the coach.
+
+19
+00:00:32,934 --> 00:00:34,963
+A good stance: feet shoulder width apart,
+
+20
+00:00:35,013 --> 00:00:36,636
+with your side toward the target.
+
+21
+00:00:36,686 --> 00:00:40,184
+The anchor: draw the string to the same point on your face every time,
+
+22
+00:00:40,234 --> 00:00:40,945
+under the chin,
+
+23
+00:00:40,995 --> 00:00:42,466
+or at the corner of the mouth.
+
+24
+00:00:45,718 --> 00:00:48,174
+The first beginner mistake: holding too long.
+
+25
+00:00:48,224 --> 00:00:50,067
+After four seconds your arm tires,
+
+26
+00:00:50,117 --> 00:00:51,404
+the bow starts to shake,
+
+27
+00:00:51,454 --> 00:00:52,629
+and the bar turns red.
+
+28
+00:00:52,679 --> 00:00:54,578
+Release within two to four seconds.
+
+29
+00:00:55,829 --> 00:00:57,606
+The second mistake: a short draw.
+
+30
+00:00:57,656 --> 00:01:00,485
+The arrow leaves slowly, and drops below the target.
+
+31
+00:01:01,735 --> 00:01:05,272
+The farther you go, the more the arrow drops, so aim a little higher.
+
+32
+00:01:05,322 --> 00:01:07,923
+At beginner level, you see the full predicted path.
+
+33
+00:01:09,173 --> 00:01:10,396
+And the wind pushes the arrow.
+
+34
+00:01:10,446 --> 00:01:12,772
+When it blows from the right, aim a little to the right.
+
+35
+00:01:14,022 --> 00:01:17,897
+Start with the lessons, and work your way from Foundations to Legends.
+
+36
+00:01:17,947 --> 00:01:19,804
+Qawsar is free, and works offline.
+
+37
+00:01:19,854 --> 00:01:22,383
+Subscribe to the channel for the next lessons.
