@@ -906,7 +906,7 @@ function showReadout(res, rows, tip) {
   $('shotResult').textContent = res.text;
   $('shotResult').className = res.good ? 'good' : res.pts === 0 ? 'bad' : '';
   $('shotMeta').textContent = bits.join(' · ');
-  const firstTip = (tip || '').split(/(?<=[.:])\s/)[0];
+  const firstTip = tr(tip || '').split(/(?<=[.:])\s/)[0];
   $('shotTip').textContent = firstTip.length > 110 ? firstTip.slice(0, 108) + '…' : firstTip;
   $('shotBar').hidden = false;
   clearTimeout(shotBarTimer);

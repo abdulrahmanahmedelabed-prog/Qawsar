@@ -36,7 +36,7 @@ export default [
   ['{} م/ث ({} fps)', '{} m/s ({} fps)'], ['{} جول', '{} J'], ['{} ث', '{} s'], ['{} سم', '{} cm'], ['{} سم {}', '{} cm {}'], ['{}% / {} ث', '{}% / {} s'],
   ['{} م/ث', '{} m/s'], ['م/ث', 'm/s'], ['{} م', '{} m'], ['م', 'm'], ['؟ م', '? m'], ['؟', '?'], ['رطل', 'lb'], ['°م', '°C'],
   // ── results
-  ['خطأ', 'Miss'], ['{} نقاط', '{} points'], ['{} نقاط{}', '{} points{}'], ['— في الذهب!', ' — in the gold!'],
+  ['خطأ', 'Miss'], ['1 نقاط', '1 point'], ['1 نقاط{}', '1 point{}'], ['{} نقاط', '{} points'], ['{} نقاط{}', '{} points{}'], ['— في الذهب!', ' — in the gold!'],
   ['أصبت المِخدّة خارج الحلقات', 'You hit the boss outside the rings'], ['خَسَق! أصبت قلب القرطاس', 'Khasaq! You pierced the heart of the qirtas'],
   ['إصابة اللوح!', 'Hit the board!'], ['بلغ السهم نهاية الرواق!', 'The arrow reached the end of the corridor!'],
   ['بلغ السهم {} م', 'The arrow flew {} m'], ['— تجاوزت {}!', ' — you passed the {}!'], ['· {} على {} م', ' · {} at {} m'],
