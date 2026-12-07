@@ -39,6 +39,7 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 
 - جرّب قوسر: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
 - English: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
+- دليل الإعدادات والإمكانات: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
 - الكود المصدري: https://github.com/abdulrahmanahmedelabed-prog/Qawsar
 - الجامعة الإسلامية بغزة: https://www.iugaza.edu.ps
 
@@ -62,6 +63,7 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 ✔ عربي وإنجليزي · Android · Windows · iPhone · المتصفح
 
 جرّبه الآن: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
+الدليل الكامل: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
 الكود المصدري: https://github.com/abdulrahmanahmedelabed-prog/Qawsar
 
 من تطوير الجامعة الإسلامية بغزة، بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب.
@@ -84,6 +86,7 @@ Shoot the Arab, Byzantine, Mongol, Ottoman and nine other bows in real wind, hea
 ✔ Arabic and English · Android · Windows · iPhone · Browser
 
 Try it: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
+Full guide: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 Source code: https://github.com/abdulrahmanahmedelabed-prog/Qawsar
 
 Developed at the Islamic University of Gaza with the Sports Committee of the Employees' Union and the Student Council.
