@@ -2,7 +2,7 @@
 
 **المالك / Owner:** صاحب المشروع ومطوّره (GitHub: `abdulrahmanahmedelabed-prog`)، مبرمج نقابة العاملين في الجامعة الإسلامية بغزة.
 طُوّر بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب — الجامعة الإسلامية بغزة.
-التواصل / Contact: empunion@iugaza.edu.ps
+التواصل / Contact: empunion@iugaza.edu.ps · https://www.iugaza.edu.ps
 
 Copyright © 2026 the Qawsar project owner. All rights reserved except as granted below.
 

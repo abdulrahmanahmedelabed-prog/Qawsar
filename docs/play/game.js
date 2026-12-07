@@ -1764,7 +1764,7 @@ function openFromHash() {
 addEventListener('hashchange', openFromHash);
 setTimeout(openFromHash, 300);
 $('scoreChip').textContent = totalScore;
-$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a> · empunion@iugaza.edu.ps`;
+$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a> · empunion@iugaza.edu.ps · <a href=\"https://www.iugaza.edu.ps\" target=\"_blank\" rel=\"noopener\">الجامعة الإسلامية بغزة</a>`;
 refreshBowLocks();
 applyMech({});
 refreshSpecs();
