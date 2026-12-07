@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#14110d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="play/manifest.webmanifest">
+<link rel="alternate" hreflang="ar" href="https://abdulrahmanahmedelabed-prog.github.io/Qawsar/">
+<link rel="alternate" hreflang="en" href="https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/">
 <style>
 :root {
   --bg: #f7f1e6; --surface: #fffaf1; --text: #241b10; --muted: #6d5d47; --line: #e4d6bd;
@@ -83,6 +85,9 @@ td.y { color: var(--ok); font-weight: 700; } td.n { color: var(--bad); } td.p { 
 .links-grid li { margin: 6px 0; }
 .links-grid a { text-decoration: none; }
 .links-grid a:hover { text-decoration: underline; }
+nav .lang { font-size: 14px; color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.by { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.about .mail { font-weight: 700; font-size: 17px; }
 footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -90,13 +95,14 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
 <div class="wrap">
   <nav>
     <a class="logo" href="./"><img src="icon.svg" alt="">قوسر</a>
-    <div class="links"><a href="#download">تحميل</a><a href="#links">الروابط</a><a href="#features">المزايا</a><a href="#bows">الأقواس</a><a href="#science">العلم</a><a href="#compare">المقارنة</a><a href="#roadmap">الخطة</a></div>
+    <div class="links"><a href="#download">تحميل</a><a href="#links">الروابط</a><a href="#features">المزايا</a><a href="#bows">الأقواس</a><a href="#science">العلم</a><a href="#compare">المقارنة</a><a href="#roadmap">الخطة</a><a href="#about">عن المشروع</a></div>
+    <a class="lang" href="en/" hreflang="en" lang="en">English</a>
     <a class="btn primary" href="play/">جرّب الآن</a>
   </nav>
 
   <header class="hero">
     <div>
-      <span class="eyebrow">الإصدار 0.5.1 · واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
+      <span class="eyebrow">الإصدار 0.6 · واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
       <h1>ارمِ كما رمى <em>الأوّلون</em>،<br>وتعلّم بعلم اليوم.</h1>
       <p class="lead">قوسر ميدان رماية في جيبك: أقواس عربية ومغولية وتركية ورومية وغيرها، وسهام تطير وفق قوانين الفيزياء مع الريح والحرارة، وأهداف ثابتة ومتحركة ورحلات صيد للغزلان والطيور. ومعك مدرّب ذكي يشرح لك سبب كل رمية.</p>
       <div class="cta">
@@ -104,6 +110,7 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
         <a class="btn" href="#download">حمّل التطبيق</a>
       </div>
       <div class="badges"><span>يعمل دون إنترنت</span><span>عربي أولاً</span><span>13 قوساً</span><span>36 درساً وتحدياً</span><span>مفتوح المصدر</span></div>
+      <p class="by">بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب — الجامعة الإسلامية بغزة</p>
     </div>
     <div class="hero-art" aria-hidden="true">
       <svg viewBox="0 0 400 400"><path d="M 40 360 Q 200 40 300 238" fill="none" stroke="#7fe3ff" stroke-width="3" stroke-dasharray="10 7"/><g transform="translate(300 238) rotate(38)"><line x1="-60" y1="0" x2="0" y2="0" stroke="#3b2a12" stroke-width="4"/><path d="M0 0 l-12 -6 v12z" fill="#333"/><path d="M-60 0 l-12 -7 M-60 0 l-12 7" stroke="#d33c2a" stroke-width="4"/></g></svg>
@@ -118,9 +125,9 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
     <p class="sub">مجاني ومفتوح المصدر بالكامل، ويعمل دون إنترنت بعد التحميل.</p>
     <div class="grid dl">
       <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk"><div class="ic">🤖</div><h3>Android</h3><p>ملف APK. عند التثبيت اسمح بالتثبيت من «مصادر غير معروفة»، لأن التطبيق ليس على Google Play بعد. فيه الواقع المعزز بالكاميرا ومدرّب القوس الحقيقي.</p><span class="btn primary">تحميل APK</span></a>
-      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe"><div class="ic">💻</div><h3>Windows</h3><p>ملف EXE يعمل مباشرة دون تثبيت. إن ظهر تحذير SmartScreen فاضغط «More info» ثم «Run anyway»، لأن الملف غير موقّع بعد.</p><span class="btn primary">تحميل EXE</span></a>
+      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe"><div class="ic">💻</div><h3>Windows</h3><p>ملف EXE يعمل مباشرة دون تثبيت. إن ظهر تحذير SmartScreen فاضغط «More info» ثم «Run anyway»، لأن ملف Windows غير موقّع رقمياً بعد.</p><span class="btn primary">تحميل EXE</span></a>
       <a class="card dl-card" href="play/"><div class="ic">🌐</div><h3>المتصفح</h3><p>يعمل على أي جهاز دون تحميل. التتبّع الكامل للمكان والعمق متاحان في Chrome على Android. أضفه إلى الشاشة الرئيسية ليعمل دون إنترنت.</p><span class="btn">افتح الميدان</span></a>
-      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar"><div class="ic">⌨️</div><h3>الكود المصدري</h3><p>كل الكود على GitHub برخصة MIT: انسخه وعدّله وساهم فيه. اقتراحاتك وتقارير الأخطاء مرحّب بها.</p><span class="btn">GitHub</span></a>
+      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar"><div class="ic">⌨️</div><h3>الكود المصدري</h3><p>كل الكود على GitHub برخصة AGPL: اقرأه وتعلّم منه وساهم فيه. من ينشر نسخة معدّلة يلزمه نشر كودها، والاسم والشعار محفوظان.</p><span class="btn">GitHub</span></a>
     </div>
     <p class="note">كل الإصدارات السابقة وملاحظاتها: <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases">صفحة الإصدارات</a>.</p>
 
@@ -158,7 +165,8 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
         <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">الكود على GitHub</a></li>
         <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar#readme">دليل المشروع (README)</a></li>
         <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/design/SPEC.md">مواصفات المنتج ونموذج الفيزياء</a></li>
-        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/LICENSE">الرخصة (MIT)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/COPYRIGHT.md">الحقوق والتراخيص</a></li>
+        <li><a href="mailto:empunion@iugaza.edu.ps">راسلنا: empunion@iugaza.edu.ps</a></li>
         <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ أو اقترح ميزة</a></li>
       </ul></div>
       <div class="card"><h3>في هذه الصفحة</h3><ul>
@@ -168,6 +176,7 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
         <li><a href="#compare">المقارنة مع ما في السوق</a></li>
         <li><a href="#weak">نقاط الضعف وكيف نغلقها</a></li>
         <li><a href="#roadmap">الخطة</a></li>
+        <li><a href="#about">عن المشروع</a></li>
       </ul></div>
     </div>
   </section>
@@ -242,7 +251,8 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
         <tr><td>الرامي مبني من أشكال بسيطة</td><td>نموذج بشري ثلاثي الأبعاد مجاني الترخيص (CC0) بهيكل عظمي وحركات</td><td class="p">مخطط</td></tr>
         <tr><td>أرقام الأقواس التاريخية تقديرية</td><td>معايرتها بقياسات حقيقية (كرونوغراف) بالتعاون مع صنّاع أقواس تقليدية</td><td class="p">مخطط</td></tr>
         <tr><td>البطارية وحرارة الجهاز</td><td>وضع توفير يقلّل معدل الإطارات وجودة الظلال</td><td class="p">مخطط</td></tr>
-        <tr><td>نسخة عربية فقط</td><td>نسخة إنجليزية للوصول إلى السوق العالمي</td><td class="p">مخطط</td></tr>
+        <tr><td>نسخة عربية فقط</td><td>صفحة إنجليزية، ثم التطبيق بالإنجليزية بملفات ترجمة يستطيع المجتمع إضافة لغات إليها</td><td class="y">جارٍ</td></tr>
+        <tr><td>نسخ الكود وبيعه باسم آخر</td><td>رخصة AGPL للكود، ورخصة غير تجارية للمحتوى، وحماية الاسم والشعار، ونسخ رسمية موقّعة</td><td class="y">منجز</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -259,11 +269,20 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
         <li><b>✓</b> تطبيق Android و Windows، وبدائل للجوالات بلا جيروسكوب</li>
       </ol></div>
       <div class="card"><h3>المرحلة 2 — التطبيق الأصلي</h3><ol><li>Unity + AR Foundation على Android و iPhone</li><li>نقل محرك الفيزياء نفسه</li><li>رامٍ بنموذج بشري حقيقي وحركات</li><li>النشر على المتاجر</li></ol></div>
-      <div class="card"><h3>المرحلة 3 — التدريب الجاد</h3><ol><li>تحليل وضعية الجسم بالكاميرا</li><li>نسخة إنجليزية</li><li>لوحة شرف عالمية (باختيارك، باسم مستعار)</li><li>ملحق القوس للتدريب في البيت</li></ol></div>
+      <div class="card"><h3>المرحلة 3 — التدريب الجاد</h3><ol><li>تحليل وضعية الجسم بالكاميرا</li><li>التطبيق بالإنجليزية ولغات أخرى</li><li>لوحة شرف عالمية (باختيارك، باسم مستعار)</li><li>ملحق القوس للتدريب في البيت</li></ol></div>
     </div>
   </section>
 
-  <footer>قوسر 0.5.1 · مفتوح المصدر برخصة MIT · <a href="play/">الميدان</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">GitHub</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ</a><br>أرقام الأقواس تقديرات تعليمية.</footer>
+  <section id="about">
+    <h2>عن المشروع</h2>
+    <div class="grid about">
+      <div class="card"><h3>من نحن</h3><p>قوسر مشروع يطوّره مبرمج نقابة العاملين، <b>بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب في الجامعة الإسلامية بغزة</b>. هدفنا أداة عربية تصل إلى العالم: تعلّم الرماية بعلم حقيقي، وتحفظ تراثها.</p></div>
+      <div class="card"><h3>تواصل معنا</h3><p>للأسئلة والاقتراحات، وللنوادي والمدارس والمؤسسات التي تريد نسخة خاصة أو ترخيصاً:</p><p><a class="mail" href="mailto:empunion@iugaza.edu.ps">empunion@iugaza.edu.ps</a></p></div>
+      <div class="card"><h3>الحقوق</h3><p>الكود برخصة <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/LICENSE">AGPL-3.0</a>، والمحتوى (الدروس والنصوص والرسوم) برخصة <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/LICENSE-CONTENT">CC BY-NC-SA 4.0</a> غير التجارية، والاسم والشعار <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/TRADEMARK.md">علامة محفوظة</a>. النسخة الرسمية هي المنشورة هنا فقط.</p></div>
+    </div>
+  </section>
+
+  <footer>قوسر 0.6 · اللجنة الرياضية لنقابة العاملين ومجلس الطلاب — الجامعة الإسلامية بغزة · <a href="mailto:empunion@iugaza.edu.ps">empunion@iugaza.edu.ps</a> · <a href="en/">English</a><br>الكود برخصة AGPL-3.0 · <a href="play/">الميدان</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">GitHub</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ</a><br>أرقام الأقواس تقديرات تعليمية.</footer>
 </div>
 <script type="module">
   import { BOWS, ARROWS, launch } from './play/physics.js';

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Qawsar — real-physics archery</title>
+<meta name="description" content="Qawsar: an archery simulator and trainer with real ballistics. Historical and modern bows, wind and weather, AR that fits your room, a real-bow trainer using your phone's sensors. Free, open source, works offline.">
+<meta name="theme-color" content="#14110d">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../play/manifest.webmanifest">
+<link rel="alternate" hreflang="ar" href="https://abdulrahmanahmedelabed-prog.github.io/Qawsar/">
+<link rel="alternate" hreflang="en" href="https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/">
+<style>
+:root {
+  --bg: #f7f1e6; --surface: #fffaf1; --text: #241b10; --muted: #6d5d47; --line: #e4d6bd;
+  --gold: #b07a1e; --gold-soft: #f3e2bd; --accent: #8f2f1f; --ok: #2f7a3a; --bad: #a3392a;
+  --font: "Segoe UI", "Noto Kufi Arabic", Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #14110d; --surface: #1d1812; --text: #f3ead9; --muted: #b9ab92; --line: #3a3024;
+  --gold: #e3b45c; --gold-soft: #3a2d17; --accent: #e0664f; --ok: #7cc27a; --bad: #e0664f;
+} }
+:root[data-theme="dark"] { --bg: #14110d; --surface: #1d1812; --text: #f3ead9; --muted: #b9ab92; --line: #3a3024; --gold: #e3b45c; --gold-soft: #3a2d17; --accent: #e0664f; --ok: #7cc27a; --bad: #e0664f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.8; }
+a { color: var(--gold); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+nav { display: flex; align-items: center; gap: 16px; padding: 18px 0; }
+nav .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; text-decoration: none; color: var(--text); }
+nav .logo img { width: 36px; height: 36px; }
+nav .links { margin-inline-start: auto; display: flex; gap: 18px; font-size: 15px; }
+nav .links a { color: var(--muted); text-decoration: none; }
+@media (max-width: 640px) { nav .links { display: none; } }
+
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 40px 0 70px; }
+@media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding-top: 10px; } }
+.eyebrow { display: inline-block; background: var(--gold-soft); color: var(--gold); border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 700; }
+h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.25; margin: 14px 0; }
+h1 em { font-style: normal; color: var(--gold); }
+.lead { font-size: 18px; color: var(--muted); max-width: 34em; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.btn { display: inline-block; padding: 12px 22px; border-radius: 12px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+.btn.primary { background: var(--gold); color: #1b1408; border-color: transparent; }
+.badges { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 22px; color: var(--muted); font-size: 14px; }
+.badges span::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+
+.hero-art { aspect-ratio: 1; border-radius: 28px; background: radial-gradient(circle at 50% 60%, #f6d58c 0 12%, #d8382f 12% 24%, #2f8fd6 24% 36%, #1c1c1c 36% 48%, #f5f3ee 48% 60%, transparent 60%), linear-gradient(180deg, #a9c9dc, #e9d2a3 70%, #c8a86e 70%); position: relative; overflow: hidden; border: 1px solid var(--line); }
+.hero-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-art .stat { position: absolute; background: rgba(20,17,13,.82); color: #f3ead9; border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.5; }
+.hero-art .stat b { color: #f0c46a; font-size: 17px; display: block; }
+
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(26px, 4vw, 36px); margin: 0 0 8px; }
+.sub { color: var(--muted); margin: 0 0 28px; max-width: 46em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.card h3 { margin: 0 0 6px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+.card .ic { font-size: 26px; }
+.bows .card h3 { color: var(--gold); }
+.bows .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.bows .nums { display: flex; gap: 12px; margin-top: 10px; font-size: 13px; }
+.bows .nums b { color: var(--text); }
+
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 14px; overflow: hidden; font-size: 15px; }
+th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+th { background: var(--gold-soft); }
+td.y { color: var(--ok); font-weight: 700; } td.n { color: var(--bad); } td.p { color: var(--muted); }
+.scroll { overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); }
+
+.truth { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.truth .card .lvl { font-weight: 800; }
+.lvl.hi { color: var(--bad); } .lvl.mid { color: var(--gold); } .lvl.lo { color: var(--muted); }
+.weak td:first-child { font-weight: 700; }
+.road ol { padding-inline-start: 20px; margin: 0; }
+.road li { margin: 8px 0; }
+.road li b { color: var(--gold); }
+.dl-card { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 6px; }
+.dl-card p { flex: 1; }
+.dl-card .btn { align-self: flex-start; margin-top: 8px; padding: 8px 16px; }
+.note { color: var(--muted); font-size: 14px; margin: 14px 0 0; }
+.h3 { font-size: 22px; margin: 34px 0 12px; }
+.links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.links-grid ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.links-grid li { margin: 6px 0; }
+.links-grid a { text-decoration: none; }
+.links-grid a:hover { text-decoration: underline; }
+nav .lang { font-size: 14px; color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+.by { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
+.about .mail { font-weight: 700; font-size: 17px; }
+footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="./"><img src="../icon.svg" alt="">Qawsar <span class="ar-name" lang="ar">قوسر</span></a>
+    <div class="links"><a href="#download">Download</a><a href="#links">Links</a><a href="#features">Features</a><a href="#bows">Bows</a><a href="#science">Science</a><a href="#compare">Compare</a><a href="#roadmap">Roadmap</a><a href="#about">About</a></div>
+    <a class="lang" href="../" hreflang="ar" lang="ar">العربية</a>
+    <a class="btn primary" href="../play/">Try it now</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow">Version 0.6 · AR · real physics · works offline</span>
+      <h1>Shoot like the <em>ancients</em>,<br>learn with today's science.</h1>
+      <p class="lead">Qawsar is an archery range in your pocket: Arab, Mongol, Turkish, Byzantine, Korean and Japanese bows and more; arrows that fly by the laws of physics through wind and heat; static and moving targets and hunting trips for gazelle and birds. And a coach that tells you why every shot went where it did.</p>
+      <div class="cta">
+        <a class="btn primary" href="../play/">Open the range (beta)</a>
+        <a class="btn" href="#download">Get the app</a>
+      </div>
+      <div class="badges"><span>Works offline</span><span>Arabic and English</span><span>13 bows</span><span>36 lessons and challenges</span><span>Open source</span></div>
+      <p class="by">In cooperation with the Sports Committee of the Employees' Union and the Student Council — Islamic University of Gaza</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 400 400"><path d="M 40 360 Q 200 40 300 238" fill="none" stroke="#7fe3ff" stroke-width="3" stroke-dasharray="10 7"/><g transform="translate(300 238) rotate(38)"><line x1="-60" y1="0" x2="0" y2="0" stroke="#3b2a12" stroke-width="4"/><path d="M0 0 l-12 -6 v12z" fill="#333"/><path d="M-60 0 l-12 -7 M-60 0 l-12 7" stroke="#d33c2a" stroke-width="4"/></g></svg>
+      <div class="stat" style="top:16px;inset-inline-start:16px"><b>59.9 m/s</b>launch speed, Arab bow</div>
+      <div class="stat" style="top:16px;inset-inline-end:16px"><b>18 cm →</b>wind drift at 50 m</div>
+      <div class="stat" style="bottom:16px;inset-inline-start:16px"><b>"Lead it by 2.7 m"</b>the coach, crossing gazelle</div>
+    </div>
+  </header>
+
+  <section id="download">
+    <h2>Get Qawsar</h2>
+    <p class="sub">Free and open source, and it works offline once installed.</p>
+    <div class="grid dl">
+      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk"><div class="ic">🤖</div><h3>Android</h3><p>APK file. Allow installs from "unknown sources", since the app is not on Google Play yet. Includes camera AR and the real-bow trainer. Signed releases update in place.</p><span class="btn primary">Download APK</span></a>
+      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe"><div class="ic">💻</div><h3>Windows</h3><p>Portable EXE, no installation. If SmartScreen warns you, choose "More info" then "Run anyway": the Windows build is not code-signed yet.</p><span class="btn primary">Download EXE</span></a>
+      <a class="card dl-card" href="../play/"><div class="ic">🌐</div><h3>Browser</h3><p>Runs on any device with nothing to install. Full room tracking and depth work in Chrome on Android. Add it to your home screen to use it offline.</p><span class="btn">Open the range</span></a>
+      <a class="card dl-card" href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar"><div class="ic">⌨️</div><h3>Source code</h3><p>All the code is on GitHub under the AGPL: read it, learn from it, contribute. Anyone who publishes a modified version must publish its source; the name and logo are reserved.</p><span class="btn">GitHub</span></a>
+    </div>
+    <p class="note">All earlier versions and release notes: <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases">releases page</a>.</p>
+
+    <h3 class="h3">Will it work on my device?</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Device</th><th>Range and lessons</th><th>Augmented reality</th><th>Real-bow trainer</th></tr></thead>
+      <tbody>
+        <tr><td>Android phone with a gyroscope and ARCore</td><td class="y">Full</td><td class="y">Full in Chrome (floor, shadows, walls). In the app: camera mode</td><td class="y">High accuracy</td></tr>
+        <tr><td>Phone without a gyroscope (e.g. Redmi 15C)</td><td class="y">Full</td><td class="p">Camera with compass, or tilt with finger aiming; lower accuracy</td><td class="p">Approximate: tilt and release, no sideways bow jump</td></tr>
+        <tr><td>iPhone and iPad</td><td class="y">Full in Safari</td><td class="p">Camera and sensors (Safari has no room tracking)</td><td class="y">High accuracy</td></tr>
+        <tr><td>Windows PC or any browser</td><td class="y">Full</td><td class="n">Needs a phone</td><td class="n">Needs a phone</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">The app checks your device's sensors itself, picks the best fallback and tells you how accurate it will be.</p>
+  </section>
+
+  <section id="links">
+    <h2>All links</h2>
+    <p class="sub">Open any part of Qawsar directly.</p>
+    <div class="links-grid">
+      <div class="card"><h3>In the app</h3><ul>
+        <li><a href="../play/">The range</a></li>
+        <li><a href="../play/#lessons">Lessons: foundation, pro and legends</a></li>
+        <li><a href="../play/#trainer">Real-bow trainer</a></li>
+        <li><a href="../play/#ar">Augmented reality</a></li>
+        <li><a href="../play/#hall">Hall of fame, certificates and challenge codes</a></li>
+        <li><a href="../play/#settings">Settings: bow, arrow, target and weather</a></li>
+      </ul></div>
+      <div class="card"><h3>Downloads</h3><ul>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android (APK)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows (EXE)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases">All releases</a></li>
+      </ul></div>
+      <div class="card"><h3>Project</h3><ul>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">Code on GitHub</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar#readme">Project guide (README)</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/design/SPEC.md">Product spec and physics model</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/COPYRIGHT.md">Copyright and licenses</a></li>
+        <li><a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">Report a bug or suggest a feature</a></li>
+        <li><a href="mailto:empunion@iugaza.edu.ps">Email: empunion@iugaza.edu.ps</a></li>
+      </ul></div>
+      <div class="card"><h3>On this page</h3><ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#bows">The thirteen bows</a></li>
+        <li><a href="#science">What really moves an arrow</a></li>
+        <li><a href="#compare">How it compares</a></li>
+        <li><a href="#weak">Weaknesses and fixes</a></li>
+        <li><a href="#roadmap">Roadmap</a></li>
+        <li><a href="#about">About</a></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <h2>What makes Qawsar different?</h2>
+    <p class="sub">Today's apps are either games with simplified physics, scoring tools with no simulation, or VR experiences that need an expensive headset. Qawsar brings accurate simulation, serious training and fun to your phone.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🎯</div><h3>Real ballistics</h3><p>RK4 numerical integration of gravity, air drag and wind. Bow energy comes from draw weight and length, limb efficiency and arrow mass.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>AR that fits the room</h3><p>Tap to stand the target on your real floor, where it casts a shadow. On phones that measure depth, arrows hit real walls and furniture, and real objects hide the target. Camera-and-sensor AR also works in the Android app and on iPhone.</p></div>
+      <div class="card"><div class="ic">🦌</div><h3>Ethical hunting</h3><p>Arabian gazelle, desert hare, houbara and birds that move, startle and fly. It tells a clean kill from a wound and measures impact energy, teaching you when not to shoot.</p></div>
+      <div class="card"><div class="ic">🌬️</div><h3>Real weather</h3><p>Gusty wind that weakens near the ground, temperature and altitude that change air density, and humidity that weakens composite bows, just as in history.</p></div>
+      <div class="card"><div class="ic">🧠</div><h3>A smart coach</h3><p>It reads your group, draw length, hold time and the wind, then tells you the real cause of a miss: short draw, fatigue, wind or aim point.</p></div>
+      <div class="card"><div class="ic">👁️</div><h3>Every view</h3><p>First person, third person, an arrow-chase camera, slow-motion replay, a predicted path for beginners and unaided instinctive shooting for experts.</p></div>
+      <div class="card"><div class="ic">🏹</div><h3>Targets that move</h3><p>Static, crossing, approaching and receding, with speed and distance up to 150 m.</p></div>
+      <div class="card"><div class="ic">🎓</div><h3>From beginner to legend</h3><p>12 foundation lessons, 12 pro lessons (unknown distance, wind without numbers, uphill and downhill, rapid fire, hunting among trees), then 12 legendary challenges.</p></div>
+      <div class="card"><div class="ic">🏛️</div><h3>Challenges of the ancients</h3><p>Ottoman flight shooting at Okmeydanı, the Genghis Khan stone, the low-roofed Japanese temple corridor, Korean archery at 145 m, horseback and Parthian shots, splitting an arrow, and a 30 cm target at 300 m.</p></div>
+      <div class="card"><div class="ic">🏆</div><h3>Ranks, certificates, hall of fame</h3><p>From beginner to archer, marksman, master and legend. Experience points, bows unlocked by achievement, a golden bow for legends, a certificate in your name for each tier, and a hall of fame for everyone on the device.</p></div>
+      <div class="card"><div class="ic">🔐</div><h3>Cheat-proof challenge codes</h3><p>Send a friend a code holding your shots. Their device re-flies every arrow with the same physics to confirm your score, then challenges you in the same conditions. No internet, no accounts.</p></div>
+      <div class="card"><div class="ic">🔊</div><h3>Real sound and effects</h3><p>Every surface sounds different: straw, sand, wood, stone. Sound arrives late and quieter with distance and comes from its direction; arrows sink by their energy and quiver; dust and straw fly.</p></div>
+      <div class="card"><div class="ic">🎯</div><h3>Real-bow trainer</h3><p>Fix your phone to your real bow: it measures how steady your aim is and draws its trace, detects the release, movement just before it, the bow's jump after it, and its cant, then coaches you after every shot. The job of dedicated training devices sold separately.</p></div>
+      <div class="card"><div class="ic">✈️</div><h3>Offline</h3><p>Everything runs on the device: physics, graphics, analysis and storage. Take it to the desert or the farm.</p></div>
+    </div>
+  </section>
+
+  <section id="bows" class="bows">
+    <h2>Thirteen bows from East and West</h2>
+    <p class="sub">Each bow has its own draw curve, efficiency, limb mass, humidity sensitivity and release style (thumb or fingers). The figures are educational estimates based on tests of reconstructed bows.</p>
+    <div class="grid" id="bowGrid"></div>
+  </section>
+
+  <section id="science">
+    <h2>What really moves an arrow?</h2>
+    <p class="sub">We simulate what matters, and say plainly what barely does.</p>
+    <div class="truth">
+      <div class="card"><h3>Wind</h3><p class="lvl hi">Large effect</p><p>A 5 m/s crosswind pushes an arrow about 15–25 cm off at 50 m, and far more at long range. We model gusts and the weaker wind near the ground.</p></div>
+      <div class="card"><h3>Draw length and consistency</h3><p class="lvl hi">Large effect</p><p>Energy grows roughly with the square of draw length, so drawing 5% short drops the arrow many centimetres. That is why the coach tracks it on every shot.</p></div>
+      <div class="card"><h3>Temperature and altitude</h3><p class="lvl mid">Medium effect</p><p>Both change air density: at 2000 m above sea level it is about 20% lower and arrows fly further. It shows at long range.</p></div>
+      <div class="card"><h3>Humidity</h3><p class="lvl lo">Tiny on flight, real on the bow</p><p>Humid air is less than 1% lighter. But horn, sinew and hide glue absorb moisture and weaken composite bows, which is why they were kept in dry cases.</p></div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <h2>How it compares</h2>
+    <p class="sub">Compared by category rather than by name, since the market keeps changing.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Feature</th><th>Mobile archery games</th><th>VR games</th><th>Scoring and sensor apps</th><th>Qawsar</th></tr></thead>
+      <tbody>
+        <tr><td>Real physics (drag, changing wind)</td><td class="n">Simplified</td><td class="p">Partial</td><td class="n">No simulation</td><td class="y">Full</td></tr>
+        <tr><td>Historical bows with real figures</td><td class="n">Cosmetic</td><td class="p">Few</td><td class="n">No</td><td class="y">13 bows</td></tr>
+        <tr><td>AR on a phone</td><td class="n">Rare</td><td class="n">Headset needed</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr><td>Error analysis and coaching</td><td class="n">No</td><td class="n">No</td><td class="y">Statistics</td><td class="y">Causes explained</td></tr>
+        <tr><td>Ethical hunting rules</td><td class="p">Hunting, no rules</td><td class="p">Rare</td><td class="n">No</td><td class="y">Energy and vitals</td></tr>
+        <tr><td>Trainer for your real bow</td><td class="n">No</td><td class="n">No</td><td class="y">With a separate device</td><td class="y">With your phone's sensors</td></tr>
+        <tr><td>AR that fits the room (floor, shadows, walls)</td><td class="n">No</td><td class="p">Headsets only</td><td class="n">No</td><td class="y">Yes</td></tr>
+        <tr><td>Works offline</td><td class="p">Often not</td><td class="y">Yes</td><td class="p">Partly</td><td class="y">Yes</td></tr>
+        <tr><td>Arab archery heritage, Arabic first</td><td class="n">No</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="weak" class="weak">
+    <h2>Weaknesses, and how we close them</h2>
+    <p class="sub">We list them publicly because they are our work list.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Weakness</th><th>Fix</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>A phone is not a bow: no muscle load</td><td>The real-bow trainer measures steadiness, release and cant on your real bow. Next: a resistance-band accessory for home practice</td><td class="y">Partly done</td></tr>
+        <tr><td>Phones without a gyroscope</td><td>Automatic fallbacks: compass and accelerometer, or tilt with finger aiming, with an accuracy notice</td><td class="y">Done</td></tr>
+        <tr><td>Camera-mode AR cannot see the room</td><td>In Chrome with ARCore: floor placement, depth for walls and occlusion. In camera mode: room mode with ceiling and walls you set</td><td class="y">Done</td></tr>
+        <tr><td>No full room tracking in the Android app or on iPhone</td><td>A native version with Unity and AR Foundation (ARKit and ARCore)</td><td class="p">Phase 2</td></tr>
+        <tr><td>The archer is built from simple shapes</td><td>A CC0-licensed rigged human model with animations</td><td class="p">Planned</td></tr>
+        <tr><td>Historical bow figures are estimates</td><td>Calibrate with chronograph measurements together with traditional bowyers</td><td class="p">Planned</td></tr>
+        <tr><td>Battery and heat</td><td>A power-saving mode with lower frame rate and shadow quality</td><td class="p">Planned</td></tr>
+        <tr><td>The app is Arabic only</td><td>This English page, then the app in English with translation files the community can extend</td><td class="y">In progress</td></tr>
+        <tr><td>Copying the code and selling it under another name</td><td>AGPL for code, a non-commercial license for content, a reserved name and logo, and signed official releases</td><td class="y">Done</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="roadmap" class="road">
+    <h2>Roadmap</h2>
+    <div class="grid">
+      <div class="card"><h3>Phase 1 — done</h3><ol>
+        <li><b>✓</b> Tested physics engine, 13 bows, real weather</li>
+        <li><b>✓</b> 36 lessons and challenges, ranks, certificates, hall of fame, challenge codes</li>
+        <li><b>✓</b> AR: floor placement, depth, walls and shadows</li>
+        <li><b>✓</b> Real sound and impact effects, arrow-chase camera</li>
+        <li><b>✓</b> Real-bow trainer using the phone's sensors</li>
+        <li><b>✓</b> Android and Windows apps, fallbacks for phones without a gyroscope</li>
+      </ol></div>
+      <div class="card"><h3>Phase 2 — native app</h3><ol><li>Unity + AR Foundation on Android and iPhone</li><li>The same physics engine, ported</li><li>A real rigged human archer</li><li>Publishing on the stores</li></ol></div>
+      <div class="card"><h3>Phase 3 — serious training</h3><ol><li>Posture analysis with the camera</li><li>The app in English and more languages</li><li>An opt-in global hall of fame (nickname only)</li><li>A bow accessory for home practice</li></ol></div>
+    </div>
+  </section>
+
+  <section id="about">
+    <h2>About</h2>
+    <div class="grid about">
+      <div class="card"><h3>Who we are</h3><p>Qawsar is developed by the programmer of the Employees' Union, <b>in cooperation with the Sports Committee of the Employees' Union and the Student Council at the Islamic University of Gaza</b>. Our aim is an Arabic tool that reaches the world: learning archery with real science, and keeping its heritage alive.</p></div>
+      <div class="card"><h3>Contact</h3><p>Questions and suggestions, and clubs, schools and institutions that want a custom version or license:</p><p><a class="mail" href="mailto:empunion@iugaza.edu.ps">empunion@iugaza.edu.ps</a></p></div>
+      <div class="card"><h3>Rights</h3><p>Code under the <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/LICENSE">AGPL-3.0</a>; content (lessons, texts, graphics) under the non-commercial <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/LICENSE-CONTENT">CC BY-NC-SA 4.0</a>; the name and logo are <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/TRADEMARK.md">reserved</a>. The only official release is the one published here.</p></div>
+    </div>
+  </section>
+
+  <footer>Qawsar 0.6 · Sports Committee of the Employees' Union and Student Council — Islamic University of Gaza · <a href="mailto:empunion@iugaza.edu.ps">empunion@iugaza.edu.ps</a> · <a href="../">العربية</a><br>Code under AGPL-3.0 · <a href="../play/">Range</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">GitHub</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">Report a bug</a><br>Bow figures are educational estimates.</footer>
+</div>
+<script type="module">
+  import { BOWS, ARROWS, launch } from '../play/physics.js';
+  import { BOWS_EN } from '../play/i18n/bows-en.js';
+  const g = document.getElementById('bowGrid');
+  for (const [id, b] of Object.entries(BOWS)) {
+    const L = launch(b, ARROWS[b.arrow]);
+    const en = BOWS_EN[id] || {};
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `<h3></h3><div class="meta"></div><p></p><div class="nums"><span>Draw <b>${b.drawWeight} lb</b></span><span>Speed <b>${L.speed.toFixed(0)} m/s</b></span><span>Energy <b>${L.energy.toFixed(0)} J</b></span></div>`;
+    el.querySelector('h3').textContent = b.en;
+    el.querySelector('.meta').textContent = `${b.name} · ${en.era || ''} · ${b.release === 'thumb' ? 'thumb release' : b.release === 'trigger' ? 'trigger' : 'finger release'}`;
+    el.querySelector('p').textContent = en.note || '';
+    g.appendChild(el);
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+</body>
+</html>
