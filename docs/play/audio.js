@@ -169,7 +169,7 @@ export class Sfx {
     const buf = this.clips?.tasmiya;
     if (!this.ready || !buf) return false;
     const s = this.ctx.createBufferSource(); s.buffer = buf;
-    const g = this.ctx.createGain(); g.gain.value = 1.1;
+    const g = this.ctx.createGain(); g.gain.value = 0.85; // calm and low: it must not shake the archer's hold
     s.connect(g).connect(this.master); s.start(this.ctx.currentTime);
     return true;
   }

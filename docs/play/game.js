@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.9.3';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1971,7 +1971,23 @@ startDomTranslation();
 $('langSel').value = LANG;
 $('langSel').addEventListener('change', (e) => setLang(e.target.value));
 renderer.setAnimationLoop(loop);
-window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
+// test/demo hook: aim exactly at the face centre or the animal's vitals, wind included
+function autoAim() {
+  const o = T.obj; if (!o) return null;
+  o.updateMatrixWorld(true);
+  const tp = A ? o.localToWorld((A.hit.vital || A.hit.body).c.clone()) : o.getWorldPosition(new THREE.Vector3());
+  const b = bow(), a = arrow(), L = P.launch(b, a, maxDrawFor(b), env());
+  const params = P.flightParams(a, { ...env(), wind: windWorld(currentWind()) });
+  const O = { ...SHOT_ORIGIN }, dist = Math.hypot(tp.x - O.x, tp.z - O.z);
+  let y = Math.atan2(tp.x - O.x, -(tp.z - O.z)) / DEG, p = P.solvePitch(O, L.speed, params, -tp.z, tp.y) ?? 5;
+  for (let i = 0; i < 12; i++) {
+    const r = P.simulate(O, P.aimVector(y, p), L.speed, params, { untilRange: -tp.z, sampleEvery: 1e9, maxTime: 30 });
+    p -= (r.end.y - tp.y) / dist / DEG; y -= (r.end.x - tp.x) / dist / DEG;
+  }
+  yaw = y; pitch = p;
+  return { yaw: y, pitch: p };
+}
+window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
