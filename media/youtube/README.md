@@ -49,6 +49,8 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 
 ## الإعلان العربي
 
+منشور: https://www.youtube.com/watch?v=-nvO_7G4pmk
+
 **العنوان:** قوسر | ميدان رماية عربي بفيزياء حقيقية وواقع معزز — مجاني وبلا إنترنت
 
 **الوصف:**
@@ -71,6 +73,8 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 #قوسر #رماية #القوس_العربي #archery
 
 ## English trailer
+
+Published: https://www.youtube.com/watch?v=tLWinWzDdtk
 
 **Title:** Qawsar | An Arabic archery range with real physics and AR — free and offline
 
