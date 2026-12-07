@@ -14,6 +14,7 @@ import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
 import { probeSensors } from './sensors.js';
+import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
 const APP_VERSION = '0.6.0';
 const $ = (id) => document.getElementById(id);
@@ -32,12 +33,15 @@ const DEFAULTS = {
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
   assist: 'mid', sway: true, slow: false, strength: 45, pip: true, backstop: 0,
-  arPlace: 'indoor', ceiling: 2.7, roomWidth: 4,
+  arPlace: 'indoor', ceiling: 2.7, roomWidth: 4, power: 'auto',
 };
 const S = { ...DEFAULTS, ...store.get('settings', {}) };
 if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
 if (!P.ARROWS[S.arrow]) S.arrow = P.BOWS[S.bow].arrow;
 const save = () => store.set('settings', S);
+// first visit: an easy, calm first shot
+const FIRST_VISIT = !store.get('onboarded', false) && !store.get('settings', null);
+if (FIRST_VISIT) { S.distance = 15; S.windSpeed = 0; }
 const sfx = new Sfx();
 const profiles = new Profiles(store);
 const prof = () => profiles.active;
@@ -498,6 +502,7 @@ function startDraw() {
   if (phase === 'flying' || phase === 'replay') return;
   if (lesson && lesson.shots >= lesson.L.arrows) return;
   if (challenge && challenge.shots.length >= CH.ARROWS_PER_ROUND) return;
+  if (daily && daily.shot) return;
   if (lesson && mech.timeLimit && !lesson.deadline && !lesson.timeUp) lesson.deadline = clock + mech.timeLimit;
   phase = 'drawing'; draw = 0; hold = 0;
   $('readout').hidden = true;
@@ -721,6 +726,7 @@ function land(hit) {
   const drop = lineY - H.y;
 
   const res = scoreShot(hit, impactEnergy, f);
+  if (!store.get('onboarded', false)) setTimeout(() => finishOnboarding(true), 900);
   if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) setTimeout(() => { if (phase !== 'flying') resetTarget(); }, 1200);
   lastFlight = { path: f.path.slice(), point: hit.point.clone() };
   $('replayBtn').disabled = false;
@@ -738,6 +744,7 @@ function land(hit) {
     ['انحراف الريح', `${(Math.abs(drift) * 100).toFixed(0)} سم ${drift > 0.005 ? 'لليمين' : drift < -0.005 ? 'لليسار' : ''}`],
     ['السحب / الإمساك', `${Math.round(f.draw * 100)}% / ${f.hold.toFixed(1)} ث`],
   ], coach(hit, f, drift));
+  if (daily && !daily.shot) dailyShot(res, hit, f, drift, dist);
 }
 
 function scoreShot(hit, energy, f) {
@@ -1020,6 +1027,7 @@ bindCheck('slowIn', 'slow');
 bindCheck('goldenIn', 'golden');
 bindCheck('pipIn', 'pip');
 bindSelect('backstopSel', 'backstop', Number);
+bindSelect('powerSel', 'power');
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
 bindRange('roomIn', 'roomOut', 'roomWidth');
@@ -1035,6 +1043,7 @@ function onSettings(key) {
   if (['target', 'distance', 'motion'].includes(key)) resetTarget();
   if (key === 'golden') lastDrawBuilt = -1;
   if (['backstop', 'arPlace', 'ceiling', 'roomWidth'].includes(key)) buildBackstop();
+  if (key === 'power') applyPower(true);
   if (key === 'assist' && T.vital) T.vital.visible = S.assist === 'beginner';
   refreshSpecs();
 }
@@ -1211,7 +1220,8 @@ function startLesson(L) {
 
 function updateLessonBar() {
   const bar = $('lessonBar');
-  bar.hidden = !lesson && !challenge;
+  bar.hidden = !lesson && !challenge && !daily;
+  if (daily) { $('lessonText').textContent = `التحدي اليومي #${daily.c.n} · سهم واحد · ${P.BOWS[daily.c.bow].name} · ${daily.c.distance} م`; document.body.classList.toggle('with-bar', true); return; }
   document.body.classList.toggle('with-bar', !bar.hidden);
   if (challenge) {
     const n = challenge.shots.length, total = challenge.ps.reduce((a, b) => a + b, 0);
@@ -1277,7 +1287,7 @@ function exitLesson() {
 
 $('lessonsBtn').addEventListener('click', () => { renderLessons(); $('lessons').hidden = false; });
 $('closeLessons').addEventListener('click', () => { $('lessons').hidden = true; });
-$('exitLesson').addEventListener('click', () => { if (challenge) endChallenge(false); else exitLesson(); });
+$('exitLesson').addEventListener('click', () => { if (daily) endDaily(); else if (challenge) endChallenge(false); else exitLesson(); });
 $('restartLesson').addEventListener('click', () => { if (phase === 'flying') return; if (challenge) startChallenge(challenge.vs); else if (lesson) startLesson(lesson.L); });
 
 // ── bows that are still locked
@@ -1405,6 +1415,122 @@ $('verifyBtn').addEventListener('click', () => showPanel('رمز تحدٍّ', '�
   if (!r.ok) { showPanel('النتيجة غير مطابقة', `أعاد جهازك رميات ${who} فكان المجموع ${r.total}، لا ${cfg.s} كما يدّعي الرمز.`, [['حسناً', null, true]]); return; }
   showPanel('رمز صحيح ✓', `أعاد جهازك الرميات الست فتأكدت النتيجة: ${who} سجّل ${cfg.s} من 60 بـ${P.BOWS[cfg.bow].name} على ${cfg.d} م، والريح ${cfg.windSpeed} م/ث.`, [['اقبل التحدّي', () => startChallenge(cfg), true], ['إغلاق', null]]);
 }, true], ['إلغاء', null]], { input: { placeholder: 'QWS1....' }, multiline: true }));
+
+// ───────────────────────────── daily challenge ─────────────────────────────
+let daily = null; // { c, saved, shot }
+const SITE = 'https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/#daily';
+function dailyCard(r) {
+  return `قوسر · التحدي اليومي #${r.n}\n🎯 ${r.pts}/10 · ${r.dist} م · ريح ${r.ws} م/ث\n${r.bowName}${r.drift ? ` · انحراف الريح ${r.drift}` : ''}\n${SITE}`;
+}
+function hm(ms) { const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000); return `${h} س ${m} د`; }
+function openDaily() {
+  if (arMode) { showToast('التحدي اليومي يُلعب في الميدان العادي'); return; }
+  const n = dayNumber(), c = dailyConditions(n), done = store.get('daily', null);
+  if (done && done.n === n) {
+    showPanel(`التحدي اليومي #${n}`, `نتيجتك اليوم: ${done.pts} من 10.\nالتحدي التالي بعد ${hm(msUntilNext())}.`, [
+      ['مشاركة النتيجة', () => shareText(dailyCard(done)), true, true],
+      ['نسخ', (v, btn) => copyText(dailyCard(done), btn), false, true],
+      ['إغلاق', null],
+    ], { code: dailyCard(done) });
+    return;
+  }
+  const from = { 90: 'من اليمين', 270: 'من اليسار', 0: 'في الوجه', 180: 'من الخلف', 45: 'من الأمام يميناً', 315: 'من الأمام يساراً', 135: 'من الخلف يميناً', 225: 'من الخلف يساراً' }[c.windFrom];
+  showPanel(`التحدي اليومي #${n}`, `الظروف نفسها لكل الرماة حول العالم اليوم:\n${P.BOWS[c.bow].name} · ${c.target === 'qirtas' ? 'القرطاس' : 'هدف أولمبي'} على ${c.distance} م\nالريح ${c.windSpeed} م/ث ${from}${c.gust ? '، متقلّبة' : ''} · ${c.temperature}°م\n\nلديك سهم واحد فقط. خذ وقتك.`, [
+    ['ابدأ', () => startDaily(c), true], ['ليس الآن', null],
+  ]);
+}
+function startDaily(c) {
+  if (lesson) exitLesson();
+  if (challenge) endChallenge(false);
+  const saved = { ...S };
+  const b = P.BOWS[c.bow];
+  Object.assign(S, { bow: c.bow, drawWeight: b.drawWeight, arrow: b.arrow, strength: Math.max(S.strength, b.drawWeight), target: c.target, distance: c.distance,
+    motion: 'static', windSpeed: c.windSpeed, windFrom: c.windFrom, gust: c.gust, temperature: c.temperature, humidity: c.humidity, altitude: 0 });
+  daily = { c, saved, shot: false };
+  syncControls(); applyMech({}); refreshSpecs(); lastDrawBuilt = -1;
+  $('settings').hidden = true; $('readout').hidden = true;
+  updateLessonBar();
+}
+function dailyShot(res, hit, f, drift, dist) {
+  daily.shot = true;
+  const r = { n: daily.c.n, pts: res.pts, dist: daily.c.distance, ws: daily.c.windSpeed, bowName: P.BOWS[daily.c.bow].name,
+    drift: Math.abs(drift) > 0.01 ? `${(Math.abs(drift) * 100).toFixed(0)} سم` : '' };
+  store.set('daily', r);
+  setTimeout(() => {
+    endDaily();
+    showPanel(res.pts >= 9 ? 'رمية رائعة!' : res.pts > 0 ? 'أصبت!' : 'أخطأت اليوم', `التحدي اليومي #${r.n}: ${r.pts} من 10.\nشارك نتيجتك، وعُد غداً لتحدٍّ جديد بعد ${hm(msUntilNext())}.`, [
+      ['مشاركة النتيجة', () => shareText(dailyCard(r)), true, true],
+      ['نسخ', (v, btn) => copyText(dailyCard(r), btn), false, true],
+      ['إغلاق', null],
+    ], { code: dailyCard(r) });
+  }, 1600);
+}
+function endDaily() {
+  if (!daily) return;
+  Object.assign(S, daily.saved);
+  daily = null;
+  save(); syncControls(); applyMech({}); refreshSpecs(); lastDrawBuilt = -1;
+  document.body.classList.remove('with-bar'); updateLessonBar();
+}
+$('dailyBtn').addEventListener('click', openDaily);
+
+// ───────────────────────────── settings tabs, menu, first visit, power, install ─────────────────────────────
+function setTab(adv) {
+  $('settings').classList.toggle('show-adv', adv);
+  $('tabQuick').classList.toggle('on', !adv); $('tabAdv').classList.toggle('on', adv);
+  store.set('settingsTab', adv ? 'adv' : 'quick');
+}
+setTab(store.get('settingsTab', 'quick') === 'adv');
+$('tabQuick').addEventListener('click', () => setTab(false));
+$('tabAdv').addEventListener('click', () => setTab(true));
+
+$('menuBtn').addEventListener('click', () => { $('menu').hidden = !$('menu').hidden; });
+$('menu').addEventListener('click', (e) => { if (e.target.closest('button')) $('menu').hidden = true; });
+el.addEventListener('pointerdown', () => { $('menu').hidden = true; }, true);
+
+function finishOnboarding(afterShot) {
+  store.set('onboarded', true);
+  const box = $('onboard');
+  if (!afterShot) { box.hidden = true; return; }
+  box.innerHTML = '<b>أحسنت! هذا أول سهم لك.</b><span class="keys">تعلّم خطوة بخطوة في الدروس، أو جرّب التحدي اليومي: سهم واحد في اليوم للجميع حول العالم.</span><div class="row"><button class="btn primary" data-go="lessons">ابدأ الدروس</button><button class="btn daily" data-go="daily">التحدي اليومي</button><button class="btn ghost" data-go="free">العب بحرية</button></div>';
+  box.hidden = false;
+  box.onclick = (e) => {
+    const go = e.target.closest('button')?.dataset.go;
+    if (!go) return;
+    box.hidden = true;
+    if (go === 'lessons') { renderLessons(); $('lessons').hidden = false; }
+    if (go === 'daily') $('dailyBtn').click();
+  };
+}
+if (!store.get('onboarded', false)) $('onboard').hidden = false;
+$('skipOnboard').addEventListener('click', () => finishOnboarding(false));
+
+// power saving: lower resolution, no shadows, 30 fps (never inside a WebXR session)
+let lowBattery = false, powerOn = false, powerNoted = false;
+function applyPower(fromSettings) {
+  const on = S.power === 'on' || (S.power === 'auto' && lowBattery);
+  powerOn = on;
+  renderer.setPixelRatio(on ? 1 : Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  sun.castShadow = !on;
+  if (on && S.power === 'auto' && !powerNoted && !fromSettings) { powerNoted = true; showToast('البطارية منخفضة: فعّلنا توفير الطاقة. غيّره من الإعدادات المتقدمة', 6000); }
+}
+navigator.getBattery?.().then((b) => {
+  const upd = () => { lowBattery = b.level < 0.2 && !b.charging; applyPower(); };
+  b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd); upd();
+}).catch(() => {});
+applyPower(true);
+
+// "install the app" (browsers that support it)
+let installPrompt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; $('installBtn').hidden = false; });
+$('installBtn').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => {});
+  installPrompt = null; $('installBtn').hidden = true;
+});
+addEventListener('appinstalled', () => { $('installBtn').hidden = true; showToast('ثُبّت قوسر على جهازك، ويعمل دون إنترنت'); });
 
 // ───────────────────────────── AR ─────────────────────────────
 const camAR = new CameraAR($('arVideo'));
@@ -1685,7 +1811,10 @@ function updateCamera(dt) {
 
 // ───────────────────────────── main loop ─────────────────────────────
 let last = performance.now();
+let lastDrawn = 0;
 function loop(now) {
+  if (powerOn && !renderer.xr.isPresenting && now - lastDrawn < 31) return; // ~30 fps when saving power
+  lastDrawn = now;
   const rdt = Math.min(0.05, (now - last) / 1000);
   last = now;
   clock += rdt;
@@ -1759,6 +1888,7 @@ function openFromHash() {
   else if (h === 'hall') { renderHall(); $('hall').hidden = false; }
   else if (h === 'trainer') $('trainerBtn').click();
   else if (h === 'settings') $('settings').hidden = false;
+  else if (h === 'daily') openDaily();
   else if (h === 'ar') toggleAR(); // shows the AR chooser; starting still needs a tap
 }
 addEventListener('hashchange', openFromHash);

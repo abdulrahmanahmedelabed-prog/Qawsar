@@ -45,19 +45,34 @@
     <!-- bottom controls -->
     <footer class="hud-bottom">
       <div class="draw-meter" aria-label="مقدار السحب"><div id="drawFill"></div><span id="drawLabel">اضغط مطوّلاً للسحب، حرّك للتصويب، ارفع إصبعك للإطلاق</span></div>
-      <div class="btn-row">
+      <div class="btn-row main-row">
         <button id="viewBtn" class="btn">منظور: أول</button>
         <button id="fastReplayBtn" class="btn" disabled>إعادة سريعة</button>
-        <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
         <button id="lessonsBtn" class="btn primary">الدروس</button>
-        <button id="hallBtn" class="btn">لوحة الشرف</button>
-        <button id="trainerBtn" class="btn">قوسي الحقيقي</button>
-        <button id="settingsBtn" class="btn">الإعدادات</button>
-        <button id="soundBtn" class="btn">الصوت: يعمل</button>
+        <button id="dailyBtn" class="btn daily">التحدي اليومي</button>
         <button id="arBtn" class="btn ar-btn">واقع معزز</button>
         <button id="recenterBtn" class="btn" hidden>توسيط</button>
+        <button id="menuBtn" class="btn" aria-haspopup="true">المزيد ☰</button>
       </div>
     </footer>
+
+    <!-- "more" menu: secondary actions, kept off the main bar -->
+    <div id="menu" class="menu" hidden>
+      <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
+      <button id="hallBtn" class="btn">لوحة الشرف والتحدّي</button>
+      <button id="trainerBtn" class="btn">قوسي الحقيقي (المدرّب)</button>
+      <button id="settingsBtn" class="btn">الإعدادات</button>
+      <button id="soundBtn" class="btn">الصوت: يعمل</button>
+      <button id="installBtn" class="btn" hidden>ثبّت التطبيق على جهازك</button>
+    </div>
+
+    <!-- first visit: three steps at the bottom edge, never over the middle -->
+    <div id="onboard" class="onboard" hidden>
+      <b>أهلاً بك في قوسر!</b>
+      <ol><li>اضغط مطوّلاً على الميدان لتسحب الوتر.</li><li>حرّك إصبعك أو الفأرة لتصوّب.</li><li>ارفع إصبعك لتطلق السهم.</li></ol>
+      <span class="keys">على الكمبيوتر: مسطرة المسافة للسحب، والأسهم للتصويب.</span>
+      <button id="skipOnboard" class="btn ghost">تخطَّ</button>
+    </div>
 
     <!-- settings drawer -->
     <aside id="settings" class="drawer" hidden>
@@ -66,19 +81,17 @@
         <button id="closeSettings" class="btn ghost" aria-label="إغلاق">✕</button>
       </div>
 
-      <fieldset>
-        <legend>القوس والسهم</legend>
+      <div class="tabs" role="tablist">
+        <button id="tabQuick" class="tab on" role="tab">سريعة</button>
+        <button id="tabAdv" class="tab" role="tab">متقدمة</button>
+      </div>
+
+      <!-- quick: what most people change -->
+      <fieldset class="tab-quick">
+        <legend>الأساسيات</legend>
         <label>القوس <select id="bowSel"></select></label>
         <p class="bow-note" id="bowNote"></p>
-        <label>السهم <select id="arrowSel"></select></label>
-        <label>قوة السحب <output id="dwOut"></output> رطل
-          <input type="range" id="dwIn" min="20" max="180" step="1"></label>
-        <p class="spec" id="bowSpec"></p>
-      </fieldset>
-
-      <fieldset>
-        <legend>الهدف</legend>
-        <label>النوع
+        <label>الهدف
           <select id="targetSel">
             <option value="face">هدف أولمبي 122 سم</option>
             <option value="qirtas">القرطاس التقليدي</option>
@@ -89,7 +102,7 @@
           </select></label>
         <label>المسافة <output id="distOut"></output> م
           <input type="range" id="distIn" min="5" max="150" step="1" value="30"></label>
-        <label>الحركة
+        <label>حركة الهدف
           <select id="motionSel">
             <option value="static">ثابت</option>
             <option value="crossing">عابر (يمين ويسار)</option>
@@ -98,10 +111,6 @@
           </select></label>
         <label>سرعة الهدف <output id="tspOut"></output> م/ث
           <input type="range" id="tspIn" min="0.5" max="15" step="0.5" value="3"></label>
-      </fieldset>
-
-      <fieldset>
-        <legend>الطقس</legend>
         <label>سرعة الريح <output id="wsOut"></output> م/ث
           <input type="range" id="wsIn" min="0" max="15" step="0.5" value="2"></label>
         <label>اتجاه الريح (من أين تهب)
@@ -115,6 +124,29 @@
             <option value="135">من الخلف يميناً</option>
             <option value="225">من الخلف يساراً</option>
           </select></label>
+        <label>مستوى المساعدة
+          <select id="assistSel">
+            <option value="beginner">مبتدئ: مسار متوقَّع كامل</option>
+            <option value="mid" selected>متوسط: علامة تصويب وأثر الرمية</option>
+            <option value="expert">خبير: رماية فطرية بلا مساعدة</option>
+          </select></label>
+        <p class="bow-note">باقي الخيارات (السهم، وقوة السحب، والحرارة والرطوبة، والواقع المعزز) في «متقدمة».</p>
+      </fieldset>
+
+      <!-- advanced: the full simulation -->
+      <fieldset class="tab-adv">
+        <legend>القوس والسهم</legend>
+        <label>السهم <select id="arrowSel"></select></label>
+        <label>قوة السحب <output id="dwOut"></output> رطل
+          <input type="range" id="dwIn" min="20" max="180" step="1"></label>
+        <p class="spec" id="bowSpec"></p>
+        <label>قوة الرامي المريحة <output id="strOut"></output> رطل
+          <input type="range" id="strIn" min="20" max="120" step="5" value="45"></label>
+        <p class="bow-note">أقصى قوة سحب تستطيع إمساكها براحة. إن اخترت قوساً أقوى منها تهتز يدك أسرع، وقد لا تكمل السحب.</p>
+        <label id="goldenRow" hidden><input type="checkbox" id="goldenIn"> القوس الذهبي (مكافأة الأساطير)</label>
+      </fieldset>
+      <fieldset class="tab-adv">
+        <legend>الطقس والهواء</legend>
         <label><input type="checkbox" id="gustIn" checked> هبّات متقلّبة</label>
         <label>الحرارة <output id="tOut"></output> °م
           <input type="range" id="tIn" min="-10" max="50" step="1" value="25"></label>
@@ -124,19 +156,21 @@
           <input type="range" id="altIn" min="0" max="3500" step="50" value="0"></label>
         <p class="spec" id="airSpec"></p>
       </fieldset>
-
-      <fieldset>
-        <legend>التدريب</legend>
-        <label>مستوى المساعدة
-          <select id="assistSel">
-            <option value="beginner">مبتدئ: مسار متوقَّع كامل</option>
-            <option value="mid" selected>متوسط: علامة تصويب وأثر الرمية</option>
-            <option value="expert">خبير: رماية فطرية بلا مساعدة</option>
-          </select></label>
+      <fieldset class="tab-adv">
+        <legend>العرض والتحكم</legend>
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
         <label><input type="checkbox" id="pipIn" checked> نافذة كاميرا السهم أثناء الطيران</label>
-        <label>المكان في الواقع المعزز
+        <label>توفير الطاقة
+          <select id="powerSel">
+            <option value="auto">تلقائي (عند انخفاض البطارية)</option>
+            <option value="on">مفعّل دائماً</option>
+            <option value="off">متوقف</option>
+          </select></label>
+      </fieldset>
+      <fieldset class="tab-adv">
+        <legend>الواقع المعزز</legend>
+        <label>المكان
           <select id="arPlaceSel">
             <option value="indoor">داخل غرفة (سقف وجدران)</option>
             <option value="outdoor">في الخارج (مكان مفتوح)</option>
@@ -153,11 +187,8 @@
             <option value="6">على بُعد 6 م</option>
           </select></label>
         <p class="bow-note">في الواقع المعزز بالكاميرا: إن كان خلف الهدف حائط حقيقي فاختر بُعده، فيصطدم به السهم. في وضع التتبّع الكامل يقيس الجوال الحوائط بنفسه إن كان يدعم العمق.</p>
-        <label id="goldenRow" hidden><input type="checkbox" id="goldenIn"> القوس الذهبي (مكافأة الأساطير)</label>
-        <label>قوة الرامي المريحة <output id="strOut"></output> رطل
-          <input type="range" id="strIn" min="20" max="120" step="5" value="45"></label>
-        <button id="resetStats" class="btn ghost">تصفير الإحصاءات</button>
       </fieldset>
+      <div class="tab-adv"><button id="resetStats" class="btn ghost">تصفير الإحصاءات</button></div>
       <p class="disclaimer" id="versionText"></p>
       <p class="disclaimer">أرقام الأقواس تقديرات تعليمية مبنية على تجارب النسخ المعاد صنعها، وليست قياساً لقوس تاريخي بعينه.</p>
     </aside>
