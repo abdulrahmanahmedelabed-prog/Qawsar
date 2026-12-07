@@ -1,0 +1,20 @@
+# سجل التغييرات · Changelog
+
+## 0.9.8
+- الصيد: كل إصابة نافذة في الغزال تُحتسب صيداً (المقتل، الرأس، الجوف، الفخذ)، والإصابة الجانبية التي تخدش الجلد وحدها تهرب فيها الطريدة.
+- القوس العربي يصيد الغزال: طاقة السهم المطلوبة للغزال صارت 35 جولاً بدل 55.
+- حُذفت عبارة «الصيد الأخلاقي» نهائياً.
+- نصيحة المدرّب المختصرة تظهر مترجمة في النسخة الإنجليزية، و«1 point» بدل «1 points».
+- Hunting: every penetrating hit on game counts as taken; only a glancing side hit lets it escape. Gazelle energy threshold 35 J. Short coach tip now translated.
+
+## 0.9.7
+- زر «قناتنا على يوتيوب» في قائمة «المزيد»، وروابط القناة @QawsarArchery في الموقع والدليل.
+- YouTube channel link in the app menu, landing pages and guide.
+
+## 0.9.6
+- دليل كامل للإعدادات والإمكانات بالعربية والإنجليزية، من زر «دليل التطبيق».
+- Full settings & features guide (Arabic and English), from the “App guide” button.
+
+## 0.9.5
+- التسمية «بسمِ اللهْ، واللهُ أكبر» بصوت هادئ عند الرمي على صيد حلال فقط.
+- The calm “Bismillah, Allahu Akbar” when drawing on lawful game only.

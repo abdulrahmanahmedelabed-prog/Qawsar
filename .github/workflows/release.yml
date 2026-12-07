@@ -78,25 +78,26 @@ jobs:
     needs: [android, windows]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: out, merge-multiple: true }
+      - name: Release notes from the changelog
+        id: notes
+        run: |
+          v=$(node -p "require('./package.json').version")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          { echo "## الجديد في $v · What's new"; echo
+            awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md; echo
+            cat .github/release-footer.md; } > notes.md
       - uses: softprops/action-gh-release@v2
         with:
           # every build gets its own release, so the "latest" download links switch over
           # in one step and never point at a half-uploaded file
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
-          name: قوسر ${{ github.ref_type == 'tag' && github.ref_name || format('(بناء {0})', github.run_number) }}
+          name: قوسر ${{ steps.notes.outputs.version }} ${{ github.ref_type == 'tag' && github.ref_name || format('(بناء {0})', github.run_number) }}
           prerelease: false
           make_latest: true
           files: |
             out/Qawsar-android.apk
             out/Qawsar-windows.exe
-          body: |
-            **قوسر: محاكي رماية بالقوس بفيزياء حقيقية، يعمل دون إنترنت.**
-
-            - **Android:** حمّل `Qawsar-android.apk`. سيطلب منك الجهاز السماح بالتثبيت من مصادر غير معروفة، لأن التطبيق ليس من متجر Google Play بعد.
-            - **Windows:** حمّل `Qawsar-windows.exe` وشغّله مباشرة دون تثبيت. قد يظهر تحذير SmartScreen لأن الملف غير موقّع رقمياً: اضغط «More info» ثم «Run anyway».
-
-            **الواقع المعزز:** اضغط «واقع معزز» واسمح بالكاميرا. في التطبيق وفي المتصفحات يعمل بالكاميرا وحساسات الحركة، وفي Chrome على Android بتتبّع كامل للمكان.
-
-            المتصفح: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/
+          body_path: notes.md
