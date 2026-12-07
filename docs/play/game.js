@@ -1764,7 +1764,7 @@ function openFromHash() {
 addEventListener('hashchange', openFromHash);
 setTimeout(openFromHash, 300);
 $('scoreChip').textContent = totalScore;
-$('versionText').textContent = `قوسر ${APP_VERSION}`;
+$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a> · empunion@iugaza.edu.ps`;
 refreshBowLocks();
 applyMech({});
 refreshSpecs();

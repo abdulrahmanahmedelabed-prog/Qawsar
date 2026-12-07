@@ -3,7 +3,7 @@
   "version": "0.5.2",
   "private": true,
   "description": "Android wrapper for the Qawsar archery range (Capacitor)",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "prepare-web": "rm -rf www && mkdir -p www && cp -r ../docs/play/. www/",
     "android": "npm run prepare-web && npx cap add android && npx cap sync android && node add-permissions.cjs && node sign-release.cjs"

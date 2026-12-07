@@ -3,8 +3,8 @@
   "productName": "Qawsar",
   "version": "0.5.2",
   "description": "قوسر — محاكي رماية بالقوس بفيزياء حقيقية",
-  "author": "Qawsar contributors",
-  "license": "MIT",
+  "author": "Qawsar project owner <empunion@iugaza.edu.ps>",
+  "license": "AGPL-3.0-only",
   "main": "main.js",
   "private": true,
   "scripts": {
