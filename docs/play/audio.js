@@ -156,6 +156,24 @@ export class Sfx {
     notes.forEach((n, i) => this._tone(n, 0.4, { gain: 0.12, delay: i * 0.09 }));
   }
 
+  /** Load a recorded voice clip (decoded once, played offline). */
+  async loadClip(name, url) {
+    if (!this.ctx) return;
+    this.clips = this.clips || {};
+    if (this.clips[name]) return;
+    try { const r = await fetch(url); this.clips[name] = await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { /* missing clip: caller falls back */ }
+  }
+
+  /** The archer says «بسم الله، والله أكبر» while drawing on lawful game. */
+  tasmiya() {
+    const buf = this.clips?.tasmiya;
+    if (!this.ready || !buf) return false;
+    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const g = this.ctx.createGain(); g.gain.value = 1.1;
+    s.connect(g).connect(this.master); s.start(this.ctx.currentTime);
+    return true;
+  }
+
   /** Wings of a flushing bird. */
   flutter() {
     if (!this.ready) return;

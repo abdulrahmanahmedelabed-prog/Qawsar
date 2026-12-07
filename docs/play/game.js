@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.9.1';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -519,17 +519,25 @@ function startDraw() {
   if (daily && daily.shot) return;
   if (lesson && mech.timeLimit && !lesson.deadline && !lesson.timeUp) lesson.deadline = clock + mech.timeLimit;
   phase = 'drawing'; draw = 0; hold = 0;
+  if (A?.halal && T.state !== 'down' && S.tasmiya) tasmiya(); // said while drawing, before the shot
   $('readout').hidden = true;
   $('shotBar').hidden = true;
 }
 
 // التسمية: عند الرمي على صيد يحلّ أكله يقول البرنامج «بسم الله»
 // السنّة عند الرمي: «بسم الله» واجبة، ويُستحب أن يُزاد «والله أكبر» كما في الذبح
+// recorded at full draw, with the archer's effort (sounds/tasmiya.mp3); device speech is the fallback
+let lastTasmiya = -9;
 function tasmiya() {
+  if (clock - lastTasmiya < 3.5) return; // not again on a quick let-down and redraw
+  lastTasmiya = clock;
   showToast('بسم الله، والله أكبر');
   if (sfx.muted) return;
-  if (hasArabicVoice()) say('بسم الله، والله أكبر', { keepArabic: true, rate: 0.9 });
-  else say('Bismillah, Allahu Akbar', { keepArabic: true, lang: 'en-US', rate: 0.85 });
+  sfx.loadClip('tasmiya', 'sounds/tasmiya.mp3').then(() => {
+    if (sfx.tasmiya()) return;
+    if (hasArabicVoice()) say('بسم الله، والله أكبر', { keepArabic: true, rate: 0.9 });
+    else say('Bismillah, Allahu Akbar', { keepArabic: true, lang: 'en-US', rate: 0.85 });
+  });
 }
 function releaseShot(originOverride, dirOverride) {
   if (phase !== 'drawing') return;
@@ -552,7 +560,6 @@ function releaseShot(originOverride, dirOverride) {
   };
   if (rider.speed && !arMode) flight.s.vx += rider.dir * rider.speed; // the arrow keeps the archer's speed
   phase = 'flying';
-  if (A?.halal && T.state !== 'down' && S.tasmiya) tasmiya();
   sfx.twang(b.drawWeight, S.bow === 'crossbow');
   sfx.whoosh(Math.hypot(T.obj?.position.x || 0, T.obj?.position.z || S.distance) / L.speed);
   flyingArrow.visible = true;
