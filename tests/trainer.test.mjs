@@ -87,3 +87,29 @@ test('without a gyroscope the trainer still detects the shot from tilt and shock
   assert.match(s.tips.join(' '), /مائل 5°/);
   assert.ok(s.steadiness > 40, `steadiness ${s.steadiness}`);
 });
+
+test('a steady hold signals once, and calibration zeroes the cant', () => {
+  const tr = new BowTrainer();
+  const ev = []; tr.on((type) => ev.push(type));
+  shoot(tr, { sway: 0.3 });
+  assert.equal(ev.filter((e) => e === 'steady').length, 1);
+  const t2 = new BowTrainer();
+  const end = shootNoGyro(t2, { cantDeg: 6 });
+  assert.equal(t2.calibrate(), false);                       // the bow is being lowered: refused
+  const G = 9.81, c = 6 * Math.PI / 180;                     // hold it upright and still for a second
+  for (let i = 0; i < 60; i++) t2.sample({ timeStamp: (end + i / 60) * 1000, accelerationIncludingGravity: { x: G * Math.sin(c), y: G * Math.cos(c), z: 0 } });
+  assert.ok(t2.calibrate());
+  const after = []; t2.on((type, s) => type === 'shot' && after.push(s));
+  shootNoGyro(t2, { cantDeg: 6, t0: end + 3 });
+  assert.ok(Math.abs(after[0].cant) < 1.5, `cant after calibration ${after[0].cant}`);
+});
+
+test('falling steadiness over a session raises a fatigue warning', () => {
+  const tr = new BowTrainer();
+  const warn = []; tr.on((type, d) => type === 'fatigue' && warn.push(d));
+  let t = 0;
+  for (let i = 0; i < 3; i++) t = shoot(tr, { sway: 0.8, t0: t + 1 });
+  for (let i = 0; i < 3; i++) t = shoot(tr, { sway: 6, t0: t + 1 });
+  assert.equal(warn.length, 1);
+  assert.ok(warn[0].first - warn[0].recent >= 15);
+});

@@ -2,8 +2,35 @@
 import { BowTrainer } from './trainer.js';
 import { explainARError } from './ar.js';
 
+const get = (k, d) => { try { const v = localStorage.getItem('qawsar.trainer.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const put = (k, v) => { try { localStorage.setItem('qawsar.trainer.' + k, JSON.stringify(v)); } catch { /* private mode */ } };
+
+/** Speak Arabic text aloud if the device can (the phone is on the bow, the archer cannot read it). */
+function say(text) {
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ar-SA'; u.rate = 1.05;
+    const v = synth.getVoices().find((x) => x.lang?.startsWith('ar'));
+    if (v) u.voice = v;
+    synth.speak(u);
+  } catch { /* no speech on this device */ }
+}
+
 export function initTrainerUI({ $, sfx, showToast }) {
   const trainer = new BowTrainer();
+  trainer.cantOffset = get('cantOffset', 0);
+  const opts = { buzz: get('buzz', true), voice: get('voice', true) };
+  $('trainerBuzz').checked = opts.buzz; $('trainerVoice').checked = opts.voice;
+  $('trainerBuzz').addEventListener('change', (e) => { opts.buzz = e.target.checked; put('buzz', opts.buzz); });
+  $('trainerVoice').addEventListener('change', (e) => { opts.voice = e.target.checked; put('voice', opts.voice); if (opts.voice) say('سأقرأ لك نتيجة كل رمية'); });
+  $('trainerZero').addEventListener('click', () => {
+    if (!trainer.running) { status('ابدأ القياس أولاً، ثم أمسك القوس عمودياً ثابتاً واضغط «تصفير».'); return; }
+    if (trainer.calibrate()) { put('cantOffset', trainer.cantOffset); status('تمت المعايرة: هذا الوضع هو «القوس مستقيم».'); if (opts.voice) say('تمت المعايرة'); }
+    else status('القوس يتحرك: أمسكه عمودياً ثابتاً ثانية واحدة ثم اضغط «تصفير» مرة أخرى.');
+  });
   const cv = $('trainerCanvas'), ctx = cv.getContext('2d');
   let liveTrace = [], frozen = null;
   const MAX_DEG = 1.5; // canvas radius in degrees
@@ -44,6 +71,16 @@ export function initTrainerUI({ $, sfx, showToast }) {
     if (type === 'aim') { liveTrace = d.trace; status(`إمساك ${d.hold.toFixed(1)} ث`); draw(); }
     if (type === 'letdown') status(`أنزلت القوس بعد ${d.hold.toFixed(1)} ث دون إطلاق: لا بأس، هذا تصرّف صحيح إن لم يستقرّ التصويب.`);
     if (type === 'release') { status('أُطلق السهم!'); sfx.chime(1); }
+    if (type === 'steady' && opts.buzz) { // feedback you can feel: the aim has settled in the gold
+      try { navigator.vibrate?.(45); } catch { /* not supported */ }
+      sfx.unlock(); sfx.chime(1);
+      status('ثابت في الذهب. أطلق الآن');
+    }
+    if (type === 'fatigue') {
+      const msg = `عضلاتك متعبة: ثباتك نزل من ${d.first} إلى ${d.recent}. الاستمرار الآن يرسّخ أخطاء في ذاكرتك العضلية. خذ راحة ثلاث دقائق.`;
+      $('trainerTips').textContent = msg; showToast('خذ راحة: علامات تعب', 6000);
+      if (opts.voice) setTimeout(() => say(msg), 2500);
+    }
     if (type === 'shot') showShot(d);
   });
 
@@ -60,6 +97,7 @@ export function initTrainerUI({ $, sfx, showToast }) {
     ];
     $('trainerShot').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     $('trainerTips').textContent = s.tips.join(' ');
+    if (opts.voice) say(`الثبات ${s.steadiness}. ${s.tips[0] ? s.tips[0].split(/[.:]/)[0] : ''}`);
     const sum = trainer.summary();
     $('trainerSummary').textContent = `الجلسة: ${sum.count} رمية · متوسط الثبات ${sum.steadiness} · متوسط الإمساك ${sum.hold.toFixed(1)} ث · تذبذب ≈ ${sum.spreadCm.toFixed(0)} سم` +
       (sum.flinches ? ` · توقّع الإطلاق في ${sum.flinches}` : '') + (sum.torqueLeft + sum.torqueRight ? ` · قفزات جانبية ${sum.torqueLeft + sum.torqueRight}` : '');

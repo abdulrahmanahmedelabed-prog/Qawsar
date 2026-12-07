@@ -46,6 +46,9 @@ export class BowTrainer {
     this.gyroSeen = false;
     this.tiltHist = [];        // recent { t, pitch, yaw } for smoothed rates
     this.compass = null;
+    this.cantOffset = 0;       // set by calibrate(): how the phone sits on the bow
+    this.steadyFired = false;  // one "steady" signal per hold
+    this.fatigueWarned = 0;
     this.onCompass = (e) => { if (e.alpha != null) this.compass = e.alpha; };
   }
 
@@ -95,7 +98,7 @@ export class BowTrainer {
     const dt = prev ? Math.min(0.1, Math.max(0, t - prev.t)) : 0;
     this.lastSample = t;
     // the bow's cant (sideways lean) from gravity, in degrees; positive = top leans right
-    const cant = g ? (Math.atan2(g.x, g.y) * 180) / Math.PI : 0;
+    const cant = g ? (Math.atan2(g.x, g.y) * 180) / Math.PI - this.cantOffset : 0;
     let gx, gy, gz = r.alpha || 0;
     if (this.gyroSeen) { gx = r.beta || 0; gy = r.gamma || 0; }
     else {
@@ -134,7 +137,7 @@ export class BowTrainer {
     } else if (s.speed < (tilt ? TILT_HOLD_SPEED : HOLD_SPEED)) {
       if (!this.stillSince) this.stillSince = t;
       if (this.state !== 'holding' && t - this.stillSince > HOLD_MIN) {
-        this.state = 'holding'; this.holdStart = this.stillSince; this.aim = { x: 0, y: 0 }; this.trace = [];
+        this.state = 'holding'; this.holdStart = this.stillSince; this.aim = { x: 0, y: 0 }; this.trace = []; this.steadyFired = false;
         this.emit('hold', {});
       }
     }
@@ -144,6 +147,11 @@ export class BowTrainer {
       this.trace.push({ t, x: this.aim.x, y: this.aim.y });
       while (this.trace.length && t - this.trace[0].t > WINDOW + 0.5) this.trace.shift();
       this.emit('aim', { x: this.aim.x, y: this.aim.y, hold: t - this.holdStart, trace: this.trace });
+      // "steady in the gold": very little movement for the last 0.6 s
+      if (!this.steadyFired && t - this.holdStart > 0.9) {
+        const recent = this.samples.filter((x) => t - x.t < 0.6).map((x) => x.speed);
+        if (rms(recent) < (this.gyroSeen ? 2.5 : 5)) { this.steadyFired = true; this.emit('steady', {}); }
+      }
     }
   }
 
@@ -183,6 +191,22 @@ export class BowTrainer {
     shot.tips = tipsFor(shot);
     this.shots.push(shot);
     this.emit('shot', shot);
+    // fatigue: steadiness in the last three shots well below the first three
+    const n = this.shots.length;
+    if (n >= 6 && n - this.fatigueWarned >= 4) {
+      const avg = (a) => a.reduce((x, y) => x + y.steadiness, 0) / a.length;
+      const first = avg(this.shots.slice(0, 3)), recent = avg(this.shots.slice(-3));
+      if (first - recent >= 15) { this.fatigueWarned = n; this.emit('fatigue', { first: Math.round(first), recent: Math.round(recent) }); }
+    }
+  }
+
+  /** Treat the way the phone sits right now as "bow upright". Hold the bow still and vertical. */
+  calibrate() {
+    const recent = this.samples.slice(-30);
+    if (recent.length < 10 || rms(recent.map((x) => x.speed)) > 10) return false; // must be held still
+    const raw = recent.reduce((a, x) => a + x.cant + this.cantOffset, 0) / recent.length;
+    this.cantOffset = raw;
+    return true;
   }
 
   summary() {
