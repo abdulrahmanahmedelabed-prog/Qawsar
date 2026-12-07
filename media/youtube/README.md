@@ -64,9 +64,15 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 ✔ مدرّب القوس الحقيقي: ثبّت جوالك على قوسك فيقيس ثباتك وإطلاقك
 ✔ عربي وإنجليزي · Android · Windows · iPhone · المتصفح
 
-جرّبه الآن: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
-الدليل الكامل: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
-الكود المصدري: https://github.com/abdulrahmanahmedelabed-prog/Qawsar
+▶ جرّبه الآن
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
+
+▶ الدليل الكامل
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
+
+▶ الكود المصدري
+https://github.com/abdulrahmanahmedelabed-prog/Qawsar
+
 
 من تطوير الجامعة الإسلامية بغزة، بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب.
 
@@ -89,9 +95,15 @@ Shoot the Arab, Byzantine, Mongol, Ottoman and nine other bows in real wind, hea
 ✔ Real-bow trainer: mount your phone on your bow to measure your hold and release
 ✔ Arabic and English · Android · Windows · iPhone · Browser
 
-Try it: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
-Full guide: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
-Source code: https://github.com/abdulrahmanahmedelabed-prog/Qawsar
+▶ Try it
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
+
+▶ Full guide
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
+
+▶ Source code
+https://github.com/abdulrahmanahmedelabed-prog/Qawsar
+
 
 Developed at the Islamic University of Gaza with the Sports Committee of the Employees' Union and the Student Council.
 
@@ -117,3 +129,31 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 - الموسيقى: لا تستعمل أغاني تجارية. استعمل «مكتبة الصوت» في YouTube Studio فهي مجانية الحقوق، أو بلا موسيقى.
 - اسم الجامعة وشعارها: تأكد من الموافقة المكتوبة من الجهات المعنية قبل النشر الرسمي، كما اتفقنا.
 - لقطات التطبيق كلها ملك المشروع، ويمكن استعمالها بحرية في القناة.
+
+## فيديو الشرح 1: أول سهم في حياتك
+
+الملف: `qawsar-lesson-01-ar.mp4` (دقيقتان و19 ثانية) · الصورة المصغّرة: `thumb-lesson-01-ar.png`
+
+**العنوان:** أول سهم في حياتك: الوقفة والمرساة والإطلاق | دروس قوسر 1
+
+**الوصف:**
+
+في هذا الدرس ترمي أول سهم في قوسر، وتتعلّم:
+0:00 المقدمة
+0:12 شاشة الميدان: الريح والمسافة والنقاط
+0:24 السحب والإطلاق
+0:41 سطر النتيجة والتفاصيل
+0:55 الوقفة والمرساة
+1:14 الخطأ الأول: الإمساك الطويل
+1:31 الخطأ الثاني: السحب الناقص
+1:40 المسافة وسقوط السهم
+1:52 الريح
+2:01 الخطوة التالية
+
+▶ جرّب قوسر
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
+
+▶ الدليل الكامل
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
+
+#قوسر #رماية #تعليم_الرماية
