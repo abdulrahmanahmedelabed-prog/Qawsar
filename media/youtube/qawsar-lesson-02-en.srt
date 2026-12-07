@@ -1,0 +1,135 @@
+1
+00:00:00,600 --> 00:00:02,251
+Why was the Arab bow so feared?
+
+2
+00:00:02,301 --> 00:00:05,871
+Today we compare it with the English longbow, in Qawsar's bow lab.
+
+3
+00:00:07,122 --> 00:00:08,552
+We've picked both bows.
+
+4
+00:00:08,602 --> 00:00:10,869
+The Arab bow is a composite of wood,
+
+5
+00:00:10,919 --> 00:00:11,835
+horn and sinew,
+
+6
+00:00:11,885 --> 00:00:13,186
+drawing sixty pounds.
+
+7
+00:00:13,236 --> 00:00:16,598
+The longbow is a single stave of yew, drawing eighty.
+
+8
+00:00:17,848 --> 00:00:18,742
+Look at the speed.
+
+9
+00:00:18,792 --> 00:00:21,993
+The Arab bow shoots its arrow at fifty-nine meters per second.
+
+10
+00:00:22,043 --> 00:00:23,618
+The longbow manages forty-four,
+
+11
+00:00:23,668 --> 00:00:25,663
+even though it's twenty pounds heavier.
+
+12
+00:00:26,913 --> 00:00:28,569
+The secret is horn and sinew.
+
+13
+00:00:28,619 --> 00:00:32,745
+The Arab bow gives sixty-six percent of its stored energy to the arrow,
+
+14
+00:00:32,795 --> 00:00:34,216
+and its arrow is lighter.
+
+15
+00:00:35,465 --> 00:00:36,337
+At fifty meters,
+
+16
+00:00:36,387 --> 00:00:38,584
+the Arab arrow drops about four meters,
+
+17
+00:00:38,634 --> 00:00:40,658
+and the longbow arrow more than six.
+
+18
+00:00:40,708 --> 00:00:42,559
+A flatter path means easier hits.
+
+19
+00:00:43,808 --> 00:00:44,445
+Maximum range:
+
+20
+00:00:44,495 --> 00:00:47,046
+about two hundred and thirty meters for the Arab bow,
+
+21
+00:00:47,096 --> 00:00:49,646
+and about one hundred and sixty-five for the longbow.
+
+22
+00:00:50,897 --> 00:00:52,552
+But the longbow has its strength:
+
+23
+00:00:52,602 --> 00:00:54,516
+its heavy arrow carries more momentum,
+
+24
+00:00:54,566 --> 00:00:56,428
+so it punches through armor up close.
+
+25
+00:00:56,478 --> 00:01:00,046
+And the Arab bow weakens in humidity, because its glue is animal glue.
+
+26
+00:01:01,296 --> 00:01:02,898
+On the range at seventy meters,
+
+27
+00:01:02,948 --> 00:01:04,231
+the Arab arrow flies low,
+
+28
+00:01:04,281 --> 00:01:06,310
+and arrives in one point three seconds.
+
+29
+00:01:07,560 --> 00:01:11,034
+The longbow arrow climbs higher, and needs one point seven seconds.
+
+30
+00:01:11,084 --> 00:01:13,295
+A big difference when the target is moving.
+
+31
+00:01:14,546 --> 00:01:15,456
+Try it yourself:
+
+32
+00:01:15,506 --> 00:01:18,336
+open the bow lab, and compare all thirteen bows.
+
+33
+00:01:18,386 --> 00:01:19,056
+Next lesson:
+
+34
+00:01:19,106 --> 00:01:20,316
+how to read the wind.

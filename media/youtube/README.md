@@ -187,3 +187,59 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
 
 #Qawsar #archery #archerylesson
+
+## فيديو الشرح 2: لماذا كان القوس العربي سلاحاً مرعباً؟
+
+الملفات: `qawsar-lesson-02-ar.mp4` (2:09) · `thumb-lesson-02-ar.png` · `qawsar-lesson-02-ar.srt`
+
+**العنوان:** لماذا كان القوس العربي سلاحاً مرعباً؟ العربي ضد الإنجليزي الطويل | دروس قوسر 2
+
+**الوصف:**
+
+نقارن القوس العربي المركّب بالقوس الإنجليزي الطويل في مختبر الأقواس، بأرقام فيزياء حقيقية.
+0:00 المقدمة
+0:12 القوسان
+0:29 السرعة
+0:44 سرّ الكفاءة
+0:55 سقوط السهم على 50 م
+1:09 أبعد مدى
+1:19 ميزة القوس الطويل
+1:34 في الميدان على 70 م
+1:55 جرّبه بنفسك
+
+▶ جرّب قوسر
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
+
+▶ الدليل الكامل
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
+
+#قوسر #القوس_العربي #رماية #تاريخ
+
+## Tutorial 2 (English): Why was the Arab bow so feared?
+
+Files: `qawsar-lesson-02-en.mp4` (1:24) · `thumb-lesson-02-en.png` · `qawsar-lesson-02-en.srt`
+
+**Title:** Why was the Arab bow so feared? Arab bow vs English longbow | Qawsar lessons 2
+
+**Description:**
+
+We compare the Arab composite bow with the English longbow in Qawsar's bow lab, using real ballistics.
+0:00 Intro
+0:06 The two bows
+0:17 Speed
+0:26 The efficiency secret
+0:35 Arrow drop at 50 m
+0:43 Maximum range
+0:50 The longbow's edge
+1:00 On the range at 70 m
+1:14 Try it yourself
+
+▶ Try Qawsar
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
+
+▶ Full guide
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
+
+Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+
+#Qawsar #archery #longbow #history
