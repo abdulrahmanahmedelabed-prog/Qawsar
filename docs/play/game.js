@@ -15,7 +15,7 @@ import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
 import { probeSensors } from './sensors.js';
 
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.5.2';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -32,6 +32,7 @@ const DEFAULTS = {
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
   assist: 'mid', sway: true, slow: false, strength: 45, pip: true, backstop: 0,
+  arPlace: 'indoor', ceiling: 2.7, roomWidth: 4,
 };
 const S = { ...DEFAULTS, ...store.get('settings', {}) };
 if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
@@ -199,20 +200,42 @@ let backstop = null; // optional wall behind the target: { group, z }
 function buildBackstop() {
   if (backstop) backstop.group.removeFromParent();
   backstop = null;
-  if (!S.backstop || !T.obj || mech.arena) return;
-  const z = -(T.dist + S.backstop);
+  if (!T.obj || mech.arena) return;
+  const indoor = !!arMode && S.arPlace === 'indoor';
+  // indoors there is always a wall behind the target: 1 m if none was set
+  const behind = S.backstop || (indoor ? 1 : 0);
+  if (!behind) return;
   const g = new THREE.Group();
-  // in the 3D range it is a mud-brick wall; in AR it is invisible but still hides
-  // the buried tip of an arrow and catches shadows, standing in for a real wall
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(12, 4, 0.5), arMode ? new THREE.MeshBasicMaterial({ colorWrite: false }) : mat('#b48a5a'));
-  wall.position.set(0, 2, z - 0.25); wall.receiveShadow = true; if (arMode) wall.renderOrder = -2;
-  g.add(wall);
+  // in the 3D range the wall is mud brick; in AR the surfaces are invisible but
+  // hide the buried part of an arrow and catch shadows, standing in for the real ones
+  const solid = (w, h) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), arMode ? new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }) : mat('#b48a5a', { side: THREE.DoubleSide }));
+    if (arMode) m.renderOrder = -2;
+    m.receiveShadow = true;
+    return m;
+  };
+  const shade = (w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShadowMaterial({ opacity: 0.3, side: THREE.DoubleSide })); m.receiveShadow = true; return m; };
+  const height = indoor ? S.ceiling : 4;
+  const z = -(T.dist + behind);
+  const width = indoor ? S.roomWidth : 12;
   if (arMode) {
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(12, 4), new THREE.ShadowMaterial({ opacity: 0.3 }));
-    sh.position.set(0, 2, z + 0.004); sh.receiveShadow = true; g.add(sh);
+    const back = solid(width, height); back.position.set(0, height / 2, z); g.add(back);
+    const sh = shade(width, height); sh.position.set(0, height / 2, z + 0.004); g.add(sh);
+  } else {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.5), mat('#b48a5a'));
+    wall.position.set(0, height / 2, z - 0.25); wall.receiveShadow = true; g.add(wall);
+  }
+  const room = indoor ? { ceil: S.ceiling, half: S.roomWidth / 2 } : null;
+  if (room) {
+    const len = -z + 3;
+    const ceil = solid(S.roomWidth, len); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, S.ceiling, z + len / 2); g.add(ceil);
+    for (const sgn of [-1, 1]) {
+      const side = solid(len, S.ceiling); side.rotation.y = Math.PI / 2; side.position.set(sgn * room.half, S.ceiling / 2, z + len / 2); g.add(side);
+      const sh = shade(len, S.ceiling); sh.rotation.y = Math.PI / 2; sh.position.set(sgn * (room.half - 0.004), S.ceiling / 2, z + len / 2); g.add(sh);
+    }
   }
   targetRoot.add(g);
-  backstop = { group: g, z };
+  backstop = { group: g, z, height, width, room };
 }
 scene.add(targetRoot);
 const T = { kind: null, obj: null, dir: 1, state: 'alive', timer: 0, baseZ: -30, flee: 0, legs: [], wings: [], vital: null };
@@ -478,6 +501,7 @@ function startDraw() {
   if (lesson && mech.timeLimit && !lesson.deadline && !lesson.timeUp) lesson.deadline = clock + mech.timeLimit;
   phase = 'drawing'; draw = 0; hold = 0;
   $('readout').hidden = true;
+  $('shotBar').hidden = true;
 }
 
 function releaseShot(originOverride, dirOverride) {
@@ -536,7 +560,21 @@ function testHit(p0w, p1w) {
     const z = backstop.z;
     if (r0.z > z && r1.z <= z) {
       const q = r0.clone().lerp(r1, (r0.z - z) / (r0.z - r1.z));
-      if (Math.abs(q.x) < 6 && q.y < 4) return { kind: 'obstacle', name: 'الحائط', material: 'stone', point: targetRoot.localToWorld(q) };
+      if (Math.abs(q.x) < backstop.width / 2 && q.y < backstop.height) return { kind: 'obstacle', name: 'الحائط', material: 'stone', point: targetRoot.localToWorld(q) };
+    }
+    const room = backstop.room;
+    if (room) {
+      if (r0.y < room.ceil && r1.y >= room.ceil) {
+        const q = r0.clone().lerp(r1, (room.ceil - r0.y) / (r1.y - r0.y));
+        return { kind: 'obstacle', name: 'السقف', material: 'stone', normal: new THREE.Vector3(0, -1, 0), point: targetRoot.localToWorld(q) };
+      }
+      for (const sgn of [-1, 1]) {
+        const wx = sgn * room.half;
+        if ((r0.x - wx) * sgn < 0 && (r1.x - wx) * sgn >= 0) {
+          const q = r0.clone().lerp(r1, (wx - r0.x) / (r1.x - r0.x));
+          return { kind: 'obstacle', name: 'الجدار الجانبي', material: 'stone', point: targetRoot.localToWorld(q) };
+        }
+      }
     }
   }
   // ground
@@ -615,6 +653,7 @@ function impactMaterial(hit) {
   return 'sand';
 }
 function surfaceNormal(hit, v) {
+  if (hit.normal) return hit.normal.clone().transformDirection(targetRoot.matrixWorld);
   if (hit.kind === 'ground' || hit.kind === 'flight' || (hit.kind === 'target' && T.kind === 'clout')) return new THREE.Vector3(0, 1, 0);
   if (hit.kind === 'target' && T.obj) return new THREE.Vector3(0, 0, 1).transformDirection(T.obj.matrixWorld);
   return v.clone().negate();
@@ -801,14 +840,29 @@ function coach(hit, f, drift) {
   return tips.slice(0, 2).join(' ');
 }
 
+let shotBarTimer = 0;
 function showReadout(res, rows, tip) {
+  // full details stay in a side sheet that opens only on request
   const r = $('resultText');
   r.textContent = res.text;
   r.className = 'result ' + (res.good ? 'good' : res.pts === 0 ? 'bad' : '');
   $('shotStats').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('coachText').textContent = tip;
-  $('readout').hidden = false;
+  // a slim line at the top edge that fades after a few seconds
+  const val = (k) => rows.find((x) => x[0] === k)?.[1];
+  const drift = val('انحراف الريح');
+  const bits = [val('المسافة'), drift && !drift.startsWith('0 ') ? `ريح ${drift}` : null].filter(Boolean);
+  $('shotResult').textContent = res.text;
+  $('shotResult').className = res.good ? 'good' : res.pts === 0 ? 'bad' : '';
+  $('shotMeta').textContent = bits.join(' · ');
+  const firstTip = (tip || '').split(/(?<=[.:])\s/)[0];
+  $('shotTip').textContent = firstTip.length > 110 ? firstTip.slice(0, 108) + '…' : firstTip;
+  $('shotBar').hidden = false;
+  clearTimeout(shotBarTimer);
+  shotBarTimer = setTimeout(() => { $('shotBar').hidden = true; }, tip ? 7000 : 4500);
 }
+$('detailsBtn').addEventListener('click', () => { $('readout').hidden = false; $('shotBar').hidden = true; });
+$('closeReadout').addEventListener('click', () => { $('readout').hidden = true; });
 
 // ───────────────────────────── replay ─────────────────────────────
 let replay = null;
@@ -966,6 +1020,9 @@ bindCheck('slowIn', 'slow');
 bindCheck('goldenIn', 'golden');
 bindCheck('pipIn', 'pip');
 bindSelect('backstopSel', 'backstop', Number);
+bindSelect('arPlaceSel', 'arPlace');
+bindRange('ceilIn', 'ceilOut', 'ceiling');
+bindRange('roomIn', 'roomOut', 'roomWidth');
 bindRange('strIn', 'strOut', 'strength');
 
 function onSettings(key) {
@@ -977,7 +1034,7 @@ function onSettings(key) {
   }
   if (['target', 'distance', 'motion'].includes(key)) resetTarget();
   if (key === 'golden') lastDrawBuilt = -1;
-  if (key === 'backstop') buildBackstop();
+  if (['backstop', 'arPlace', 'ceiling', 'roomWidth'].includes(key)) buildBackstop();
   if (key === 'assist' && T.vital) T.vital.visible = S.assist === 'beginner';
   refreshSpecs();
 }
@@ -1447,9 +1504,12 @@ function capabilityText(c) {
 let arDistanceBefore = null;
 function closerTargetForAR() {
   // a 1.2 m target 30 m away is a speck on a phone screen: bring it to 10 m outside lessons
-  if (lesson || challenge || S.distance <= 12) return;
-  arDistanceBefore = S.distance; S.distance = 10; syncControls(); resetTarget();
-  showToast('قرّبنا الهدف إلى 10 م ليظهر بوضوح. غيّر المسافة من الإعدادات');
+  const near = S.arPlace === 'indoor' ? 4 : 10;
+  if (lesson || challenge || S.distance <= near + 2) return;
+  arDistanceBefore = S.distance; S.distance = near; syncControls(); resetTarget();
+  showToast(S.arPlace === 'indoor'
+    ? `وضع الغرفة: الهدف على ${near} م، والسقف ${S.ceiling} م، وعرض الغرفة ${S.roomWidth} م. غيّرها من الإعدادات، أو اختر «في الخارج»`
+    : 'قرّبنا الهدف إلى 10 م ليظهر بوضوح. غيّر المسافة من الإعدادات', 7000);
 }
 function restoreDistanceAfterAR() {
   if (arDistanceBefore == null) return;

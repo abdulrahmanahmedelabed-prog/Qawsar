@@ -31,9 +31,13 @@
     </header>
     <div class="lesson-bar" id="lessonBar" hidden><span id="lessonText"></span><b id="lessonTimer" class="timer"></b><button id="restartLesson" class="btn ghost">أعد</button><button id="exitLesson" class="btn ghost">إنهاء</button></div>
 
-    <!-- shot readout -->
+    <!-- after a shot: one slim line at the top edge; the details open at the side on request -->
+    <div class="shot-bar" id="shotBar" hidden>
+      <div class="shot-line"><b id="shotResult"></b><span id="shotMeta"></span><button id="detailsBtn" class="btn ghost">التفاصيل</button></div>
+      <div class="shot-tip" id="shotTip"></div>
+    </div>
     <section class="readout" id="readout" hidden>
-      <div class="result" id="resultText"></div>
+      <div class="readout-head"><div class="result" id="resultText"></div><button id="closeReadout" class="btn ghost" aria-label="إغلاق">✕</button></div>
       <dl id="shotStats"></dl>
       <p class="coach" id="coachText"></p>
     </section>
@@ -132,9 +136,18 @@
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
         <label><input type="checkbox" id="pipIn" checked> نافذة كاميرا السهم أثناء الطيران</label>
+        <label>المكان في الواقع المعزز
+          <select id="arPlaceSel">
+            <option value="indoor">داخل غرفة (سقف وجدران)</option>
+            <option value="outdoor">في الخارج (مكان مفتوح)</option>
+          </select></label>
+        <label>ارتفاع السقف <output id="ceilOut"></output> م
+          <input type="range" id="ceilIn" min="2" max="6" step="0.1" value="2.7"></label>
+        <label>عرض الغرفة <output id="roomOut"></output> م
+          <input type="range" id="roomIn" min="2" max="15" step="0.5" value="4"></label>
         <label>حائط خلف الهدف
           <select id="backstopSel">
-            <option value="0">لا يوجد</option>
+            <option value="0">لا يوجد (داخل الغرفة: 1 م)</option>
             <option value="1">على بُعد 1 م خلف الهدف</option>
             <option value="3">على بُعد 3 م</option>
             <option value="6">على بُعد 6 م</option>
