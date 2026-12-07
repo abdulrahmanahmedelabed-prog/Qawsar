@@ -8,6 +8,11 @@
   <meta name="description" content="محاكي رماية بالقوس والسهم بفيزياء حقيقية: أقواس تاريخية وحديثة، ورياح وحرارة ورطوبة، وأهداف ثابتة ومتحركة، ويعمل دون إنترنت.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="قوسر">
   <link rel="stylesheet" href="style.css">
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
@@ -61,6 +66,8 @@
       <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
       <button id="hallBtn" class="btn">لوحة الشرف والتحدّي</button>
       <button id="trainerBtn" class="btn">قوسي الحقيقي (المدرّب)</button>
+      <button id="scorebookBtn" class="btn">دفتر الرماية الحقيقية</button>
+      <button id="labBtn" class="btn">مختبر الأقواس</button>
       <button id="settingsBtn" class="btn">الإعدادات</button>
       <button id="soundBtn" class="btn">الصوت: يعمل</button>
       <button id="installBtn" class="btn" hidden>ثبّت التطبيق على جهازك</button>
@@ -101,7 +108,8 @@
             <option value="deer">غزال</option>
             <option value="hare">أرنب بري</option>
             <option value="houbara">حبارى</option>
-            <option value="bird">طائر في الجو</option>
+            <option value="bird">قطا (طائر في الجو)</option>
+            <option value="crow">غراب (لا يؤكل)</option>
           </select></label>
         <label>المسافة <output id="distOut"></output> م
           <input type="range" id="distIn" min="5" max="150" step="1" value="30"></label>
@@ -164,7 +172,7 @@
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
         <label><input type="checkbox" id="pipIn" checked> نافذة كاميرا السهم أثناء الطيران</label>
-        <label><input type="checkbox" id="tasmiyaIn" checked> قول «بسم الله» عند الرمي على صيد حلال</label>
+        <label><input type="checkbox" id="tasmiyaIn" checked> قول «بسم الله، والله أكبر» عند الرمي على صيد حلال</label>
         <label>توفير الطاقة
           <select id="powerSel">
             <option value="auto">تلقائي (عند انخفاض البطارية)</option>
@@ -231,6 +239,99 @@
       <p class="disclaimer">كل ما هنا محفوظ على هذا الجهاز فقط. لوحة الشرف العالمية ستأتي لاحقاً، وسيكون نشر اسمك فيها باختيارك وحدك.</p>
     </aside>
 
+    <aside id="lab" class="drawer wide" hidden>
+      <div class="drawer-head">
+        <h2>مختبر الأقواس</h2>
+        <button id="closeLab" class="btn ghost" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="tabs">
+        <button id="labCompareTab" class="tab on">قارن</button><button id="labBuildTab" class="tab">ابنِ قوسك</button><button id="labTapeTab" class="tab">جدول المهداف</button>
+      </div>
+      <section id="labCompare">
+        <div class="lab-sels"><select id="cmpA"></select><select id="cmpB"></select><select id="cmpC"></select></div>
+        <label>المسار مصفَّر على
+          <select id="cmpZero"><option value="20">20 م</option><option value="30" selected>30 م</option><option value="50">50 م</option></select></label>
+        <canvas id="cmpChart" class="lab-chart" aria-label="مسارات الأسهم"></canvas>
+        <p class="bow-note">ارتفاع السهم فوق خط النظر أو تحته وهو مصوَّب على المسافة المختارة. كل قوس بسهمه المعتاد وقوّته الأصلية.</p>
+        <div class="scroll"><table id="cmpTable" class="lab-table"></table></div>
+      </section>
+      <section id="labBuild" hidden>
+        <p class="bow-note">أدخل مواصفات قوسك الحقيقي وسهمه، فيحسب قوسر سرعته وطاقته ومساره. وإن قِست سرعة سهمك (بجهاز كرونوغراف) أدخلها ليُعايَر الحساب عليها.</p>
+        <label>نوع القوس <select id="cbType"></select></label>
+        <label>قوة السحب: <output id="cbDwOut"></output> رطل <input id="cbDw" type="range" min="10" max="90" step="1"></label>
+        <label>طول السحب: <output id="cbDlOut"></output> إنش <input id="cbDl" type="range" min="22" max="33" step="0.5"></label>
+        <label>ارتفاع الوتر عن المقبض: <output id="cbBhOut"></output> إنش <input id="cbBh" type="range" min="5" max="10" step="0.25"></label>
+        <label>وزن السهم: <output id="cbGrOut"></output> حبّة <input id="cbGr" type="range" min="150" max="900" step="5"></label>
+        <label>نوع السهم <select id="cbShaft"></select></label>
+        <label>سرعة مقيسة (قدم/ث، اختياري) <input id="cbFps" type="number" min="0" max="500" step="1" inputmode="numeric" placeholder="مثل 185"></label>
+        <div id="cbResult" class="lab-result"></div>
+        <div class="btn-row"><button id="cbUse" class="btn primary">استخدمه في الميدان</button><button id="cbTape" class="btn">اصنع جدول مهداف له</button></div>
+      </section>
+      <section id="labTape" hidden>
+        <p class="bow-note">علامات المهداف لكل مسافة، تُطبع بالمقياس الحقيقي وتُلصق على مسطرة المهداف. ارمِ على مسافتين حقيقيتين، وأدخل موضع الدبوس فيهما، فيضبط قوسر الشريط كله عليهما.</p>
+        <label>القوس <select id="stSource"><option value="custom">قوسي (من المختبر)</option><option value="range">قوس الميدان الحالي</option></select></label>
+        <div class="lab-grid">
+          <label>بُعد الدبوس عن العين (سم) <input id="stR" type="number" min="40" max="110" step="1"></label>
+          <label>العين فوق السهم (سم) <input id="stEye" type="number" min="2" max="16" step="0.5"></label>
+          <label>من (م) <input id="stFrom" type="number" min="5" max="60" step="1"></label>
+          <label>إلى (م) <input id="stTo" type="number" min="10" max="100" step="1"></label>
+          <label>كل (م) <input id="stStep" type="number" min="1" max="10" step="1"></label>
+        </div>
+        <fieldset><legend>المعايرة بعلامتين حقيقيتين</legend>
+          <div class="lab-grid">
+            <label>المسافة 1 (م) <input id="stC1d" type="number" min="5" max="100" placeholder="20"></label>
+            <label>موضع الدبوس (ملم) <input id="stC1mm" type="number" step="0.5" placeholder="12"></label>
+            <label>المسافة 2 (م) <input id="stC2d" type="number" min="5" max="100" placeholder="50"></label>
+            <label>موضع الدبوس (ملم) <input id="stC2mm" type="number" step="0.5" placeholder="41"></label>
+          </div>
+          <p class="bow-note">قِس موضع الدبوس بالملم على مسطرة المهداف من أي نقطة ثابتة، واستعمل النقطة نفسها في المسافتين.</p>
+        </fieldset>
+        <p id="stStatus" class="bow-note"></p>
+        <div class="tape-row"><div id="stPreview" class="tape-preview"></div><div class="scroll"><table class="lab-table"><tbody id="stList"></tbody></table></div></div>
+        <button id="stPrint" class="btn primary">اطبع الشريط بالمقياس الحقيقي</button>
+      </section>
+    </aside>
+
+    <aside id="scorebook" class="drawer wide" hidden>
+      <div class="drawer-head">
+        <h2>دفتر الرماية الحقيقية</h2>
+        <button id="closeScorebook" class="btn ghost" aria-label="إغلاق">✕</button>
+      </div>
+      <section id="sbList">
+        <fieldset><legend>جلسة جديدة</legend>
+          <label>الجولة <select id="sbRound"></select></label>
+          <div class="lab-grid">
+            <label>المسافة (م) <input id="sbDist" type="number" min="3" max="150"></label>
+            <label>قطر الوجه (سم) <input id="sbFace" type="number" min="20" max="122"></label>
+          </div>
+          <label>القوس (اختياري) <input id="sbBow" type="text" maxlength="40" placeholder="مثل: ريكيرف 30 رطل"></label>
+          <button id="sbStart" class="btn primary">ابدأ التسجيل</button>
+        </fieldset>
+        <canvas id="sbTrend" class="lab-chart" hidden></canvas>
+        <div id="sbHistory" class="sb-history"></div>
+        <button id="sbExport" class="btn">تصدير كل الجلسات (CSV)</button>
+        <p class="disclaimer">جلساتك محفوظة على هذا الجهاز فقط.</p>
+      </section>
+      <section id="sbScore" hidden>
+        <p id="sbHead" class="sb-head"></p>
+        <div class="sb-face-wrap"><canvas id="sbFaceCv" class="sb-face" aria-label="وجه الهدف: انقر مكان السهم"></canvas><div id="sbLoupe" class="sb-loupe" hidden></div></div>
+        <p class="bow-note">انقر مكان كل سهم على الوجه (يوضع السهم فوق إصبعك قليلاً كي تراه). أو استخدم الأزرار:</p>
+        <div id="sbQuick" class="sb-quick"><button data-s="X">X</button><button data-s="10">10</button><button data-s="9">9</button><button data-s="8">8</button><button data-s="7">7</button><button data-s="6">6</button><button data-s="5">5</button><button data-s="4">4</button><button data-s="3">3</button><button data-s="2">2</button><button data-s="1">1</button><button data-s="0">M</button></div>
+        <p id="sbRun" class="sb-run"></p>
+        <div class="btn-row"><button id="sbUndo" class="btn">تراجع</button><button id="sbFinish" class="btn primary">إنهاء وتحليل</button><button id="sbBack" class="btn ghost">الجلسات</button></div>
+        <div class="scroll"><table class="lab-table"><tbody id="sbEnds"></tbody></table></div>
+      </section>
+      <section id="sbSummary" hidden>
+        <p id="sbSumHead" class="sb-head"></p>
+        <p id="sbSumBig" class="sb-big"></p>
+        <dl id="sbSumStats" class="records"></dl>
+        <canvas id="sbEndChart" class="lab-chart"></canvas>
+        <h3 class="sb-h3">ملاحظات المدرب</h3>
+        <ul id="sbAdvice" class="lab-verdict"></ul>
+        <div class="btn-row"><button id="sbShare" class="btn primary">مشاركة</button><button id="sbCopy" class="btn">نسخ</button><button id="sbResume" class="btn">متابعة التسجيل</button><button id="sbBack2" class="btn ghost">الجلسات</button><button id="sbDelete" class="btn ghost">حذف</button></div>
+      </section>
+    </aside>
+
     <aside id="trainer" class="drawer trainer" hidden>
       <div class="drawer-head">
         <h2>مدرّب القوس الحقيقي</h2>
@@ -271,5 +372,6 @@
       addEventListener('load', () => navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {}));
     }
   </script>
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
 </body>
 </html>

@@ -9,5 +9,49 @@
   "orientation": "any",
   "background_color": "#14110d",
   "theme_color": "#14110d",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الدروس",
+      "url": "./#lessons"
+    },
+    {
+      "name": "التحدي اليومي",
+      "url": "./#daily"
+    },
+    {
+      "name": "دفتر الرماية",
+      "url": "./#scorebook"
+    },
+    {
+      "name": "مختبر الأقواس",
+      "url": "./#lab"
+    }
+  ],
+  "description": "محاكي رماية بالقوس بفيزياء حقيقية وواقع معزز، ودفتر تسجيل ومختبر أقواس للرماية الحقيقية. يعمل دون إنترنت."
 }

@@ -144,23 +144,33 @@ export function houbara() {
   };
 }
 
-/** Generic flying bird (sandgrouse-sized). */
-export function bird() {
+/** Flying bird (sandgrouse-sized). The colours tell a sandgrouse from a crow. */
+function flyer(c) {
   const g = new THREE.Group();
-  ell(g, lambert('#6b5e50'), [0, 0, 0], [0.17, 0.07, 0.07], 12);
-  ell(g, lambert('#3c342e'), [0.17, 0.01, 0], [0.05, 0.05, 0.05], 10);
-  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.04, 5), lambert('#2a2420')); beak.position.x = 0.23; beak.rotation.z = -Math.PI / 2; g.add(beak);
-  const tail = ell(g, lambert('#5a4e42'), [-0.19, 0, 0], [0.07, 0.015, 0.05], 8);
+  ell(g, lambert(c[0]), [0, 0, 0], [0.17, 0.07, 0.07], 12);
+  ell(g, lambert(c[1]), [0.17, 0.01, 0], [0.05, 0.05, 0.05], 10);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.012, c[4] ? 0.06 : 0.04, 5), lambert(c[4] || '#2a2420')); beak.position.x = c[4] ? 0.24 : 0.23; beak.rotation.z = -Math.PI / 2; g.add(beak);
+  const tail = ell(g, lambert(c[2]), [-0.19, 0, 0], [0.07, 0.015, 0.05], 8);
   tail.rotation.z = 0.1;
-  const wm = lambert('#7a6b5c', { side: THREE.DoubleSide });
+  const wm = lambert(c[3], { side: THREE.DoubleSide });
   const wings = [wing(g, [0.02, 0.02, 0.05], 0.3, 0.16, wm, 1), wing(g, [0.02, 0.02, -0.05], 0.3, 0.16, wm, -1)];
   return {
-    obj: g, legs: [], wings, vital: null, name: 'الطائر', halal: true, energy: 20, gait: 'fly', flying: true,
+    obj: g, legs: [], wings, vital: null, energy: 20, gait: 'fly', flying: true,
     hit: { body: { c: new THREE.Vector3(0.03, 0, 0), sc: new THREE.Vector3(0.2, 0.1, 0.1) } },
   };
 }
+/** Sandgrouse (القطا): lawful game of the Arabian desert. */
+export const bird = () => ({ ...flyer(['#8a7656', '#6e5d44', '#5a4e42', '#9a8462']), name: 'القطا', halal: true });
+/** Crow: not eaten. Killing it is allowed because it is harmful, but there is no tasmiya for eating. */
+export const crow = () => ({ ...flyer(['#16161a', '#0e0e12', '#121216', '#1c1c22', '#0a0a0a']), name: 'الغراب', halal: false,
+  ruling: 'الغراب لا يؤكل، فلا يُسمّى عليه كما يُسمّى على الصيد. وقتله جائز لأذاه، فهو من الفواسق الخمس التي تُقتل في الحِلّ والحرم.' });
 
-export const ANIMALS = { deer: gazelle, hare, houbara, bird };
+/**
+ * Hunting rulings shown in the app (Arabic). Lawful game becomes lawful to
+ * eat when the archer says the name of God at the shot and the arrow kills
+ * it with its point; if found alive it must be slaughtered.
+ */
+export const ANIMALS = { deer: gazelle, hare, houbara, bird, crow };
 
 /** Animate legs/wings. `speed` m/s on the ground, `flying` flaps wings. */
 export function animate(a, t, speed, flying) {

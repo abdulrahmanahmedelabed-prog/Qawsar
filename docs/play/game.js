@@ -15,10 +15,13 @@ import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
 import { say, hasArabicVoice } from './speech.js';
+import { initLab } from './labui.js';
+import { initScorebook } from './scorebookui.js';
+import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -37,6 +40,9 @@ const DEFAULTS = {
   assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0,
   arPlace: 'indoor', ceiling: 2.7, roomWidth: 4, power: 'auto',
 };
+// the archer's own bow from the bow lab, usable in the range
+function registerCustom(bow, arrow) { P.BOWS.custom = bow; P.ARROWS.custom = arrow; }
+if (store.get('customInRange', false)) { const c = buildCustom(store.get('customBow', undefined)); registerCustom(c.bow, c.arrow); }
 const S = { ...DEFAULTS, ...store.get('settings', {}) };
 if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
 if (!P.ARROWS[S.arrow]) S.arrow = P.BOWS[S.bow].arrow;
@@ -273,6 +279,7 @@ function buildFace(qirtas) {
 }
 
 const isFace = (k) => k === 'face' || k === 'qirtas';
+const flier = (k) => k === 'bird' || k === 'crow';
 const SPECIAL = ['flight', 'gwan', 'endwall', 'clout'];
 let A = null; // current animal: { obj, legs, wings, vital, hit, name, energy, ... }
 
@@ -292,7 +299,7 @@ function resetTarget() {
   targetRoot.add(T.obj);
   T.obj.rotation.order = 'YXZ';
   T.state = 'alive'; T.timer = 0; T.flee = 0; T.fall = 0; T.dir = 1; T.zig = 1;
-  T.flying = T.kind === 'bird' && S.motion !== 'static';
+  T.flying = flier(T.kind) && S.motion !== 'static';
   placeTarget();
   T.obj.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; });
   buildBackstop();
@@ -305,7 +312,7 @@ function placeTarget() {
   T.baseY = mech.elevation || 0;
   o.position.y = T.baseY;
   if (isFace(T.kind)) o.position.y = 1.3 + T.baseY;
-  else if (T.kind === 'bird') {
+  else if (flier(T.kind)) {
     o.position.y = T.baseY + (S.motion === 'static' ? 3 : 6 + Math.random() * 4);
     if (S.motion === 'static') { // perched on a post
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 3), mat('#6b4a24'));
@@ -328,10 +335,11 @@ function orientTarget() {
   else o.rotation.y = T.dir > 0 ? 0 : Math.PI;
 }
 
+function wound(time) { T.state = 'wounded'; T.timer = time; }
 function scare(time = 2.5) {
   T.state = 'fleeing'; T.timer = time;
   if (A?.flushes) { T.flying = true; sfx.flutter(); }
-  if (T.kind === 'bird') sfx.flutter();
+  if (flier(T.kind)) sfx.flutter();
 }
 
 function updateTarget(dt) {
@@ -351,12 +359,16 @@ function updateTarget(dt) {
     T.timer -= dt;
     speed = T.flying ? 14 : T.kind === 'hare' ? 13 : 11;
     if (T.timer <= 0) { resetTarget(); return; }
+  } else if (T.state === 'wounded') { // runs off, slowing, then falls
+    T.timer -= dt;
+    speed = (T.kind === 'hare' ? 9 : 8) * Math.min(1, T.timer / 1.5 + 0.3);
+    if (T.timer <= 0) { T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(1); }
   }
   const step = speed * dt;
-  if (T.state === 'fleeing') {
+  if (T.state === 'fleeing' || T.state === 'wounded') {
     if (S.motion === 'crossing') o.position.x += T.dir * step;
     else { o.rotation.y = Math.PI / 2; o.position.z -= step; }
-    if (T.flying) o.position.y = Math.min(14, o.position.y + step * (T.kind === 'bird' ? 0.3 : 0.45));
+    if (T.flying) o.position.y = Math.min(14, o.position.y + step * (flier(T.kind) ? 0.3 : 0.45));
   } else if (S.motion === 'crossing') {
     o.position.x += T.dir * step;
     let flip = Math.abs(o.position.x) > crossSpan() && Math.sign(o.position.x) === T.dir;
@@ -371,7 +383,7 @@ function updateTarget(dt) {
   }
   if (A) {
     animate(A, clock, speed, T.flying);
-    if (!T.flying && T.kind !== 'bird') o.position.y = (T.baseY || 0) + (A.hop || 0);
+    if (!T.flying && !flier(T.kind)) o.position.y = (T.baseY || 0) + (A.hop || 0);
   }
 }
 
@@ -512,11 +524,12 @@ function startDraw() {
 }
 
 // التسمية: عند الرمي على صيد يحلّ أكله يقول البرنامج «بسم الله»
+// السنّة عند الرمي: «بسم الله» واجبة، ويُستحب أن يُزاد «والله أكبر» كما في الذبح
 function tasmiya() {
-  showToast('بسم الله');
+  showToast('بسم الله، والله أكبر');
   if (sfx.muted) return;
-  if (hasArabicVoice()) say('بسم الله', { keepArabic: true, rate: 0.95 });
-  else say('Bismillah', { keepArabic: true, lang: 'en-US', rate: 0.9 });
+  if (hasArabicVoice()) say('بسم الله، والله أكبر', { keepArabic: true, rate: 0.9 });
+  else say('Bismillah, Allahu Akbar', { keepArabic: true, lang: 'en-US', rate: 0.85 });
 }
 function releaseShot(originOverride, dirOverride) {
   if (phase !== 'drawing') return;
@@ -664,7 +677,7 @@ function updateFlight(dt) {
 function impactMaterial(hit) {
   if (hit.material) return hit.material;
   if (hit.kind === 'target') return T.kind === 'gwan' || T.kind === 'endwall' ? 'wood' : T.kind === 'clout' ? 'sand' : 'straw';
-  if (hit.kind === 'animal') return T.kind === 'bird' || T.kind === 'houbara' ? 'feather' : 'flesh';
+  if (hit.kind === 'animal') return flier(T.kind) || T.kind === 'houbara' ? 'feather' : 'flesh';
   return 'sand';
 }
 function surfaceNormal(hit, v) {
@@ -793,21 +806,35 @@ function scoreShot(hit, energy, f) {
     if (isFace(T.kind)) history.push({ dx: hit.dx, dy: hit.dy, draw: f.draw, hold: f.hold, wx: f.params.wind.x, kind: T.kind, dist: T.dist });
     if (!extra.split && (pts >= 9 || T.kind === 'gwan' || T.kind === 'endwall')) sfx.chime(pts === 10 ? 2 : 1);
   } else if (hit.kind === 'animal') {
-    const name = A.name, enough = energy >= A.energy, small = T.kind !== 'deer';
+    const name = A.name, enough = energy >= A.energy;
+    // a bird hit anywhere by a broadhead comes down; for game the vitals and the head kill at once
+    const zone = flier(T.kind) ? 'vital' : hit.zone;
+    // ruling: lawful game killed by the arrow's point, with the name of God said at the shot, is lawful to eat
+    const lawful = A.halal ? (S.tasmiya ? ' ذكّاه سهمك بحدّه مع التسمية، فهو حلال.' : ' سهمك قتله بحدّه، لكن التسمية مطفأة في الإعدادات؛ والتسمية عند الرمي واجبة عند جمهور العلماء.') : '';
+    const finish = A.halal ? ' فإن أدركته حيّاً وجبت تذكيته بالذبح.' : '';
     extra.hit = true;
-    if ((hit.zone === 'vital' || T.kind === 'bird') && enough) {
+    if (!enough) {
+      pts = zone === 'vital' ? 3 : 1;
+      text = `السهم لم ينفذ بما يكفي (${energy.toFixed(0)} من ${A.energy} جول): جرحٌ سطحي، و${name} فرّ. اقترب أو استخدم قوساً أقوى.`; scare(3);
+    } else if (zone === 'vital') {
       pts = 10; good = clean = true;
-      text = T.kind === 'deer' ? 'إصابة قاتلة نظيفة في القلب والرئتين' : T.flying ? `أسقطت ${name} في الجو!` : `إصابة قاتلة نظيفة: سقط ${name}`;
-      T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(2);
-    } else if (hit.zone === 'head' && small && enough) {
-      pts = 6; good = clean = true; text = `إصابة في الرأس أسقطت ${name}`; T.state = 'down'; T.timer = 3; T.flee = 0;
-    } else if (hit.zone === 'vital' || T.kind === 'bird') {
-      pts = 4; text = `أصبت المقتل لكن طاقة السهم ضعيفة (${energy.toFixed(0)} من ${A.energy} جول). ${name} فرّ`; scare(3);
-    } else if (hit.zone === 'head') {
-      pts = 2; text = 'إصابة في الرأس: هدف صغير وخطِر، والأخلاقي التصويب على المقتل'; scare(3);
+      text = flier(T.kind) && T.flying ? `أسقطت ${name} في الجو!` : T.kind === 'deer' ? 'إصابة في القلب والرئتين: سقط الغزال بعد عدْوٍ قصير.' : `إصابة قاتلة: سقط ${name}.`;
+      text += lawful; T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(2);
+    } else if (zone === 'head') {
+      pts = 9; good = clean = true;
+      text = `إصابة في الرأس أسقطت ${name} في مكانه.` + lawful; T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(2);
+    } else if (zone === 'body') {
+      // a broadhead through the belly/liver kills, but slowly: the animal runs, then falls
+      pts = 5; good = true;
+      text = `إصابة في البطن: قاتلة لكنها بطيئة. جرى ${name} جريحاً ثم سقط بعد مسافة، وفي الواقع يُتتبّع أثر الدم.`
+        + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك ولم يقع في ماء.' + finish : '');
+      wound(T.kind === 'deer' ? 4 : 2.5);
     } else {
-      pts = 1; text = hit.zone === 'rear' ? `إصابة في المؤخرة: جرح غير قاتل، و${name} فرّ` : `إصابة غير قاتلة في الجسم، و${name} فرّ`; scare(3);
+      // haunch: the big leg artery is sometimes cut, often not
+      pts = 2;
+      text = `إصابة في الفخذ: جرحٌ في العضل غالباً لا يقتل سريعاً، فهرب ${name} جريحاً. صوّب على المقتل خلف الكتف.`; scare(3);
     }
+    if (A.ruling) text += ' ' + A.ruling;
     history.push({ kind: T.kind, zone: hit.zone });
   } else {
     text = 'خطأ';
@@ -1374,13 +1401,19 @@ function startChallenge(vs) {
   if (arMode) { showToast('التحدّي يُلعب في الميدان العادي، لا في الواقع المعزز'); return; }
   if (lesson) exitLesson();
   const saved = challenge ? challenge.saved : { ...S }; // restarting keeps the original settings
-  if (vs) Object.assign(S, { bow: vs.bow, drawWeight: vs.dw, arrow: vs.arrow, target: vs.tg, distance: vs.d, windSpeed: vs.windSpeed, windFrom: vs.windFrom, gust: vs.gust, temperature: vs.T, humidity: vs.H, altitude: vs.A });
+  if (vs?.cb) { // the challenger's own bow from the bow lab
+    P.BOWS.vsCustom = { release: 'fingers', humidity: 0, heat: 0, ...vs.cb, name: 'قوس المتحدّي', en: "Challenger's bow", drawWeight: vs.dw, arrow: 'vsCustom' };
+    P.ARROWS.vsCustom = vs.ca;
+    if (![...$('bowSel').options].some((o) => o.value === 'vsCustom')) $('bowSel').add(new Option(isAr ? 'قوس المتحدّي' : "Challenger's bow", 'vsCustom'));
+    if (![...$('arrowSel').options].some((o) => o.value === 'vsCustom')) $('arrowSel').add(new Option(isAr ? 'سهم المتحدّي' : "Challenger's arrow", 'vsCustom'));
+  }
+  if (vs) Object.assign(S, { bow: vs.cb ? 'vsCustom' : vs.bow, drawWeight: vs.dw, arrow: vs.ca ? 'vsCustom' : vs.arrow, target: vs.tg, distance: vs.d, windSpeed: vs.windSpeed, windFrom: vs.windFrom, gust: vs.gust, temperature: vs.T, humidity: vs.H, altitude: vs.A });
   Object.assign(S, { motion: 'static' });
   if (!isFace(S.target)) S.target = 'face';
   syncControls(); applyMech({}); refreshSpecs();
   challenge = {
     saved, vs, shots: [], ps: [], t0: clock,
-    cfg: { v: 1, n: prof().name || '', bow: S.bow, dw: S.drawWeight, arrow: S.arrow, tg: S.target, d: S.distance, windSpeed: S.windSpeed, windFrom: S.windFrom, gust: !!S.gust, T: S.temperature, H: S.humidity, A: S.altitude },
+    cfg: { v: 1, n: prof().name || '', bow: P.BOWS[S.bow].custom || S.bow === 'vsCustom' ? 'custom' : S.bow, dw: S.drawWeight, arrow: S.arrow, tg: S.target, d: S.distance, windSpeed: S.windSpeed, windFrom: S.windFrom, gust: !!S.gust, T: S.temperature, H: S.humidity, A: S.altitude, ...(P.BOWS[S.bow].custom || S.bow === 'vsCustom' ? CH.customForCode(P.BOWS[S.bow], P.ARROWS[S.arrow]) : {}) },
   };
   $('hall').hidden = true; $('readout').hidden = true;
   updateLessonBar();
@@ -1431,7 +1464,7 @@ $('verifyBtn').addEventListener('click', () => showPanel('رمز تحدٍّ', '�
   const r = CH.verify(cfg);
   const who = cfg.n || 'رامٍ مجهول';
   if (!r.ok) { showPanel('النتيجة غير مطابقة', `أعاد جهازك رميات ${who} فكان المجموع ${r.total}، لا ${cfg.s} كما يدّعي الرمز.`, [['حسناً', null, true]]); return; }
-  showPanel('رمز صحيح ✓', `أعاد جهازك الرميات الست فتأكدت النتيجة: ${who} سجّل ${cfg.s} من 60 بـ${P.BOWS[cfg.bow].name} على ${cfg.d} م، والريح ${cfg.windSpeed} م/ث.`, [['اقبل التحدّي', () => startChallenge(cfg), true], ['إغلاق', null]]);
+  showPanel('رمز صحيح ✓', `أعاد جهازك الرميات الست فتأكدت النتيجة: ${who} سجّل ${cfg.s} من 60 بـ${(cfg.cb ? (isAr ? 'قوس مخصّص' : 'a custom bow') : P.BOWS[cfg.bow].name)} على ${cfg.d} م، والريح ${cfg.windSpeed} م/ث.`, [['اقبل التحدّي', () => startChallenge(cfg), true], ['إغلاق', null]]);
 }, true], ['إلغاء', null]], { input: { placeholder: 'QWS1....' }, multiline: true }));
 
 // ───────────────────────────── daily challenge ─────────────────────────────
@@ -1737,7 +1770,7 @@ function fitTargetToRoom(dt) {
   if (fit.t > 0 || !arWorld.depth || xrPlacing || !T.obj || phase === 'flying' || T.state !== 'alive') return;
   fit.t = 0.35;
   const p = T.obj.getWorldPosition(new THREE.Vector3());
-  if (!isFace(T.kind)) p.y += T.kind === 'bird' ? 0 : 0.5; // look at the body, not the feet
+  if (!isFace(T.kind)) p.y += flier(T.kind) ? 0 : 0.5; // look at the body, not the feet
   const c = arWorld.compare(p);
   if (!c || c.real > c.along - 0.35) { fit.strikes = 0; return; }
   if (++fit.strikes < 2) return;            // two readings in a row, so a passer-by does not move it
@@ -1904,6 +1937,8 @@ function openFromHash() {
   const h = location.hash.slice(1);
   if (h === 'lessons') { renderLessons(); $('lessons').hidden = false; }
   else if (h === 'hall') { renderHall(); $('hall').hidden = false; }
+  else if (h === 'lab') lab.open();
+  else if (h === 'scorebook') book.open();
   else if (h === 'trainer') $('trainerBtn').click();
   else if (h === 'settings') $('settings').hidden = false;
   else if (h === 'daily') openDaily();
@@ -1916,6 +1951,15 @@ $('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github
 refreshBowLocks();
 applyMech({});
 refreshSpecs();
+const lab = initLab({ $, store, showToast, currentBowId: () => S.bow, useCustom(b, a) {
+  registerCustom(b, a); store.set('customInRange', true);
+  if (![...$('bowSel').options].some((o) => o.value === 'custom')) $('bowSel').add(new Option(isAr ? `${b.name} — ${b.en}` : b.en, 'custom'));
+  if (![...$('arrowSel').options].some((o) => o.value === 'custom')) $('arrowSel').add(new Option(isAr ? a.name : a.en, 'custom'));
+  Object.assign(S, { bow: 'custom', arrow: 'custom', drawWeight: b.drawWeight, strength: Math.max(S.strength, b.drawWeight) });
+  save(); syncControls(); refreshSpecs(); lastDrawBuilt = -1;
+  $('lab').hidden = true;
+} });
+const book = initScorebook({ $, store, showToast, copyText, shareText });
 startDomTranslation();
 $('langSel').value = LANG;
 $('langSel').addEventListener('change', (e) => setLang(e.target.value));

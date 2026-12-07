@@ -34,8 +34,8 @@ export const quantize = (t, yaw, pitch, draw) => [round(t, 2), round(yaw, 3), ro
 /** Fly one challenge arrow; returns its score (0 for a miss). */
 export function flyShot(cfg, [t, yaw, pitch, draw]) {
   const env = { temperature: cfg.T, humidity: cfg.H, altitude: cfg.A };
-  const bow = { ...P.BOWS[cfg.bow], drawWeight: cfg.dw };
-  const arrow = P.ARROWS[cfg.arrow];
+  const bow = { ...(cfg.cb || P.BOWS[cfg.bow]), drawWeight: cfg.dw };
+  const arrow = cfg.ca || P.ARROWS[cfg.arrow];
   const L = P.launch(bow, arrow, draw, env);
   const w = windAt(cfg, t);
   const params = P.flightParams(arrow, { ...env, wind: P.windVector(w.speed, w.from) });
@@ -68,11 +68,27 @@ function b64urlDecode(s) {
 
 export function encode(cfg) { return PREFIX + b64urlEncode(JSON.stringify(cfg)); }
 
+// A bow from the bow lab travels inside the code, so a friend without it can verify.
+const BOW_KEYS = { drawLength: [20, 34], braceHeight: [4, 11], storage: [0.3, 1.2], hysteresis: [0.5, 0.95], virtualMass: [0.002, 0.05] };
+const ARROW_KEYS = { mass: [0.005, 0.08], diameter: [0.003, 0.012], cd: [0.8, 3.5] };
+const pick = (src, keys) => {
+  const out = {};
+  for (const [k, [lo, hi]] of Object.entries(keys)) { const v = Number(src?.[k]); if (!(v >= lo && v <= hi)) throw new Error('format'); out[k] = v; }
+  return out;
+};
+export function customForCode(bow, arrow) {
+  return { cb: pick(bow, BOW_KEYS), ca: pick(arrow, ARROW_KEYS) };
+}
+function customFromCode(cfg) {
+  cfg.cb = { name: 'قوس مخصّص', en: 'Custom bow', ...pick(cfg.cb, BOW_KEYS) };
+  cfg.ca = { name: 'سهم مخصّص', en: 'Custom arrow', ...pick(cfg.ca, ARROW_KEYS) };
+}
 export function decode(code) {
   const clean = String(code || '').trim().replace(/\s+/g, '');
   if (!clean.startsWith(PREFIX)) throw new Error('format');
   const cfg = JSON.parse(b64urlDecode(clean.slice(PREFIX.length)));
-  if (cfg.v !== 1 || !P.BOWS[cfg.bow] || !P.ARROWS[cfg.arrow] || !Array.isArray(cfg.shots)) throw new Error('format');
+  if (cfg.bow === 'custom') customFromCode(cfg);
+  if (cfg.v !== 1 || !(cfg.cb || P.BOWS[cfg.bow]) || !(cfg.ca || P.ARROWS[cfg.arrow]) || !Array.isArray(cfg.shots)) throw new Error('format');
   if (!['face', 'qirtas'].includes(cfg.tg) || cfg.shots.length !== ARROWS_PER_ROUND) throw new Error('format');
   return cfg;
 }
