@@ -160,7 +160,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
 
 ## Tutorial 1 (English): Your first arrow
 
-File: `qawsar-lesson-01-en.mp4` (1:28) · Thumbnail: `thumb-lesson-01-en.png`
+File: `qawsar-lesson-01-en.mp4` (1:26) · Thumbnail: `thumb-lesson-01-en.png`
 
 **Title:** Your first arrow: stance, anchor and release | Qawsar lessons 1
 
@@ -169,14 +169,14 @@ File: `qawsar-lesson-01-en.mp4` (1:28) · Thumbnail: `thumb-lesson-01-en.png`
 Shoot your first arrow in Qawsar and learn:
 0:00 Intro
 0:07 The range: wind, distance, score
-0:15 Draw and release
-0:25 The result line and details
+0:14 Draw and release
+0:24 The result line and details
 0:33 Stance and anchor
-0:46 Mistake 1: holding too long
-0:57 Mistake 2: a short draw
-1:03 Distance and arrow drop
-1:11 Wind
-1:16 What's next
+0:45 Mistake 1: holding too long
+0:56 Mistake 2: a short draw
+1:01 Distance and arrow drop
+1:09 Wind
+1:14 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
