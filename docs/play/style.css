@@ -46,6 +46,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 #drawLabel { position: relative; display: block; text-align: center; line-height: 28px; font-size: 13px; text-shadow: 0 1px 2px #000; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn { font: inherit; font-size: 14px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; cursor: pointer; backdrop-filter: blur(6px); }
+a.btn { text-decoration: none; display: inline-block; text-align: center; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.primary { background: var(--gold); color: #1b1408; border-color: transparent; font-weight: 700; }
 .btn.ghost { background: transparent; }

@@ -1,7 +1,7 @@
 // English: bow lab, scorebook, hunting rulings.
 export default [
   // menu + tabs
-  ['دفتر الرماية الحقيقية', 'Real-archery scorebook'], ['مختبر الأقواس', 'Bow lab'], ['دليل التطبيق', 'App guide'],
+  ['دفتر الرماية الحقيقية', 'Real-archery scorebook'], ['مختبر الأقواس', 'Bow lab'], ['دليل التطبيق', 'App guide'], ['قناتنا على يوتيوب', 'Our YouTube channel'],
   ['قارن', 'Compare'], ['ابنِ قوسك', 'Build your bow'], ['جدول المهداف', 'Sight tape'],
   // compare
   ['قوسي', 'My bow'], ['سهمي', 'My arrow'], ['قوسي (من المختبر)', 'My bow (from the lab)'], ['قوس الميدان الحالي', 'Current range bow'],
