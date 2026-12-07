@@ -13,7 +13,7 @@
 | Windows (EXE، بلا تثبيت) | [Qawsar-windows.exe](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe) |
 | المتصفح + الواقع المعزز | [abdulrahmanahmedelabed-prog.github.io/Qawsar/play](https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/) |
 | الإعلان | [https://www.youtube.com/watch?v=-nvO_7G4pmk](https://www.youtube.com/watch?v=-nvO_7G4pmk) · [English](https://www.youtube.com/watch?v=tLWinWzDdtk) |
-| قناة يوتيوب | [https://www.youtube.com/channel/UCodxlRde4jrZtqgTAr6raDA](https://www.youtube.com/channel/UCodxlRde4jrZtqgTAr6raDA) |
+| قناة يوتيوب | [https://www.youtube.com/@QawsarArchery](https://www.youtube.com/@QawsarArchery) |
 | دليل الإعدادات والإمكانات | [عربي](https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/) · [English](https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/) |
 
 ## المحتوى
