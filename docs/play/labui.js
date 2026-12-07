@@ -160,6 +160,7 @@ export function initLab({ $, store, showToast, useCustom, currentBowId }) {
   }
 
   // ── open
+  $('guideBtn').addEventListener('click', () => { location.href = document.documentElement.lang === 'en' ? '../en/guide/' : '../guide/'; });
   $('labBtn').addEventListener('click', () => { fillSelects(); $('lab').hidden = false; show('labCompare'); });
   $('closeLab').addEventListener('click', () => { $('lab').hidden = true; });
   return { open: (tab = 'labCompare') => { fillSelects(); $('lab').hidden = false; show(tab); } };

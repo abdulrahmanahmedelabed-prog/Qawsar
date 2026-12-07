@@ -2,12 +2,12 @@
 // Network first: when online you always get the newest version (and the cache
 // is refreshed); when offline the cached copy is used. Bump VERSION when the
 // file list changes.
-const VERSION = 'qawsar-v22';
+const VERSION = 'qawsar-v23';
 const FILES = [
   './', './index.html', './en/', './en/index.html', './icon.svg', './play/i18n/bows-en.js',
   './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js',
   './play/animals.js', './play/audio.js', './play/lessons.js', './play/ar.js', './play/profile.js',
-  './play/certificate.js', './play/challenge.js', './play/arenas.js', './play/effects.js', './play/arworld.js', './play/archer.js', './play/trainer.js', './play/trainerui.js', './play/sensors.js', './play/daily.js', './play/i18n/i18n.js', './play/speech.js', './play/sounds/tasmiya.mp3', './play/lab.js', './play/labui.js', './play/scorebook.js', './play/scorebookui.js', './play/i18n/en-tools.js', './play/i18n/en.js', './play/i18n/en-ui.js', './play/i18n/en-lessons.js',
+  './play/certificate.js', './play/challenge.js', './play/arenas.js', './play/effects.js', './play/arworld.js', './play/archer.js', './play/trainer.js', './play/trainerui.js', './play/sensors.js', './play/daily.js', './play/i18n/i18n.js', './play/speech.js', './play/sounds/tasmiya.mp3', './play/lab.js', './play/labui.js', './play/scorebook.js', './play/scorebookui.js', './play/i18n/en-tools.js', './play/i18n/en.js', './play/i18n/en-ui.js', './play/i18n/en-lessons.js', './guide/', './en/guide/',
   './play/icon.svg', './play/icon-180.png', './play/icon-192.png', './play/manifest.webmanifest', './play/vendor/three.module.min.js',
 ];
 self.addEventListener('install', (e) => {
