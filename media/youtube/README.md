@@ -132,7 +132,7 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 
 ## فيديو الشرح 1: أول سهم في حياتك
 
-الملف: `qawsar-lesson-01-ar.mp4` (دقيقتان و19 ثانية) · الصورة المصغّرة: `thumb-lesson-01-ar.png`
+الملف: `qawsar-lesson-01-ar.mp4` (دقيقتان و5 ثوانٍ) · الصورة المصغّرة: `thumb-lesson-01-ar.png`
 
 **العنوان:** أول سهم في حياتك: الوقفة والمرساة والإطلاق | دروس قوسر 1
 
@@ -140,15 +140,15 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 
 في هذا الدرس ترمي أول سهم في قوسر، وتتعلّم:
 0:00 المقدمة
-0:12 شاشة الميدان: الريح والمسافة والنقاط
-0:24 السحب والإطلاق
-0:41 سطر النتيجة والتفاصيل
-0:55 الوقفة والمرساة
-1:14 الخطأ الأول: الإمساك الطويل
-1:31 الخطأ الثاني: السحب الناقص
-1:40 المسافة وسقوط السهم
-1:52 الريح
-2:01 الخطوة التالية
+0:10 شاشة الميدان: الريح والمسافة والنقاط
+0:21 السحب والإطلاق
+0:36 سطر النتيجة والتفاصيل
+0:48 الوقفة والمرساة
+1:07 الخطأ الأول: الإمساك الطويل
+1:22 الخطأ الثاني: السحب الناقص
+1:30 المسافة وسقوط السهم
+1:41 الريح
+1:49 الخطوة التالية
 
 ▶ جرّب قوسر
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
@@ -157,3 +157,33 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
 
 #قوسر #رماية #تعليم_الرماية
+
+## Tutorial 1 (English): Your first arrow
+
+File: `qawsar-lesson-01-en.mp4` (1:28) · Thumbnail: `thumb-lesson-01-en.png`
+
+**Title:** Your first arrow: stance, anchor and release | Qawsar lessons 1
+
+**Description:**
+
+Shoot your first arrow in Qawsar and learn:
+0:00 Intro
+0:07 The range: wind, distance, score
+0:15 Draw and release
+0:25 The result line and details
+0:33 Stance and anchor
+0:46 Mistake 1: holding too long
+0:57 Mistake 2: a short draw
+1:03 Distance and arrow drop
+1:11 Wind
+1:16 What's next
+
+▶ Try Qawsar
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
+
+▶ Full guide
+https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
+
+Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+
+#Qawsar #archery #archerylesson
