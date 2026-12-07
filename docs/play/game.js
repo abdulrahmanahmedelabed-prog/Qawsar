@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.7';
+const APP_VERSION = '0.9.8';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -655,6 +655,10 @@ function testHit(p0w, p1w) {
   const body = segSphere(e0, e1, new THREE.Vector3(), 1);
   if (body) {
     const lp = l0.clone().lerp(l1, body.t);
+    // how close the arrow's line passes to the body's core: near the skin it only grazes the side
+    const dir = e1.clone().sub(e0), u = Math.max(0, Math.min(1, -e0.dot(dir) / Math.max(1e-9, dir.lengthSq())));
+    const q = e0.clone().addScaledVector(dir, u); // closest point, in units of the body's half-size
+    if (Math.abs(q.y) > 0.8 || Math.abs(q.x) > 0.93) return here('graze', lp); // skims the back, the belly line or the very ends
     return here(H.rearX != null && lp.x < H.rearX ? 'rear' : 'body', lp);
   }
   return null;
@@ -833,13 +837,19 @@ function scoreShot(hit, energy, f) {
     } else if (zone === 'body') {
       // a broadhead through the belly/liver kills, but slowly: the animal runs, then falls
       pts = 5; good = true;
-      text = `إصابة في البطن: قاتلة لكنها بطيئة. جرى ${name} جريحاً ثم سقط بعد مسافة، وفي الواقع يُتتبّع أثر الدم.`
+      text = `إصابة في الجوف: قاتلة لكنها بطيئة. جرى ${name} جريحاً ثم سقط بعد مسافة، وفي الواقع يُتتبّع أثر الدم.`
         + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك ولم يقع في ماء.' + finish : '');
       wound(T.kind === 'deer' ? 4 : 2.5);
+    } else if (zone === 'rear') {
+      // a broadhead deep through the haunch cuts the big leg arteries: the animal runs further, then falls
+      pts = 4; good = true;
+      text = `إصابة في الفخذ قطعت العروق الكبيرة: جرى ${name} جريحاً ثم سقط بعد مسافة أطول.`
+        + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك ولم يقع في ماء.' + finish : '');
+      wound(T.kind === 'deer' ? 5.5 : 3.5);
     } else {
-      // haunch: the big leg artery is sometimes cut, often not
-      pts = 2;
-      text = `إصابة في الفخذ: جرحٌ في العضل غالباً لا يقتل سريعاً، فهرب ${name} جريحاً. صوّب على المقتل خلف الكتف.`; scare(3);
+      // a glancing hit on the side: the arrow cuts the skin but does not reach the body cavity
+      pts = 1;
+      text = `إصابة جانبية خدشت الجلد ولم تنفذ إلى الجوف، فهرب ${name}. صوّب على المقتل خلف الكتف.`; scare(3);
     }
     if (A.ruling) text += ' ' + A.ruling;
     history.push({ kind: T.kind, zone: hit.zone });
@@ -864,7 +874,7 @@ function coach(hit, f, drift) {
   const tips = [];
   const moving = S.motion !== 'static';
   const tof = f.s.t;
-  if (moving && (hit.kind === 'ground' || hit.kind === 'lost' || hit.zone === 'rear')) {
+  if (moving && (hit.kind === 'ground' || hit.kind === 'lost' || hit.zone === 'graze')) {
     const lead = S.targetSpeed * tof;
     if (S.motion === 'crossing') tips.push(`الهدف يتحرك بسرعة ${S.targetSpeed} م/ث وسهمك يطير ${tof.toFixed(2)} ث، فصوّب أمامه بنحو ${lead.toFixed(1)} م في اتجاه حركته.`);
     else if (S.motion === 'approaching') tips.push(`الهدف يقترب ${lead.toFixed(1)} م أثناء طيران السهم، فصوّب أخفض قليلاً مما تراه.`);

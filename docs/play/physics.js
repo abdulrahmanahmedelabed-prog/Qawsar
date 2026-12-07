@@ -308,5 +308,5 @@ export function maxRange(origin, speed, params) {
   return best;
 }
 
-/** Rough ethical-hunting energy guide (J). Educational, not legal advice. */
-export const HUNT_ENERGY = { bird: 20, deer: 55 };
+/** Rough energy a broadhead needs to pass through each kind of game (J). Educational. */
+export const HUNT_ENERGY = { bird: 20, deer: 35 };

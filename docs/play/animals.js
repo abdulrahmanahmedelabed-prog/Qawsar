@@ -81,7 +81,7 @@ export function gazelle() {
   blob(g, 0.75, 0.28);
   const vital = vitalMesh(g, [0.28, 0.88, 0], 0.14);
   return {
-    obj: g, legs, wings: [], vital, name: 'الغزال', halal: true, energy: 55, gait: 'run',
+    obj: g, legs, wings: [], vital, name: 'الغزال', halal: true, energy: 35, gait: 'run',
     hit: { vital: { c: vital.position, r: 0.14 }, head: { c: new THREE.Vector3(0.8, 1.49, 0), r: 0.11 },
       body: { c: new THREE.Vector3(0, 0.97, 0), sc: new THREE.Vector3(0.62, 0.27, 0.21) }, rearX: -0.3 },
   };

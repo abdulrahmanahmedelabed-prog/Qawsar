@@ -47,7 +47,6 @@ export default [
   ['أسقطت {} في الجو!', 'You brought down the {} in flight!'], ['إصابة قاتلة نظيفة: سقط {}', 'A clean kill: the {} is down'],
   ['إصابة في الرأس أسقطت {}', 'A head shot brought down the {}'],
   ['أصبت المقتل لكن طاقة السهم ضعيفة ({} من {} جول). {} فرّ', 'You hit the vitals but the arrow was too weak ({} of {} J). The {} ran off'],
-  ['إصابة في الرأس: هدف صغير وخطِر، والأخلاقي التصويب على المقتل', 'A head hit: a small, risky target. The ethical aim is the vitals'],
   ['إصابة في المؤخرة: جرح غير قاتل، و{} فرّ', 'A hit in the hindquarters: a wound, not a kill, and the {} ran off'],
   ['إصابة غير قاتلة في الجسم، و{} فرّ', 'A non-lethal body hit, and the {} ran off'],
   ['خطأ قريب: فزِع {} وهرب', 'A near miss: the {} was startled and fled'],
