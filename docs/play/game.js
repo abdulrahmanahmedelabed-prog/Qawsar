@@ -15,7 +15,7 @@ import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
 import { probeSensors } from './sensors.js';
 
-const APP_VERSION = '0.5.2';
+const APP_VERSION = '0.6.0';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });

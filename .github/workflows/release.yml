@@ -34,7 +34,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run android
       - name: App icons
-        run: npx capacitor-assets generate --android --iconBackgroundColor '#1d1812' --splashBackgroundColor '#14110d'
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#0d4f31' --splashBackgroundColor '#14110d'
         continue-on-error: true
       # Signed with the same key every time, so new versions install as updates.
       - name: Build signed APK

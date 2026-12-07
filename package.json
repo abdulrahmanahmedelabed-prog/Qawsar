@@ -1,6 +1,6 @@
 {
   "name": "qawsar",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "Qawsar — realistic AR archery trainer (web prototype + landing page)",
