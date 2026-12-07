@@ -1,24 +1,12 @@
 // قوسر — واجهة مدرّب القوس الحقيقي
 import { BowTrainer } from './trainer.js';
 import { explainARError } from './ar.js';
+import { say } from './speech.js';
 
 const get = (k, d) => { try { const v = localStorage.getItem('qawsar.trainer.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const put = (k, v) => { try { localStorage.setItem('qawsar.trainer.' + k, JSON.stringify(v)); } catch { /* private mode */ } };
 
 /** Speak Arabic text aloud if the device can (the phone is on the bow, the archer cannot read it). */
-function say(text) {
-  try {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ar-SA'; u.rate = 1.05;
-    const v = synth.getVoices().find((x) => x.lang?.startsWith('ar'));
-    if (v) u.voice = v;
-    synth.speak(u);
-  } catch { /* no speech on this device */ }
-}
-
 export function initTrainerUI({ $, sfx, showToast }) {
   const trainer = new BowTrainer();
   trainer.cantOffset = get('cantOffset', 0);

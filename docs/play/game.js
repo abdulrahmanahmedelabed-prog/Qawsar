@@ -1,5 +1,6 @@
 // قوسر — ميدان الرماية (نموذج أولي للويب + WebXR)
 import * as THREE from 'three';
+import { tr, LANG, isAr, setLang, startDomTranslation } from './i18n/i18n.js';
 import { CameraAR, startWebXR, explainARError } from './ar.js';
 import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
@@ -13,10 +14,11 @@ import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
+import { say, hasArabicVoice } from './speech.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.8.0';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -32,7 +34,7 @@ const DEFAULTS = {
   bow: 'arabic', arrow: 'cane', drawWeight: 60,
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
-  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, backstop: 0,
+  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0,
   arPlace: 'indoor', ceiling: 2.7, roomWidth: 4, power: 'auto',
 };
 const S = { ...DEFAULTS, ...store.get('settings', {}) };
@@ -509,6 +511,13 @@ function startDraw() {
   $('shotBar').hidden = true;
 }
 
+// التسمية: عند الرمي على صيد يحلّ أكله يقول البرنامج «بسم الله»
+function tasmiya() {
+  showToast('بسم الله');
+  if (sfx.muted) return;
+  if (hasArabicVoice()) say('بسم الله', { keepArabic: true, rate: 0.95 });
+  else say('Bismillah', { keepArabic: true, lang: 'en-US', rate: 0.9 });
+}
 function releaseShot(originOverride, dirOverride) {
   if (phase !== 'drawing') return;
   if (draw < 0.15) { phase = 'idle'; draw = 0; updateDrawUI(); return; } // let-down
@@ -530,6 +539,7 @@ function releaseShot(originOverride, dirOverride) {
   };
   if (rider.speed && !arMode) flight.s.vx += rider.dir * rider.speed; // the arrow keeps the archer's speed
   phase = 'flying';
+  if (A?.halal && T.state !== 'down' && S.tasmiya) tasmiya();
   sfx.twang(b.drawWeight, S.bow === 'crossbow');
   sfx.whoosh(Math.hypot(T.obj?.position.x || 0, T.obj?.position.z || S.distance) / L.speed);
   flyingArrow.visible = true;
@@ -839,7 +849,7 @@ function coach(hit, f, drift) {
     const my = face.reduce((s, h) => s + h.dy, 0) / face.length;
     const spread = Math.sqrt(face.reduce((s, h) => s + (h.dx - mx) ** 2 + (h.dy - my) ** 2, 0) / face.length);
     const dSpread = Math.sqrt(face.reduce((s, h) => s + (h.draw - face[0].draw) ** 2, 0) / face.length);
-    if (spread < 0.15 && Math.hypot(mx, my) > 0.15) tips.push(`تجمّعك ممتاز (${(spread * 100).toFixed(0)} سم)، لكن مركزه منزاح ${my > 0.1 ? 'للأعلى' : my < -0.1 ? 'للأسفل' : ''}${Math.abs(mx) > 0.1 ? (mx > 0 ? ' لليمين' : ' لليسار') : ''}. المشكلة في نقطة التصويب لا في ثباتك.`);
+    if (spread < 0.15 && Math.hypot(mx, my) > 0.15) tips.push(`تجمّعك ممتاز (${(spread * 100).toFixed(0)} سم)، لكن مركزه منزاح ${[my > 0.1 ? 'للأعلى' : my < -0.1 ? 'للأسفل' : '', Math.abs(mx) > 0.1 ? (mx > 0 ? 'لليمين' : 'لليسار') : ''].filter(Boolean).join(' و')}. المشكلة في نقطة التصويب لا في ثباتك.`);
     else if (dSpread > 0.05) tips.push('طول سحبك يتغيّر بين رمية وأخرى، وهذا أكبر سبب لتشتت السهام صعوداً ونزولاً. ثبّت نقطة الارتكاز.');
     else if (my < -0.2) tips.push('سهامك تقع تحت المركز باستمرار: ارفع زاوية القوس قليلاً.');
     else if (my > 0.2) tips.push('سهامك تقع فوق المركز باستمرار: اخفض زاوية القوس قليلاً.');
@@ -984,8 +994,13 @@ $('resetStats').addEventListener('click', () => {
   $('scoreChip').textContent = '0';
 });
 
-for (const [id, b] of Object.entries(P.BOWS)) $('bowSel').add(new Option(`${b.name} — ${b.en}`, id));
-for (const [id, a] of Object.entries(P.ARROWS)) $('arrowSel').add(new Option(`${a.name} (${Math.round(a.mass * 1000)} غ)`, id));
+for (const [id, b] of Object.entries(P.BOWS)) $('bowSel').add(new Option(isAr ? `${b.name} — ${b.en}` : b.en, id));
+for (const [id, a] of Object.entries(P.ARROWS)) $('arrowSel').add(new Option(isAr ? `${a.name} (${Math.round(a.mass * 1000)} غ)` : `${a.en} (${Math.round(a.mass * 1000)} g)`, id));
+function lockedText(key) {
+  if (isAr) return ` (مقفل: ${unlockLabel(key)})`;
+  const l = LESSONS.find((x) => x.key === key);
+  return l ? ` (locked: ${tr(l.tier.name)} ${l.n}: ${tr(l.title)})` : ' (locked)';
+}
 
 const syncers = [];
 const syncControls = () => syncers.forEach((f) => f());
@@ -1026,6 +1041,7 @@ bindCheck('swayIn', 'sway');
 bindCheck('slowIn', 'slow');
 bindCheck('goldenIn', 'golden');
 bindCheck('pipIn', 'pip');
+bindCheck('tasmiyaIn', 'tasmiya');
 bindSelect('backstopSel', 'backstop', Number);
 bindSelect('powerSel', 'power');
 bindSelect('arPlaceSel', 'arPlace');
@@ -1177,7 +1193,7 @@ function showPanel(title, body, buttons, opts = {}) {
   area.hidden = !(opts.code != null || (opts.input && opts.multiline));
   img.hidden = !opts.image;
   if (!inp.hidden) { inp.value = opts.input.value || ''; inp.placeholder = opts.input.placeholder || ''; }
-  if (!area.hidden) { area.value = opts.code ?? opts.input?.value ?? ''; area.readOnly = opts.code != null; area.placeholder = opts.input?.placeholder || ''; }
+  if (!area.hidden) { area.value = opts.code != null ? tr(opts.code) : (opts.input?.value ?? ''); area.readOnly = opts.code != null; area.placeholder = opts.input?.placeholder || ''; }
   if (opts.image) img.src = opts.image;
   const row = $('panelBtns');
   row.textContent = '';
@@ -1296,7 +1312,7 @@ function refreshBowLocks() {
   for (const opt of $('bowSel').options) {
     const b = P.BOWS[opt.value], ok = bowUnlocked(p, opt.value);
     opt.disabled = !ok && opt.value !== S.bow;
-    opt.textContent = `${b.name} — ${b.en}${ok ? '' : ` (مقفل: ${unlockLabel(BOW_UNLOCKS[opt.value])})`}`;
+    opt.textContent = `${isAr ? `${b.name} — ` : ''}${b.en}${ok ? '' : lockedText(BOW_UNLOCKS[opt.value])}`;
   }
   $('goldenRow').hidden = !passed(p, GOLDEN_UNLOCK);
 }
@@ -1308,7 +1324,7 @@ function certificateFor(tier, askedName) {
     showPanel('ما اسمك؟', 'يُكتب على شهادتك وفي لوحة الشرف على هذا الجهاز فقط، ولا يُرسل إلى أي مكان.', [['متابعة', (v) => { if (v.trim()) profiles.rename(v); certificateFor(tier, true); }, true]], { input: { placeholder: 'اسمك' } });
     return;
   }
-  const url = drawCertificate({ name: p.name, rank: tier.rank, tierName: tier.name, stars: totalStars(p), xp: xpOf(p), date: new Date().toLocaleDateString('ar') });
+  const url = drawCertificate({ name: p.name, rank: tier.rank, tierName: tier.name, stars: totalStars(p), xp: xpOf(p), date: new Date().toLocaleDateString(isAr ? 'ar' : 'en-GB') });
   showPanel(`شهادة ${tier.name}`, 'احفظها أو شاركها.', [
     ['حفظ / مشاركة', () => saveImage(url, `qawsar-${tier.id}.png`).catch(() => showToast('تعذّر الحفظ: اضغط مطوّلاً على الصورة')), true, true],
     ['إغلاق', null],
@@ -1395,10 +1411,12 @@ function endChallenge(completed) {
   ], { code });
 }
 async function copyText(text, btn) {
+  text = tr(text);
   try { await navigator.clipboard.writeText(text); btn.textContent = 'نُسخ ✓'; }
   catch { const a = $('panelArea'); a.focus(); a.select(); btn.textContent = 'انسخ المحدَّد'; }
 }
 async function shareText(text) {
+  text = tr(text);
   const cap = window.Capacitor;
   try {
     if (cap?.isNativePlatform?.() && cap.Plugins?.Share) await cap.Plugins.Share.share({ text });
@@ -1898,6 +1916,9 @@ $('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github
 refreshBowLocks();
 applyMech({});
 refreshSpecs();
+startDomTranslation();
+$('langSel').value = LANG;
+$('langSel').addEventListener('change', (e) => setLang(e.target.value));
 renderer.setAnimationLoop(loop);
 window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */

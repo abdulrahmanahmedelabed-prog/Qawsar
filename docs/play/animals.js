@@ -81,7 +81,7 @@ export function gazelle() {
   blob(g, 0.75, 0.28);
   const vital = vitalMesh(g, [0.28, 0.88, 0], 0.14);
   return {
-    obj: g, legs, wings: [], vital, name: 'الغزال', energy: 55, gait: 'run',
+    obj: g, legs, wings: [], vital, name: 'الغزال', halal: true, energy: 55, gait: 'run',
     hit: { vital: { c: vital.position, r: 0.14 }, head: { c: new THREE.Vector3(0.8, 1.49, 0), r: 0.11 },
       body: { c: new THREE.Vector3(0, 0.97, 0), sc: new THREE.Vector3(0.62, 0.27, 0.21) }, rearX: -0.3 },
   };
@@ -109,7 +109,7 @@ export function hare() {
   blob(g, 0.25, 0.1);
   const vital = vitalMesh(g, [0.07, 0.17, 0], 0.055);
   return {
-    obj: g, legs, wings: [], vital, name: 'الأرنب', energy: 25, gait: 'hop',
+    obj: g, legs, wings: [], vital, name: 'الأرنب', halal: true, energy: 25, gait: 'hop',
     hit: { vital: { c: vital.position, r: 0.055 }, head: { c: new THREE.Vector3(0.2, 0.27, 0), r: 0.06 },
       body: { c: new THREE.Vector3(-0.02, 0.18, 0), sc: new THREE.Vector3(0.21, 0.11, 0.09) }, rearX: -0.12 },
   };
@@ -138,7 +138,7 @@ export function houbara() {
   blob(g, 0.3, 0.14);
   const vital = vitalMesh(g, [0.06, 0.52, 0], 0.08);
   return {
-    obj: g, legs, wings, vital, name: 'الحبارى', energy: 20, gait: 'walk', flushes: true,
+    obj: g, legs, wings, vital, name: 'الحبارى', halal: true, energy: 20, gait: 'walk', flushes: true,
     hit: { vital: { c: vital.position, r: 0.08 }, head: { c: new THREE.Vector3(0.29, 0.86, 0), r: 0.05 },
       body: { c: new THREE.Vector3(0, 0.52, 0), sc: new THREE.Vector3(0.28, 0.16, 0.14) }, rearX: -0.2 },
   };
@@ -155,7 +155,7 @@ export function bird() {
   const wm = lambert('#7a6b5c', { side: THREE.DoubleSide });
   const wings = [wing(g, [0.02, 0.02, 0.05], 0.3, 0.16, wm, 1), wing(g, [0.02, 0.02, -0.05], 0.3, 0.16, wm, -1)];
   return {
-    obj: g, legs: [], wings, vital: null, name: 'الطائر', energy: 20, gait: 'fly', flying: true,
+    obj: g, legs: [], wings, vital: null, name: 'الطائر', halal: true, energy: 20, gait: 'fly', flying: true,
     hit: { body: { c: new THREE.Vector3(0.03, 0, 0), sc: new THREE.Vector3(0.2, 0.1, 0.1) } },
   };
 }

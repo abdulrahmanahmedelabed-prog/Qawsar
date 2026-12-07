@@ -2,6 +2,7 @@
 // Builds the scenery and obstacles a lesson asks for. Every obstacle has a
 // test(p0, p1) that returns the impact point if the arrow segment hits it.
 import * as THREE from 'three';
+import { tr, isAr } from './i18n/i18n.js';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 
@@ -10,7 +11,7 @@ function label(text, w = 2.4) {
   const x = cv.getContext('2d');
   x.fillStyle = 'rgba(255,248,230,.9)'; x.fillRect(0, 0, 256, 128);
   x.fillStyle = '#3b2a12'; x.font = 'bold 60px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.direction = 'rtl'; x.fillText(text, 128, 66);
+  x.direction = isAr ? 'rtl' : 'ltr'; x.fillText(tr(text), 128, 66);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthWrite: false }));
   s.scale.set(w, w / 2, 1);
   return s;
