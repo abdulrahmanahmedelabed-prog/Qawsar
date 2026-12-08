@@ -50,14 +50,14 @@ How to read the wind | Qawsar lessons 3
 ```
 Wind, drift and aiming off.
 0:00 Intro
-0:08 Wind readout and windsock
-0:15 A shot with no correction
-0:19 How far did it drift?
-0:27 Drift grows with distance
-0:36 Aim into the wind
-0:41 Gusts
-0:48 Headwind and tailwind
-0:53 What's next
+0:09 Wind readout and windsock
+0:17 A shot with no correction
+0:21 How far did it drift?
+0:30 Drift grows with distance
+0:39 Aim into the wind
+0:45 Gusts
+0:52 Headwind and tailwind
+0:57 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -67,7 +67,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -119,11 +119,11 @@ The tasmiya, the vitals, and when game is lawful.
 0:00 Intro
 0:07 Hunting in the Quran and Sunnah
 0:17 The tasmiya at the shot
-0:27 The vitals
-0:33 When game is lawful
-0:44 If you reach it alive
-0:47 The crow
-0:55 What's next
+0:29 The vitals
+0:36 When game is lawful
+0:48 If you reach it alive
+0:51 The crow
+1:01 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -133,7 +133,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -184,12 +184,12 @@ Make a sight tape for your real bow | Qawsar lessons 5
 The bow lab.
 0:00 Intro
 0:04 Build your bow
-0:10 The arrow
+0:11 The arrow
 0:19 The chronograph
-0:24 The sight tape
-0:30 Calibrate with two distances
-0:39 Printing
-0:47 What's next
+0:25 The sight tape
+0:32 Calibrate with two distances
+0:41 Printing
+0:51 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -199,7 +199,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -254,10 +254,10 @@ Challenge a friend.
 0:11 Six arrows
 0:34 The code and its check
 0:41 Your friend's turn
-0:46 My code is in the description
+0:47 My code is in the description
 
 🎯 Challenge code (paste it in Qawsar: More → Hall of fame → I have a code):
-QWS1.eyJ2IjoxLCJuIjoiIiwiYm93IjoiYXJhYmljIiwiZHciOjYwLCJhcnJvdyI6ImNhbmUiLCJ0ZyI6ImZhY2UiLCJkIjozMCwid2luZFNwZWVkIjozLCJ3aW5kRnJvbSI6MjcwLCJndXN0IjpmYWxzZSwiVCI6MjUsIkgiOjQwLCJBIjowLCJzaG90cyI6W1s2LjczLC0wLjA2OCwyLjA2OCwxXSxbMTAuNTUsLTAuMDY4LDIuMDY4LDFdLFsxNC40LC0wLjA2OCwyLjA2OCwxXSxbMTguMjMsLTAuMDY4LDIuMDY4LDFdLFsyMi4wMywtMC4wNjgsMi4wNjgsMV0sWzI1Ljg1LC0wLjA2OCwyLjA2OCwxXV0sInBzIjpbMTAsMTAsMTAsMTAsMTAsMTBdLCJzIjo2MH0
+QWS1.eyJ2IjoxLCJuIjoiIiwiYm93IjoiYXJhYmljIiwiZHciOjYwLCJhcnJvdyI6ImNhbmUiLCJ0ZyI6ImZhY2UiLCJkIjozMCwid2luZFNwZWVkIjozLCJ3aW5kRnJvbSI6MjcwLCJndXN0IjpmYWxzZSwiVCI6MjUsIkgiOjQwLCJBIjowLCJzaG90cyI6W1s2LjYsLTAuMDY4LDIuMDY4LDFdLFsxMC40LC0wLjA2OCwyLjA2OCwxXSxbMTQuMiwtMC4wNjgsMi4wNjgsMV0sWzE4LjAzLC0wLjA2OCwyLjA2OCwxXSxbMjEuODgsLTAuMDY4LDIuMDY4LDFdLFsyNS42OCwtMC4wNjgsMi4wNjgsMV1dLCJwcyI6WzEwLDEwLDEwLDEwLDEwLDEwXSwicyI6NjB9
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -267,7 +267,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -316,12 +316,12 @@ The real-archery scorebook | Qawsar lessons 7
 ```
 Log your practice and let Qawsar analyse it.
 0:00 Intro
-0:05 Pick a round
-0:11 Log your arrows
-0:18 Finish and analyse
-0:21 Sight advice
-0:30 Progress and export
-0:36 What's next
+0:06 Pick a round
+0:13 Log your arrows
+0:20 Finish and analyse
+0:22 Sight advice
+0:32 Progress and export
+0:38 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -331,7 +331,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -380,12 +380,12 @@ The real-bow trainer | Qawsar lessons 8
 ```
 Your phone measures your hold and release.
 0:00 Intro
-0:04 Mount the phone, open the trainer
-0:10 Start and zero
-0:14 What it measures
-0:22 Grade and tip
-0:28 Safety
-0:36 What's next
+0:05 Mount the phone, open the trainer
+0:12 Start and zero
+0:16 What it measures
+0:24 Grade and tip
+0:32 Safety
+0:40 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -395,7 +395,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -444,10 +444,10 @@ Shoot in your room: augmented reality | Qawsar lessons 9
 Qawsar lessons 9.
 0:00 Intro
 0:04 The AR button
-0:08 Full tracking
-0:19 Camera and sensors
-0:23 Room settings
-0:30 What's next
+0:09 Full tracking
+0:20 Camera and sensors
+0:25 Room settings
+0:32 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -457,7 +457,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -507,11 +507,11 @@ How to hit a moving target | Qawsar lessons 10
 Leading the target.
 0:00 Intro
 0:02 A crossing target
-0:10 Aim ahead of it
-0:15 Approaching and receding
-0:22 The dodging hare
-0:26 A bird in flight
-0:34 What's next
+0:11 Aim ahead of it
+0:16 Approaching and receding
+0:23 The dodging hare
+0:28 A bird in flight
+0:36 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -521,7 +521,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -573,9 +573,9 @@ A tour of the bows in Qawsar.
 0:03 Islamic composite bows
 0:14 Steppe bows
 0:24 The Far East
-0:31 The longbow
-0:35 Modern bows
-0:44 What's next
+0:32 The longbow
+0:36 Modern bows
+0:45 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -585,7 +585,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -633,11 +633,11 @@ The legends challenges | Qawsar lessons 12
 ```
 Shoot like the ancients.
 0:00 Intro
-0:03 The Okmeydanı
-0:11 The Japanese temple gallery
-0:17 Korean archery
-0:23 Splitting an arrow
-0:32 Legend of Qawsar
+0:04 The Okmeydanı
+0:12 The Japanese temple gallery
+0:19 Korean archery
+0:25 Splitting an arrow
+0:34 Legend of Qawsar
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
@@ -647,7 +647,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
 #Qawsar #archery #archerylesson
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -693,7 +693,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -739,7 +739,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -785,7 +785,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -831,7 +831,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -877,7 +877,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -923,7 +923,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -969,7 +969,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -1015,7 +1015,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -1061,7 +1061,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -1107,7 +1107,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -1153,7 +1153,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
 
 ---
@@ -1199,5 +1199,5 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 
 #Qawsar #archery #Shorts
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 ```
