@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.9';
+const APP_VERSION = '0.9.10';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -191,6 +191,7 @@ makeSock(-5.5, -8); makeSock(5.5, -40);
 
 // ───────────────────────────── wind (with gusts) ─────────────────────────────
 let clock = 0;
+let tpZoom = 0, tpClock = 0; // third-person camera: 0 whole body, 1 close on the draw
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 function windWorld(w) {
   const v = P.windVector(w.speed, w.from);
@@ -1868,11 +1869,18 @@ function updateCamera(dt) {
     return;
   }
   if (view === 'tp') {
-    // far enough behind and beside the archer to show the whole body, head to feet, with the target ahead
-    const back = (camera.aspect < 1 ? new THREE.Vector3(0.45, 1.7, 5.6) : new THREE.Vector3(1.8, 1.6, 4.8)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
+    // standing: far enough behind and beside the archer to show the whole body, head to feet (the stance);
+    // while drawing the camera eases in to the upper body (anchor, drawing elbow, bow arm), and eases back out after the shot
+    const want = phase === 'drawing' ? Math.min(1, draw * 1.2) : 0;
+    tpZoom += (want - tpZoom) * (1 - Math.exp(-Math.max(0, clock - tpClock) * (want > tpZoom ? 2.2 : 3.5)));
+    tpClock = clock;
+    const portrait = camera.aspect < 1;
+    const far = portrait ? new THREE.Vector3(0.45, 1.7, 5.6) : new THREE.Vector3(1.8, 1.6, 4.8);
+    const near = portrait ? new THREE.Vector3(0.7, 1.8, 3.3) : new THREE.Vector3(1.1, 1.75, 2.7);
+    const back = far.lerp(near, tpZoom).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
     camera.position.copy(back).add(new THREE.Vector3(rider.x, SHOT_ORIGIN.y - 1.5, 0));
-    const d = P.aimVector(ay, ap);
-    camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y - 1.6 + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
+    const d = P.aimVector(ay, ap), drop = -1.6 + 1.0 * tpZoom;
+    camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y + drop + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
     return;
   }
   fpPose();
