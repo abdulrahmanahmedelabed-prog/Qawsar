@@ -15,9 +15,10 @@ export const GOLDEN_UNLOCK = 'l12';
 /** Developer mode: open the address with ?dev=1 to unlock every tier, lesson and bow for testing (?dev=0 turns it off). Never changes saved progress. */
 export const DEV = (() => {
   try {
-    const q = new URLSearchParams(location.search).get('dev');
-    if (q === '1') localStorage.setItem('qawsar.dev', '1');
-    if (q === '0') localStorage.removeItem('qawsar.dev');
+    let q = null; // ?dev=1, ?Dev=1 and ?DEV=1 all work
+    for (const [k, v] of new URLSearchParams(location.search)) if (k.toLowerCase() === 'dev') q = v.trim().toLowerCase();
+    if (q === '1' || q === 'true' || q === 'on') localStorage.setItem('qawsar.dev', '1');
+    if (q === '0' || q === 'false' || q === 'off') localStorage.removeItem('qawsar.dev');
     return localStorage.getItem('qawsar.dev') === '1';
   } catch { return false; }
 })();
