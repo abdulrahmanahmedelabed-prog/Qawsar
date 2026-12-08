@@ -819,7 +819,7 @@ function scoreShot(hit, energy, f) {
   } else if (hit.kind === 'animal') {
     const name = A.name, enough = energy >= A.energy;
     // a bird hit anywhere by a broadhead comes down; for game the vitals and the head kill at once
-    const zone = flier(T.kind) || T.kind === 'hare' ? 'vital' : hit.zone; // a hare is small: a broadhead anywhere kills it
+    const zone = hit.zone === 'head' ? 'head' : 'vital'; // any penetrating hit on any bird or animal brings it down
     // ruling: lawful game killed by the arrow's point, with the name of God said at the shot, is lawful to eat
     const lawful = A.halal ? (S.tasmiya ? ' ذكّاه سهمك بحدّه مع التسمية، فهو حلال.' : ' سهمك قتله بحدّه، لكن التسمية مطفأة في الإعدادات؛ والتسمية عند الرمي واجبة عند جمهور العلماء.') : '';
     const finish = A.halal ? ' فإن أدركته حيّاً وجبت تذكيته بالذبح.' : '';
