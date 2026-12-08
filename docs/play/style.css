@@ -71,7 +71,7 @@ input[type=checkbox] { accent-color: var(--gold); width: 18px; height: 18px; ver
   .chip { font-size: 13px; padding: 4px 10px; }
 }
 
-.lesson-bar { margin: 8px 12px 0; align-self: flex-start; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 4px 6px 4px 12px; font-size: 13.5px; backdrop-filter: blur(6px); max-width: calc(100vw - 24px); }
+.lesson-bar { margin: 8px 12px auto; align-self: flex-start; display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--gold); border-radius: 12px; padding: 4px 6px 4px 12px; font-size: 13.5px; backdrop-filter: blur(6px); max-width: calc(100vw - 24px); }
 .lesson-bar[hidden] { display: none; }
 .lesson-bar .btn { padding: 5px 10px; font-size: 13px; }
 .lesson-list { display: grid; gap: 8px; margin-top: 10px; }
