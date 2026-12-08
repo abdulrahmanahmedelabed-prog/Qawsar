@@ -230,3 +230,23 @@ body.finale::after {
   100% { opacity: 0; background-position: 0 0, 0 600px, 0 450px, 0 750px; }
 }
 @media (prefers-reduced-motion: reduce) { body.finale::after { animation: none; opacity: 0.6; } }
+
+/* ── review fixes (UX) ── */
+.drawer { z-index: 8; }
+body:has(.drawer:not([hidden]), .panel:not([hidden]), #readout:not([hidden])) .onboard { display: none; }
+body.with-bar .readout { top: calc(var(--bar-bottom, 100px) + 8px); }
+body.with-bar .shot-bar { top: calc(var(--bar-bottom, 92px) + 6px); }
+body.with-bar .pip { top: calc(var(--bar-bottom, 92px) + 60px); }
+.btn { min-height: 44px; }
+.lesson-bar .btn, .readout .btn, #skipOnboard, #closeReadout { min-height: 36px; min-width: 44px; }
+#detailsBtn { padding: 6px 12px; }
+.pip { left: auto; inset-inline-end: 12px; }
+@media (max-height: 500px) { .pip { width: min(200px, 26vw); } }
+.readout dd { direction: ltr; text-align: end; unicode-bidi: isolate; }
+.readout dt, .readout dd { padding: 3px 0; border-bottom: 1px solid rgba(232, 200, 140, .1); }
+.shot-bar { background: var(--panel); backdrop-filter: blur(6px); border: 1px solid var(--line); }
+.shot-line span { font-size: 13.5px; }
+.shot-tip { font-size: 13px; }
+.chip { unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+select { min-height: 44px; }
+footer a { word-break: break-all; }

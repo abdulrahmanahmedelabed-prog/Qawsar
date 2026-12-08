@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.12';
+const APP_VERSION = '0.9.13';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -526,13 +526,14 @@ function startDraw() {
   if (daily && daily.shot) return;
   if (lesson && mech.timeLimit && !lesson.deadline && !lesson.timeUp) lesson.deadline = clock + mech.timeLimit;
   phase = 'drawing'; draw = 0; hold = 0;
+  { const ob = document.querySelector('.onboard'); if (ob && store.get('onboarded', false)) ob.hidden = true; } // the first-shot card steps aside once you shoot again
   if (A?.halal && T.state !== 'down' && S.tasmiya) tasmiya(); // said while drawing, before the shot
   $('readout').hidden = true;
   $('shotBar').hidden = true;
 }
 
 // التسمية: عند الرمي على صيد يحلّ أكله يقول البرنامج «بسم الله»
-// السنّة عند الرمي: «بسم الله» واجبة، ويُستحب أن يُزاد «والله أكبر» كما في الذبح
+// التسمية عند الرمي: «بسم الله» (شرط عند الجمهور)، ويُستحب أن يُزاد «والله أكبر» كما في الذبح
 // recorded at full draw, with the archer's effort (sounds/tasmiya.mp3); device speech is the fallback
 let lastTasmiya = -9;
 function tasmiya() {
@@ -774,8 +775,11 @@ function land(hit) {
 
   const res = scoreShot(hit, impactEnergy, f);
   if (!store.get('onboarded', false)) setTimeout(() => finishOnboarding(true), 900);
-  if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) setTimeout(() => { if (phase !== 'flying') resetTarget(); }, 1200);
-  lastFlight = { path: f.path.slice(), tpath: f.tpath.slice(), point: hit.point.clone() };
+  if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) {
+    const L0 = lesson; // a new target after each arrow, but never during a replay or after the lesson ended
+    setTimeout(function again() { if (lesson !== L0) return; if (phase === 'replay') { setTimeout(again, 300); return; } if (phase !== 'flying') resetTarget(); }, 1200);
+  }
+  lastFlight = { path: f.path.slice(), tpath: f.tpath.slice(), point: hit.point.clone(), obj: T.obj };
   $('replayBtn').disabled = false;
   $('fastReplayBtn').disabled = false;
   landedHold = view === 'arrow' ? 1.3 : 0;
@@ -821,7 +825,7 @@ function scoreShot(hit, energy, f) {
     }
     if (mech.split && lesson && pts > 0) {
       const sc = T.obj.scale.x;
-      if (lesson.impacts.some(([x, y]) => Math.hypot(x - hit.dx, y - hit.dy) < 0.012 * sc)) {
+      if (lesson.impacts.some(([x, y]) => Math.hypot(x - hit.dx, y - hit.dy) < 0.02 * sc)) {
         extra.split = true; st.splits++; text = 'شققت السهم! أسطورة تحققت'; sfx.chime(3);
       }
       lesson.impacts.push([hit.dx, hit.dy]);
@@ -834,7 +838,7 @@ function scoreShot(hit, energy, f) {
     // a bird hit anywhere by a broadhead comes down; for game the vitals and the head kill at once
     const zone = hit.zone === 'head' ? 'head' : 'vital'; // any penetrating hit on any bird or animal brings it down
     // ruling: lawful game killed by the arrow's point, with the name of God said at the shot, is lawful to eat
-    const lawful = A.halal ? (S.tasmiya ? ' ذكّاه سهمك بحدّه مع التسمية، فهو حلال.' : ' سهمك قتله بحدّه، لكن التسمية مطفأة في الإعدادات؛ والتسمية عند الرمي واجبة عند جمهور العلماء.') : '';
+    const lawful = A.halal ? (S.tasmiya ? ' قتله سهمك بحدّه مع التسمية، فيحلّ إن أدركته ميتاً أو بلا حياة مستقرة؛ فإن أدركته حيّاً حياةً مستقرة وجبت تذكيته بالذبح.' : ' سهمك قتله بحدّه، لكن التسمية مطفأة في الإعدادات؛ والتسمية عند الرمي شرطٌ لحِلّ الصيد عند الجمهور (الحنفية والمالكية والحنابلة)، فلا يحلّ إن تُركت عمداً، ويُعذر الناسي عند بعضهم؛ وهي سنّة عند الشافعية.') : '';
     const finish = A.halal ? ' فإن أدركته حيّاً وجبت تذكيته بالذبح.' : '';
     extra.hit = true;
     if (!enough) {
@@ -851,13 +855,13 @@ function scoreShot(hit, energy, f) {
       // a broadhead through the belly/liver kills, but slowly: the animal runs, then falls
       pts = 5; good = true;
       text = `إصابة في الجوف: قاتلة لكنها بطيئة. جرى ${name} جريحاً ثم سقط بعد مسافة، وفي الواقع يُتتبّع أثر الدم.`
-        + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك ولم يقع في ماء.' + finish : '');
+        + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك، ولم يقع في ماء، ولم يتغيّر (يُنتن).' + finish : '');
       wound(T.kind === 'deer' ? 4 : 2.5);
     } else if (zone === 'rear') {
       // a broadhead deep through the haunch cuts the big leg arteries: the animal runs further, then falls
       pts = 4; good = true;
       text = `إصابة في الفخذ قطعت العروق الكبيرة: جرى ${name} جريحاً ثم سقط بعد مسافة أطول.`
-        + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك ولم يقع في ماء.' + finish : '');
+        + (A.halal ? ' ويحلّ إن وُجد ميتاً وليس فيه إلا أثر سهمك، ولم يقع في ماء، ولم يتغيّر (يُنتن).' + finish : '');
       wound(T.kind === 'deer' ? 5.5 : 3.5);
     } else {
       // a glancing hit on the side: the arrow cuts the skin but does not reach the body cavity
@@ -868,6 +872,12 @@ function scoreShot(hit, energy, f) {
     history.push({ kind: T.kind, zone: hit.zone });
   } else {
     text = 'خطأ';
+    if (T.obj && !SPECIAL.includes(T.kind) && hit.point) { // tell the archer where the arrow went
+      const tp = T.obj.getWorldPosition(new THREE.Vector3()); if (A) tp.y += 0.3; else tp.y += 1.3;
+      const dy = hit.point.y - tp.y, dx = hit.point.x - tp.x;
+      if (hit.kind !== 'ground' && Math.abs(dy) < 5 && Math.abs(dx) < 10) text += ` · ${dy > 0 ? 'فوق' : 'تحت'} الهدف ${Math.abs(dy * 100).toFixed(0)} سم و${dx > 0 ? 'يمينه' : 'يساره'} ${Math.abs(dx * 100).toFixed(0)} سم`;
+      else if (hit.kind === 'ground') text += -hit.point.z < T.dist - 1 ? ' · سقط السهم قبل الهدف: ارفع قوسك' : ' · تجاوز السهم الهدف: اخفض قوسك';
+    }
     if (A && T.obj && hit.point.distanceTo(T.obj.getWorldPosition(new THREE.Vector3())) < 6 && T.state === 'alive') { text = `خطأ قريب: فزِع ${A.name} وهرب`; scare(2.5); }
     history.push({ kind: T.kind, miss: true });
   }
@@ -955,8 +965,8 @@ function startReplay(fast) {
   if (!lastFlight || phase !== 'idle') return;
   const duration = lastFlight.path.length / 240;
   // slow: one fifth of real speed; fast: half speed, sped up so a long flight lasts about 4 s
-  replay = { t: 0, speed: fast ? Math.max(0.5, duration / 4) : 0.2, live: targetPose(), liveState: { ...T } };
-  setTargetPose(lastFlight.tpath?.[0]);
+  replay = { t: 0, speed: fast ? Math.max(0.5, duration / 4) : 0.2, live: targetPose(), same: lastFlight.obj === T.obj }; // the target is posed only if it is still the one that was shot at
+  if (replay.same) setTargetPose(lastFlight.tpath?.[0]);
   camera.position.copy(EYE); // the chase camera starts at the archer and glides after the arrow
   phase = 'replay';
   $('readout').hidden = true;
@@ -971,10 +981,10 @@ function updateReplay(dt) {
   flyingArrow.position.set(p.x, p.y, p.z);
   if (n !== p) flyingArrow.lookAt(n.x, n.y, n.z);
   const tp = lastFlight.tpath; // the target moves exactly as it did during the shot
-  if (tp?.length) setTargetPose(tp[Math.min(tp.length - 1, i)]);
+  if (tp?.length && replay.same) setTargetPose(tp[Math.min(tp.length - 1, i)]);
   if (i >= lastFlight.path.length - 1) {
     replay.end = (replay.end || 0) + dt;
-    if (replay.end > 1.4) { setTargetPose(replay.live); phase = 'idle'; flyingArrow.visible = false; replay = null; }
+    if (replay.end > 1.4) { if (replay.same) setTargetPose(replay.live); phase = 'idle'; flyingArrow.visible = false; replay = null; }
   }
 }
 
@@ -1232,17 +1242,19 @@ function updateArcherPose(dt) {
 let masterMode = store.get('master', false);
 const masterOpen = () => DEV || allDone(prof());
 const FIXED_RANGE = ['flight', 'endwall', 'gwan', 'clout'];
-function hardenSetup(su) {
+function hardenSetup(su, m = {}) {
   const h = { ...su };
-  if (h.distance && !FIXED_RANGE.includes(h.target)) h.distance = Math.round(h.distance * 1.25);
+  if (h.target === 'flight') { h.windSpeed = Math.max(0, (h.windSpeed || 0) - 1); h.windFrom = 0; return h; } // a light headwind, not a helping tailwind
+  const horse = m.arena === 'horse';
+  if (h.distance && !FIXED_RANGE.includes(h.target) && !horse) h.distance = Math.round(h.distance * 1.25);
   h.windSpeed = Math.round(((h.windSpeed || 0) + 2.5) * 10) / 10; h.gust = true;
-  if (h.targetSpeed) h.targetSpeed = Math.round(h.targetSpeed * 1.3 * 10) / 10;
-  if (!FIXED_RANGE.includes(h.target)) h.assist = 'expert';
+  if (h.targetSpeed) h.targetSpeed = Math.round(Math.min(h.targetSpeed * 1.3, h.targetSpeed + 2) * 10) / 10;
+  if (!FIXED_RANGE.includes(h.target) && !h.assist && !horse) h.assist = 'expert';
   return h;
 }
 function hardenMech(m = {}) {
   const h = { ...m };
-  if (h.timeLimit) h.timeLimit = Math.round(h.timeLimit * 0.8);
+  if (h.timeLimit) h.timeLimit = Math.max(Math.round(h.timeLimit * 0.8), Math.ceil(h.timeLimit * 0.9)); // never below a fair draw time
   if (h.distRange) h.distRange = h.distRange.map((d) => Math.round(d * 1.2));
   if (h.perShot?.dist) h.perShot = { ...h.perShot, dist: h.perShot.dist.map((d) => Math.round(d * 1.2)) };
   if (h.fleeAfter) h.fleeAfter = Math.max(2, h.fleeAfter - 1);
@@ -1327,7 +1339,7 @@ function startLesson(L) {
   if (lesson?.viewBefore) setView(lesson.viewBefore);
   const mm = masterMode && masterOpen();
   lesson = { L, master: mm, shots: 0, total: 0, clean: 0, hits: 0, reach: 0, split: 0, best: 0, impacts: [], saved, deadline: null, timeUp: false };
-  Object.assign(S, saved, DEFAULT_SETUP, mm ? hardenSetup(L.setup) : L.setup);
+  Object.assign(S, saved, DEFAULT_SETUP, mm ? hardenSetup(L.setup, L.mech) : L.setup);
   if (L.setup.bow && L.setup.drawWeight == null) S.drawWeight = P.BOWS[S.bow].drawWeight;
   if (L.setup.bow && !L.setup.arrow) S.arrow = P.BOWS[S.bow].arrow;
   syncControls();
@@ -1343,6 +1355,7 @@ function updateLessonBar() {
   bar.hidden = !lesson && !challenge && !daily;
   if (daily) { $('lessonText').textContent = `التحدي اليومي #${daily.c.n} · سهم واحد · ${P.BOWS[daily.c.bow].name} · ${daily.c.distance} م`; document.body.classList.toggle('with-bar', true); return; }
   document.body.classList.toggle('with-bar', !bar.hidden);
+  requestAnimationFrame(() => { if (!bar.hidden) document.body.style.setProperty('--bar-bottom', bar.getBoundingClientRect().bottom + 'px'); });
   if (challenge) {
     const n = challenge.shots.length, total = challenge.ps.reduce((a, b) => a + b, 0);
     $('lessonText').textContent = `تحدٍّ: السهم ${Math.min(n + 1, CH.ARROWS_PER_ROUND)}/${CH.ARROWS_PER_ROUND} · المجموع ${total}` + (challenge.vs ? ` · خصمك ${challenge.vs.s}` : '');

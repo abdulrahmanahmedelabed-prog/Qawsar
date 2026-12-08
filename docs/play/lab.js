@@ -13,8 +13,8 @@ export const BOW_TYPES = {
   longbow:  { name: 'قوس طويل (خشب واحد)', storage: 0.50, hysteresis: 0.82, virtualMass: 0.016, humidity: 0.06, heat: 0.03 },
   flat:     { name: 'قوس مسطّح / صيد تقليدي', storage: 0.53, hysteresis: 0.84, virtualMass: 0.013, humidity: 0.05, heat: 0.03 },
   horn:     { name: 'مركّب تقليدي (قرن وعصب)', storage: 0.56, hysteresis: 0.88, virtualMass: 0.010, humidity: 0.10, heat: 0.05 },
-  recurve:  { name: 'ريكيرف حديث', storage: 0.66, hysteresis: 0.86, virtualMass: 0.012, humidity: 0.01, heat: 0.01 },
-  compound: { name: 'قوس بكرات (كومباوند)', storage: 0.92, hysteresis: 0.80, virtualMass: 0.014, humidity: 0, heat: 0 },
+  recurve:  { name: 'ريكيرف حديث', storage: 0.60, hysteresis: 0.90, virtualMass: 0.006, humidity: 0.01, heat: 0.01 },
+  compound: { name: 'قوس بكرات (كومباوند)', storage: 0.92, hysteresis: 0.88, virtualMass: 0.007, humidity: 0, heat: 0 },
 };
 
 /** Arrow shafts for the builder (cd as in physics.js). */

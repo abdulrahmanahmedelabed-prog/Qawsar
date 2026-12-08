@@ -30,7 +30,7 @@ export function dailyConditions(n) {
     bow: pick(BOWS),
     target: r() < 0.3 ? 'qirtas' : 'face',
     distance: 20 + Math.round(r() * 55),
-    windSpeed: Math.round(r() * 70) / 10,
+    windSpeed: Math.round(r() * r() * 70) / 10,
     windFrom: pick(FROM),
     gust: r() < 0.6,
     temperature: 10 + Math.round(r() * 30),

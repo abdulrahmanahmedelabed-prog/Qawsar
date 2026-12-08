@@ -249,4 +249,7 @@ export default [
   ['قد اجتاز دروس قوسر كلها في وضع الأستاذ، فنال رتبة', 'has passed every Qawsar lesson in master mode and earned the rank of'],
   ['قد أتمّ خطة التدريب كاملة بمراحلها الثلاث، فنال رتبة', 'has completed the whole training plan, all three tiers, and earned the rank of'],
   ['التأسيس {}', 'Foundation {}'], ['الاحتراف {}', 'Pro {}'], ['الأساطير {}', 'Legends {}'],
+  ['فوق الهدف {} سم ويمينه {} سم', '{} cm above and {} cm right of the target'], ['فوق الهدف {} سم ويساره {} سم', '{} cm above and {} cm left of the target'],
+  ['تحت الهدف {} سم ويمينه {} سم', '{} cm below and {} cm right of the target'], ['تحت الهدف {} سم ويساره {} سم', '{} cm below and {} cm left of the target'],
+  ['سقط السهم قبل الهدف: ارفع قوسك', 'The arrow fell short: raise your bow'], ['تجاوز السهم الهدف: اخفض قوسك', 'The arrow flew past: lower your bow'],
 ];

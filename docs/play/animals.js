@@ -163,7 +163,7 @@ function flyer(c) {
 export const bird = () => ({ ...flyer(['#8a7656', '#6e5d44', '#5a4e42', '#9a8462']), name: 'القطا', halal: true });
 /** Crow: not eaten. Killing it is allowed because it is harmful, but there is no tasmiya for eating. */
 export const crow = () => ({ ...flyer(['#16161a', '#0e0e12', '#121216', '#1c1c22', '#0a0a0a']), name: 'الغراب', halal: false,
-  ruling: 'الغراب لا يؤكل، فلا يُسمّى عليه كما يُسمّى على الصيد. وقتله جائز لأذاه، فهو من الفواسق الخمس التي تُقتل في الحِلّ والحرم.' });
+  ruling: 'الغراب الأبقع والأسود الذي يأكل الجيف لا يؤكل عند الجمهور (وغراب الزرع أجازه بعضهم)، فلا يُسمّى عليه. وقتله جائز لأذاه، فهو من الفواسق الخمس التي تُقتل في الحِلّ والحرم.' });
 
 /**
  * Hunting rulings shown in the app (Arabic). Lawful game becomes lawful to

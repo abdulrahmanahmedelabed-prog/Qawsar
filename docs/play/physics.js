@@ -49,7 +49,7 @@ export const BOWS = {
     name: 'القوس العربي', en: 'Arab composite', era: 'القرن 7–15م',
     drawWeight: 60, drawLength: 28, braceHeight: 6.5, storage: 0.56, hysteresis: 0.88,
     virtualMass: 0.010, humidity: 0.10, heat: 0.05, release: 'thumb', arrow: 'cane',
-    note: 'قوس مركّب من الخشب والقرن والعصب. ذكره كتاب «الرماية العربية» (القرن 15م) بالتفصيل.',
+    note: 'قوس مركّب من الخشب والقرن والعصب. وصفه بالتفصيل مخطوط عربي مغربي من نحو 1500م، نشره فارس وإلمر بالإنجليزية عام 1945 بعنوان Arab Archery.',
   },
   rumi: {
     name: 'القوس الرومي', en: 'Byzantine (Rumi)', era: 'القرن 6–12م',
@@ -90,7 +90,7 @@ export const BOWS = {
   yumi: {
     name: 'الياباني (يومي)', en: 'Japanese Yumi', era: 'حتى اليوم',
     drawWeight: 40, drawLength: 34, braceHeight: 6, storage: 0.50, hysteresis: 0.85,
-    virtualMass: 0.025, humidity: 0.04, heat: 0.03, release: 'thumb', arrow: 'bamboo',
+    virtualMass: 0.015, humidity: 0.04, heat: 0.03, release: 'thumb', arrow: 'bamboo',
     note: 'طوله أكثر من 2 م وغير متماثل، فمقبضه تحت المنتصف. من الخيزران والخشب.',
   },
   manchu: {
@@ -101,9 +101,9 @@ export const BOWS = {
   },
   longbow: {
     name: 'القوس الإنجليزي الطويل', en: 'English Longbow', era: 'القرن 13–16م',
-    drawWeight: 80, drawLength: 30, braceHeight: 6.5, storage: 0.47, hysteresis: 0.85,
-    virtualMass: 0.025, humidity: 0.05, heat: 0.03, release: 'mediterranean', arrow: 'longbowWar',
-    note: 'قطعة واحدة من خشب الطقسوس. أقواس سفينة «ماري روز» تجاوز بعضها 100 رطل.',
+    drawWeight: 80, drawLength: 30, braceHeight: 6.5, storage: 0.47, hysteresis: 0.88,
+    virtualMass: 0.012, humidity: 0.05, heat: 0.03, release: 'mediterranean', arrow: 'longbowWar',
+    note: 'قطعة واحدة من خشب الطقسوس. تُقدَّر قوة أقواس سفينة «ماري روز» (1545م) بنحو 100 إلى 180 رطلاً، وأكثرها فوق 140.',
   },
   recurve: {
     name: 'الأولمبي الحديث', en: 'Olympic recurve', era: 'حديث',
