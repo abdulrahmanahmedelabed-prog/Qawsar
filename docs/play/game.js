@@ -874,7 +874,7 @@ function coach(hit, f, drift) {
   const tips = [];
   const moving = S.motion !== 'static';
   const tof = f.s.t;
-  if (moving && (hit.kind === 'ground' || hit.kind === 'lost' || hit.zone === 'graze')) {
+  if (moving && (hit.kind === 'ground' || hit.kind === 'lost')) {
     const lead = S.targetSpeed * tof;
     if (S.motion === 'crossing') tips.push(`الهدف يتحرك بسرعة ${S.targetSpeed} م/ث وسهمك يطير ${tof.toFixed(2)} ث، فصوّب أمامه بنحو ${lead.toFixed(1)} م في اتجاه حركته.`);
     else if (S.motion === 'approaching') tips.push(`الهدف يقترب ${lead.toFixed(1)} م أثناء طيران السهم، فصوّب أخفض قليلاً مما تراه.`);
