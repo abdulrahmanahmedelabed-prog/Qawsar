@@ -24,7 +24,7 @@ export default [
   ['الغزال الواقف', 'The standing gazelle'],
   ['المقتل خلف الكتف الأمامي في الثلث السفلي من الصدر، حيث القلب والرئتان. أي إصابة نافذة تُسقطه، لكن المقتل أوسع مكان وأثبته، فاجعله نقطة تصويبك.', 'The vitals are just behind the front shoulder, in the lower third of the chest, where the heart and lungs are. Any penetrating hit brings it down, but the vitals are the widest, steadiest spot, so make them your aim point.'],
   ['الأرنب المراوغ', 'The dodging hare'],
-  ['الأرنب يقفز ويغيّر اتجاهه فجأة. انتظر قفزة منتظمة وصوّب أمامه، والطاقة اللازمة له قليلة فيكفي أي قوس، وأي إصابة فيه تُسقطه.', 'The hare hops and changes direction suddenly. Wait for a steady hop and aim ahead of it; little energy is needed, so any bow will do, and any hit brings it down.'],
+  ['الأرنب يجري ثم يقف لحظة ثم يجري. أسهل رمية حين يقف، أو صوّب أمامه وهو يجري، والطاقة اللازمة له قليلة فيكفي أي قوس، وأي إصابة فيه تُسقطه.', 'The hare runs, stops for a moment, then runs again. The easiest shot is when it stops, or aim ahead of it as it runs; little energy is needed, so any bow will do, and any hit brings it down.'],
   ['الغزال المُقبل', 'The approaching gazelle'],
   ['الغزال المقبل يقترب أثناء طيران السهم فيبدو المقتل أصغر من الأمام. صوّب أخفض قليلاً، والأفضل أن تنتظره حتى يقترب.', 'An approaching gazelle closes in while the arrow flies, and the vitals look smaller from the front. Aim a little lower, or better, wait until it comes closer.'],
   ['الحبارى', 'The houbara'],

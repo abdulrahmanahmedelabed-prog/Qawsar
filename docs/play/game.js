@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.11';
+const APP_VERSION = '0.9.12';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -299,7 +299,7 @@ function resetTarget() {
   T.vital = A?.vital || null;
   targetRoot.add(T.obj);
   T.obj.rotation.order = 'YXZ';
-  T.state = 'alive'; T.timer = 0; T.flee = 0; T.fall = 0; T.dir = 1; T.zig = 1;
+  T.state = 'alive'; T.timer = 0; T.flee = 0; T.fall = 0; T.dir = 1; T.zig = 1; T.resting = false;
   T.flying = flier(T.kind) && S.motion !== 'static';
   placeTarget();
   T.obj.traverse((m) => { if (m.isMesh && !m.material.transparent) m.castShadow = true; });
@@ -371,10 +371,14 @@ function updateTarget(dt) {
     else { o.rotation.y = Math.PI / 2; o.position.z -= step; }
     if (T.flying) o.position.y = Math.min(14, o.position.y + step * (flier(T.kind) ? 0.3 : 0.45));
   } else if (S.motion === 'crossing') {
-    o.position.x += T.dir * step;
-    let flip = Math.abs(o.position.x) > crossSpan() && Math.sign(o.position.x) === T.dir;
-    if (T.kind === 'hare') { T.zig -= dt; if (T.zig <= 0) { T.zig = 1 + Math.random() * 1.5; if (Math.random() < 0.3) flip = true; } }
-    if (flip) { T.dir *= -1; orientTarget(); }
+    if (T.kind === 'hare') { // runs a stretch, sits a moment, runs again; never leaves the field
+      T.zig -= dt;
+      if (T.zig <= 0) { T.resting = !T.resting; T.zig = T.resting ? 0.9 + Math.random() * 1.1 : 1.4 + Math.random() * 1.4; }
+      if (T.resting) speed = 0;
+    }
+    o.position.x += T.dir * speed * dt;
+    const span = crossSpan();
+    if (Math.abs(o.position.x) > span && Math.sign(o.position.x) === T.dir) { o.position.x = T.dir * span; T.dir *= -1; orientTarget(); }
   } else if (S.motion === 'approaching') {
     o.position.z += step;
     if (-o.position.z < Math.max(5, S.distance * 0.2)) o.position.z = T.baseZ;
@@ -382,6 +386,7 @@ function updateTarget(dt) {
     o.position.z -= step;
     if (-o.position.z > S.distance + 45) o.position.z = T.baseZ;
   }
+  T.lastSpeed = speed;
   if (A) {
     animate(A, clock, speed, T.flying);
     if (!T.flying && !flier(T.kind)) o.position.y = (T.baseY || 0) + (A.hop || 0);
@@ -557,7 +562,7 @@ function releaseShot(originOverride, dirOverride) {
   flight = {
     s: P.initialState(origin, dir, L.speed), params, path: [{ ...origin }], origin, dir, launch: L,
     draw: shotDraw, hold, wind: w, aimYaw: yaw + swayYaw, aimPitch: pitch + swayPitch, apex: origin.y,
-    riderX: rider.x, riderDir: rider.dir, acc: 0,
+    riderX: rider.x, riderDir: rider.dir, acc: 0, tpath: [targetPose()],
   };
   if (rider.speed && !arMode) flight.s.vx += rider.dir * rider.speed; // the arrow keeps the archer's speed
   phase = 'flying';
@@ -662,6 +667,11 @@ function testHit(p0w, p1w) {
     if (Math.abs(q.y) > 0.8 || Math.abs(q.x) > 0.93) return here('graze', lp); // skims the back, the belly line or the very ends
     return here(H.rearX != null && lp.x < H.rearX ? 'rear' : 'body', lp);
   }
+  // anywhere else on the animal's visible shape (legs, neck, tail…) is a hit too
+  const box = new THREE.Box3().setFromObject(o).expandByScalar(0.02);
+  const seg = p1w.clone().sub(p0w), len = seg.length();
+  const at = new THREE.Ray(p0w.clone(), seg.normalize()).intersectBox(box, new THREE.Vector3());
+  if (at && at.distanceTo(p0w) <= len) return { kind: 'animal', zone: 'body', point: at };
   return null;
 }
 
@@ -678,6 +688,7 @@ function updateFlight(dt) {
     p1.set(f.s.x, f.s.y, f.s.z);
     f.apex = Math.max(f.apex, f.s.y);
     f.path.push({ x: f.s.x, y: f.s.y, z: f.s.z });
+    f.tpath.push(targetPose()); // where the target was at this instant, for an exact replay
     const hit = testHit(p0, p1);
     if (hit || f.s.t > 25 || -f.s.z > 2000) { land(hit || { kind: 'lost', point: p1.clone() }); return; }
   }
@@ -763,7 +774,7 @@ function land(hit) {
   const res = scoreShot(hit, impactEnergy, f);
   if (!store.get('onboarded', false)) setTimeout(() => finishOnboarding(true), 900);
   if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) setTimeout(() => { if (phase !== 'flying') resetTarget(); }, 1200);
-  lastFlight = { path: f.path.slice(), point: hit.point.clone() };
+  lastFlight = { path: f.path.slice(), tpath: f.tpath.slice(), point: hit.point.clone() };
   $('replayBtn').disabled = false;
   $('fastReplayBtn').disabled = false;
   landedHold = view === 'arrow' ? 1.3 : 0;
@@ -928,12 +939,23 @@ $('closeReadout').addEventListener('click', () => { $('readout').hidden = true; 
 
 // ───────────────────────────── replay ─────────────────────────────
 let replay = null;
+/** The target's pose right now (moving faces, animals and birds). */
+function targetPose() {
+  const o = T.obj;
+  return o ? { x: o.position.x, y: o.position.y, z: o.position.z, rx: o.rotation.x, ry: o.rotation.y, sp: T.lastSpeed || 0, fl: !!T.flying } : null;
+}
+function setTargetPose(q) {
+  const o = T.obj; if (!o || !q) return;
+  o.position.set(q.x, q.y, q.z); o.rotation.x = q.rx; o.rotation.y = q.ry;
+  if (A) animate(A, clock, q.sp, q.fl);
+}
 // slow: one fifth of real speed. fast: real speed, sped up so no replay lasts over 3 s.
 function startReplay(fast) {
   if (!lastFlight || phase !== 'idle') return;
   const duration = lastFlight.path.length / 240;
   // slow: one fifth of real speed; fast: half speed, sped up so a long flight lasts about 4 s
-  replay = { t: 0, speed: fast ? Math.max(0.5, duration / 4) : 0.2 };
+  replay = { t: 0, speed: fast ? Math.max(0.5, duration / 4) : 0.2, live: targetPose(), liveState: { ...T } };
+  setTargetPose(lastFlight.tpath?.[0]);
   camera.position.copy(EYE); // the chase camera starts at the archer and glides after the arrow
   phase = 'replay';
   $('readout').hidden = true;
@@ -947,7 +969,12 @@ function updateReplay(dt) {
   const p = lastFlight.path[i], n = lastFlight.path[Math.min(lastFlight.path.length - 1, i + 1)];
   flyingArrow.position.set(p.x, p.y, p.z);
   if (n !== p) flyingArrow.lookAt(n.x, n.y, n.z);
-  if (i >= lastFlight.path.length - 1) { replay.end = (replay.end || 0) + dt; if (replay.end > 1.4) { phase = 'idle'; flyingArrow.visible = false; replay = null; } }
+  const tp = lastFlight.tpath; // the target moves exactly as it did during the shot
+  if (tp?.length) setTargetPose(tp[Math.min(tp.length - 1, i)]);
+  if (i >= lastFlight.path.length - 1) {
+    replay.end = (replay.end || 0) + dt;
+    if (replay.end > 1.4) { setTargetPose(replay.live); phase = 'idle'; flyingArrow.visible = false; replay = null; }
+  }
 }
 
 // ───────────────────────────── ghost trajectory ─────────────────────────────
@@ -1916,7 +1943,12 @@ function updatePip(dt) {
   const want = p.clone().addScaledVector(fwd, flyingArrow.visible ? -1.3 : -2.2).add(new THREE.Vector3(0.25, 0.3, 0));
   if (pip.fresh) { pip.cam.position.copy(want); pip.fresh = false; }
   pip.cam.position.lerp(want, 1 - Math.exp(-dt * 10));
-  pip.cam.lookAt(p.clone().addScaledVector(fwd, 3));
+  const look = p.clone().addScaledVector(fwd, 3);
+  if (A && T.obj) { // as the arrow closes in, turn toward the animal or bird so small game stays in frame
+    const tp = T.obj.getWorldPosition(new THREE.Vector3()); tp.y += 0.25;
+    look.lerp(tp, THREE.MathUtils.clamp(1 - (p.distanceTo(tp) - 2) / 12, 0, 1));
+  }
+  pip.cam.lookAt(look);
   if (phase === 'flying' || phase === 'replay') pip.hold = 1.4; // stay a moment on the impact
   const bg = scene.background;
   if (!bg) pip.r.setClearColor('#9cb8c9');
@@ -2019,7 +2051,7 @@ function loop(now) {
   } else if (phase !== 'flying') { swayYaw *= 0.9; swayPitch *= 0.9; }
 
   const simDt = (phase === 'flying' && S.slow) ? rdt * 0.25 : rdt;
-  updateTarget(simDt);
+  if (phase !== 'replay') updateTarget(simDt); // the replay drives the target itself
   if (phase === 'flying') updateFlight(simDt);
   if (phase === 'replay') updateReplay(rdt);
 
@@ -2096,7 +2128,7 @@ function autoAim() {
   yaw = y; pitch = p;
   return { yaw: y, pitch: p };
 }
-window.__qawsar = { S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
+window.__qawsar = { get targetObj() { return T.obj; }, S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
