@@ -46,20 +46,22 @@ function solveIK(S, H, a, b, pole) {
   return { elbow: S.clone().addScaledVector(dir, x).addScaledVector(p, y), hand: S.clone().addScaledVector(dir, len) };
 }
 
-/** A tapered limb piece with a rounded joint, re-aimed every frame. */
-function limb(parent, r0, r1, material) {
-  const geo = new THREE.CylinderGeometry(r1, r0, 1, 14, 1, false);
-  geo.translate(0, 0.5, 0); // pivot at the near joint
+/** A limb piece shaped like a real arm segment (muscle swell, narrower joint), rounded at both joints, re-aimed every frame. */
+function limb(parent, r0, r1, material, swell = 1.12) {
+  const prof = [[0.001, 0], [r0 * 0.72, 0.02], [r0 * 0.95, 0.1], [r0 * swell, 0.32], [(r0 + r1) * 0.53, 0.6], [r1 * 0.98, 0.86], [r1 * 0.78, 0.98], [0.001, 1]];
+  const geo = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 18);
   const m = outlined(new THREE.Mesh(geo, material));
   parent.add(m);
-  const cap = outlined(new THREE.Mesh(new THREE.SphereGeometry(r0, 14, 10), material));
+  const cap = outlined(new THREE.Mesh(new THREE.SphereGeometry(r0 * 0.92, 14, 10), material));
   parent.add(cap);
+  const end = outlined(new THREE.Mesh(new THREE.SphereGeometry(r1 * 0.8, 12, 8), material));
+  parent.add(end);
   return (a, b) => {
     const d = b.clone().sub(a), len = d.length();
     m.position.copy(a);
     m.quaternion.setFromUnitVectors(Y, d.normalize());
     m.scale.set(1, Math.max(0.01, len), 1);
-    cap.position.copy(a);
+    cap.position.copy(a); end.position.copy(b);
   };
 }
 
@@ -234,7 +236,12 @@ export class ArcherRig {
     const atString = grip.clone().addScaledVector(dir, -0.17);
     const rest = new THREE.Vector3(0.13, 1.02, 0.1);
     const wristR = drawing ? atString.clone().lerp(anchor, d).addScaledVector(dir, -0.05) : rest;
-    const R = solveIK(RS, wristR, 0.29, 0.25, drawing ? new THREE.Vector3(0.25, 0.35, 1) : new THREE.Vector3(1, 0, 0.4));
+    const R = solveIK(RS, wristR, 0.29, 0.25, drawing ? new THREE.Vector3(-0.8, 0.4, 0.5) : new THREE.Vector3(1, 0, 0.4));
+    if (drawing) {
+      // at full draw the forearm lies along the arrow and the elbow sits behind, at arrow height, a little away from the body
+      const behind = R.hand.clone().addScaledVector(dir, -0.25).add(new THREE.Vector3(-0.07, 0.02, 0));
+      R.elbow.lerp(behind, Math.min(1, 0.35 + d));
+    }
     this.R.up(RS, R.elbow); this.R.fore(R.elbow, R.hand);
     const foreR = R.hand.clone().sub(R.elbow).normalize();
     aimHand(this.rHand, R.hand, drawing ? dir.clone().negate().lerp(foreR, 0.5) : foreR, new THREE.Vector3(-1, 0, 0));

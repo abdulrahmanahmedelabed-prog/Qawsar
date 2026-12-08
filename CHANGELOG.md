@@ -5,10 +5,10 @@
 - القوس العربي يصيد الغزال: طاقة السهم المطلوبة للغزال صارت 35 جولاً بدل 55.
 - أي إصابة نافذة في أي طير أو حيوان تُسقطه صيداً، في أي موضع أصابه.
 - الأرنب أسهل: طاقة 15 جولاً تكفي، وجريه ومراوغته أبطأ، وجسمه أسهل إصابة.
-- المنظور الثالث يُظهر جسم الرامي كاملاً من رأسه إلى قدميه.
+- المنظور الثالث يُظهر جسم الرامي كاملاً من رأسه إلى قدميه، وذراعاه ومرفقاه أكثر واقعية: مرفق اليد الساحبة خلفه بمستوى السهم.
 - حُذفت عبارة «الصيد الأخلاقي» نهائياً.
 - نصيحة المدرّب المختصرة تظهر مترجمة في النسخة الإنجليزية، و«1 point» بدل «1 points».
-- Hunting: every penetrating hit on game counts as taken; only a glancing side hit lets it escape. Gazelle energy threshold 35 J. Any penetrating hit on any bird or animal brings it down. Hare is easier: 15 J is enough, slower with fewer zig-zags. Third-person view shows the archer's whole body. Short coach tip now translated.
+- Hunting: every penetrating hit on game counts as taken; only a glancing side hit lets it escape. Gazelle energy threshold 35 J. Any penetrating hit on any bird or animal brings it down. Hare is easier: 15 J is enough, slower with fewer zig-zags. Third-person view shows the archer's whole body, with more lifelike arms and elbows. Short coach tip now translated.
 
 ## 0.9.7
 - زر «قناتنا على يوتيوب» في قائمة «المزيد»، وروابط القناة @QawsarArchery في الموقع والدليل.
