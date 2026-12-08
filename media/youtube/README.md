@@ -184,7 +184,7 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 ▶ Full guide
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 
 #Qawsar #archery #archerylesson
 
@@ -240,6 +240,6 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 ▶ Full guide
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 
-Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
+Narration voice: Piper "LibriTTS" (LibriTTS corpus, CC BY 4.0, openslr.org/60).
 
 #Qawsar #archery #longbow #history
