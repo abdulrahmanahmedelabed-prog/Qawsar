@@ -357,11 +357,11 @@ function updateTarget(dt) {
   if (A?.gait === 'walk' && !T.flying) speed = Math.min(speed, 2.5);
   if (T.state === 'fleeing') {
     T.timer -= dt;
-    speed = T.flying ? 14 : T.kind === 'hare' ? 13 : 11;
+    speed = T.flying ? 14 : T.kind === 'hare' ? 10 : 11;
     if (T.timer <= 0) { resetTarget(); return; }
   } else if (T.state === 'wounded') { // runs off, slowing, then falls
     T.timer -= dt;
-    speed = (T.kind === 'hare' ? 9 : 8) * Math.min(1, T.timer / 1.5 + 0.3);
+    speed = (T.kind === 'hare' ? 7 : 8) * Math.min(1, T.timer / 1.5 + 0.3);
     if (T.timer <= 0) { T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(1); }
   }
   const step = speed * dt;
@@ -372,7 +372,7 @@ function updateTarget(dt) {
   } else if (S.motion === 'crossing') {
     o.position.x += T.dir * step;
     let flip = Math.abs(o.position.x) > crossSpan() && Math.sign(o.position.x) === T.dir;
-    if (T.kind === 'hare') { T.zig -= dt; if (T.zig <= 0) { T.zig = 0.6 + Math.random() * 1.2; if (Math.random() < 0.45) flip = true; } }
+    if (T.kind === 'hare') { T.zig -= dt; if (T.zig <= 0) { T.zig = 1 + Math.random() * 1.5; if (Math.random() < 0.3) flip = true; } }
     if (flip) { T.dir *= -1; orientTarget(); }
   } else if (S.motion === 'approaching') {
     o.position.z += step;
@@ -819,7 +819,7 @@ function scoreShot(hit, energy, f) {
   } else if (hit.kind === 'animal') {
     const name = A.name, enough = energy >= A.energy;
     // a bird hit anywhere by a broadhead comes down; for game the vitals and the head kill at once
-    const zone = flier(T.kind) ? 'vital' : hit.zone;
+    const zone = flier(T.kind) || T.kind === 'hare' ? 'vital' : hit.zone; // a hare is small: a broadhead anywhere kills it
     // ruling: lawful game killed by the arrow's point, with the name of God said at the shot, is lawful to eat
     const lawful = A.halal ? (S.tasmiya ? ' ذكّاه سهمك بحدّه مع التسمية، فهو حلال.' : ' سهمك قتله بحدّه، لكن التسمية مطفأة في الإعدادات؛ والتسمية عند الرمي واجبة عند جمهور العلماء.') : '';
     const finish = A.halal ? ' فإن أدركته حيّاً وجبت تذكيته بالذبح.' : '';

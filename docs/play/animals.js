@@ -109,9 +109,9 @@ export function hare() {
   blob(g, 0.25, 0.1);
   const vital = vitalMesh(g, [0.07, 0.17, 0], 0.055);
   return {
-    obj: g, legs, wings: [], vital, name: 'الأرنب', halal: true, energy: 25, gait: 'hop',
+    obj: g, legs, wings: [], vital, name: 'الأرنب', halal: true, energy: 15, gait: 'hop',
     hit: { vital: { c: vital.position, r: 0.055 }, head: { c: new THREE.Vector3(0.2, 0.27, 0), r: 0.06 },
-      body: { c: new THREE.Vector3(-0.02, 0.18, 0), sc: new THREE.Vector3(0.21, 0.11, 0.09) }, rearX: -0.12 },
+      body: { c: new THREE.Vector3(-0.02, 0.18, 0), sc: new THREE.Vector3(0.25, 0.15, 0.12) } },
   };
 }
 
