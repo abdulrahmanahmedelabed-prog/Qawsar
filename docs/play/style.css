@@ -101,6 +101,7 @@ body.ar .reticle { display: block; }
 .tier-head span { color: var(--muted); font-size: 12.5px; }
 .panel-card { max-height: calc(100vh - 32px); overflow-y: auto; }
 .panel-img { display: block; width: 100%; border-radius: 10px; margin: 0 0 12px; }
+.panel-img[hidden] { display: none; }
 .panel-input { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #2a231a; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0 0 12px; }
 textarea.panel-input { font-size: 12px; font-family: ui-monospace, monospace; resize: vertical; word-break: break-all; }
 .hall-me { margin-top: 8px; }
@@ -209,3 +210,23 @@ body.with-bar .shot-bar { top: 92px; }
   body.printing #printArea { display: block !important; color: #000; background: #fff; font: 12px sans-serif; }
   body.printing, body.printing html { background: #fff !important; overflow: visible !important; }
 }
+
+/* master mode toggle at the top of the lesson list */
+.master-toggle { display: block; width: 100%; margin: 0 0 10px; }
+/* final ceremony: a golden glow and falling sparks over the range */
+body.finale::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 40;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(255, 214, 102, 0.35), transparent 60%),
+    radial-gradient(2px 2px at 10% 0, #ffd666 50%, transparent 51%) 0 0 / 120px 120px,
+    radial-gradient(2px 2px at 60% 0, #fff3c4 50%, transparent 51%) 0 0 / 90px 90px,
+    radial-gradient(3px 3px at 30% 0, #e0a62c 50%, transparent 51%) 0 0 / 150px 150px;
+  animation: qawsar-sparks 6s linear forwards;
+}
+@keyframes qawsar-sparks {
+  0% { opacity: 0; background-position: 0 -200px, 0 -200px, 0 -200px, 0 -200px; }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; background-position: 0 0, 0 600px, 0 450px, 0 750px; }
+}
+@media (prefers-reduced-motion: reduce) { body.finale::after { animation: none; opacity: 0.6; } }

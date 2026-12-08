@@ -234,4 +234,19 @@ export default [
   ['شهادة إتمام', 'Certificate of completion'], ['يشهد ميدان قوسر للرماية بأن الرامي', 'The Qawsar archery range certifies that'],
   ['رامٍ من رماة قوسر', 'a Qawsar archer'], ['قد أتمّ مرحلة «{}» في خطة التدريب، فنال رتبة', 'has completed the "{}" tier of the training plan and earned the rank of'],
   ['النجوم: {}   ·   نقاط الخبرة: {}', 'Stars: {}   ·   XP: {}'], ['التاريخ: {}', 'Date: {}'], ['شهادة قوسر', 'Qawsar certificate'],
+
+  // master mode and the final ceremony
+  ['وضع الأستاذ: مفعّل · {} نجمة', 'Master mode: on · {} stars'], ['وضع الأستاذ: الدروس كلها بشروط أصعب', 'Master mode: every lesson, harder'],
+  ['الأستاذ', 'Master'], ['وضع الأستاذ: مسافة أبعد، وريح أقوى بهبّات، وهدف أسرع، ووقت أقصر، ولا مساعدة في التصويب.', 'Master mode: longer range, stronger gusting wind, faster targets, less time, no aiming help.'],
+  ['نجوم الأستاذ: {} من {}.', 'Master stars: {} of {}.'], ['نجحت في وضع الأستاذ! {}', 'Passed in master mode! {}'], ['شهادة الأستاذ', 'Master certificate'],
+  ['الحفل الختامي', 'Final ceremony'], ['أتممت قوسر!', 'You completed Qawsar!'],
+  ['أتممت الدروس الستة والثلاثين كلها: التأسيس والاحتراف والأساطير، و{} نجمة من {}.', 'You passed all 36 lessons — foundation, pro and legends — with {} stars of {}.'],
+  ['صرت من رماة قوسر الكاملين: تقرأ الريح، وتقدّر المسافة، وتصيب الهدف العابر، وتصيد على هدي الشريعة.', 'You are a complete Qawsar archer: you read the wind, judge distance, hit moving targets and hunt by Islamic law.'],
+  ['فُتح لك «وضع الأستاذ»: الدروس كلها من جديد بمسافة أبعد وريح أقوى وهدف أسرع ولا مساعدة. اجمع نجومه لتنال شهادة الأستاذ.', 'Master mode is now open: every lesson again with longer range, stronger wind, faster targets and no help. Collect its stars to earn the master certificate.'],
+  ['وأنت الآن معلّم: أرسل رمز تحدٍّ لأصدقائك من لوحة الشرف ودرّبهم.', 'You are now a teacher: send your friends a challenge code from the Hall of Fame and coach them.'],
+  ['الشهادة الكبرى', 'Grand certificate'], ['ابدأ وضع الأستاذ', 'Start master mode'],
+  ['أستاذ قوسر', 'Qawsar Master'], ['رامي قوسر الكامل', 'Complete Qawsar Archer'],
+  ['قد اجتاز دروس قوسر كلها في وضع الأستاذ، فنال رتبة', 'has passed every Qawsar lesson in master mode and earned the rank of'],
+  ['قد أتمّ خطة التدريب كاملة بمراحلها الثلاث، فنال رتبة', 'has completed the whole training plan, all three tiers, and earned the rank of'],
+  ['التأسيس {}', 'Foundation {}'], ['الاحتراف {}', 'Pro {}'], ['الأساطير {}', 'Legends {}'],
 ];

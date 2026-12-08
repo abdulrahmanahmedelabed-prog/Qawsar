@@ -42,13 +42,13 @@ export class Profiles {
       for (const [k, v] of Object.entries(old)) progress[/^\d+$/.test(k) ? `f${k}` : k] = v;
       this.list = [this._new('', progress)];
     }
-    for (const p of this.list) { p.progress ||= {}; p.stats = { ...blankStats(), ...(p.stats || {}) }; }
+    for (const p of this.list) { p.progress ||= {}; p.master ||= {}; p.stats = { ...blankStats(), ...(p.stats || {}) }; }
     this.activeId = store.get('activeProfile', this.list[0].id);
     if (!this.list.some((p) => p.id === this.activeId)) this.activeId = this.list[0].id;
     this.save();
   }
   _new(name, progress = {}) {
-    return { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, created: Date.now(), progress, stats: blankStats(), done: {} };
+    return { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, created: Date.now(), progress, master: {}, stats: blankStats(), done: {} };
   }
   get active() { return this.list.find((p) => p.id === this.activeId); }
   save() { this.store.set('profiles', this.list); this.store.set('activeProfile', this.activeId); }
@@ -59,6 +59,11 @@ export class Profiles {
 
 export const passed = (p, key) => (p.progress[key] || 0) > 0;
 export const tierDone = (p, tier) => tier.lessons.every((l) => passed(p, l.key));
+/** Every lesson of every tier passed: opens the final ceremony and master mode. */
+export const allDone = (p) => TIERS.every((t) => tierDone(p, t));
+export const masterPassed = (p, key) => ((p.master || {})[key] || 0) > 0;
+export const masterDone = (p) => LESSONS.every((l) => masterPassed(p, l.key));
+export const masterStars = (p) => Object.values(p.master || {}).reduce((a, b) => a + b, 0);
 export const totalStars = (p) => Object.values(p.progress).reduce((a, b) => a + b, 0);
 
 export function lessonUnlocked(p, lesson) {

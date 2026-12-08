@@ -2,7 +2,7 @@
 // Draws a certificate on a canvas and returns a PNG data URL. No network.
 import { tr, isAr } from './i18n/i18n.js';
 
-export function drawCertificate({ name, rank, tierName, stars, xp, date }) {
+export function drawCertificate({ name, rank, tierName, stars, xp, date, line }) {
   const W = 1600, H = 1130;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -41,7 +41,7 @@ export function drawCertificate({ name, rank, tierName, stars, xp, date }) {
   x.fillStyle = '#7a2418'; x.font = `800 84px ${font}`;
   x.fillText(name || tr('رامٍ من رماة قوسر'), W / 2, 540);
   x.fillStyle = '#6d5d47'; x.font = `400 30px ${font}`;
-  x.fillText(tr(`قد أتمّ مرحلة «${tierName}» في خطة التدريب، فنال رتبة`), W / 2, 620);
+  x.fillText(tr(line || `قد أتمّ مرحلة «${tierName}» في خطة التدريب، فنال رتبة`), W / 2, 620);
   x.fillStyle = '#8f5f1a'; x.font = `800 60px ${font}`;
   x.fillText(tr(rank), W / 2, 705);
   x.fillStyle = '#3b2a12'; x.font = `600 30px ${font}`;

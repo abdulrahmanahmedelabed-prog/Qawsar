@@ -6,7 +6,7 @@ import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
 import { Sfx } from './audio.js';
 import { TIERS, LESSONS, starsFor, goalText, metricValue } from './lessons.js';
-import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed, DEV, goldenOpen } from './profile.js';
+import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed, DEV, goldenOpen, allDone, masterPassed, masterDone, masterStars } from './profile.js';
 import { drawCertificate, saveImage } from './certificate.js';
 import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
@@ -1200,14 +1200,43 @@ function updateArcherPose(dt) {
   if (arena) arena.update(rider.x, rider.dir, clock, view !== 'fp');
 }
 
-function tierUnlocked(t) { if (DEV) return true; const i = TIERS.indexOf(t); return i === 0 || tierDone(prof(), TIERS[i - 1]); }
+// ── master mode: after the whole plan, every lesson again under harder conditions
+let masterMode = store.get('master', false);
+const masterOpen = () => DEV || allDone(prof());
+const FIXED_RANGE = ['flight', 'endwall', 'gwan', 'clout'];
+function hardenSetup(su) {
+  const h = { ...su };
+  if (h.distance && !FIXED_RANGE.includes(h.target)) h.distance = Math.round(h.distance * 1.25);
+  h.windSpeed = Math.round(((h.windSpeed || 0) + 2.5) * 10) / 10; h.gust = true;
+  if (h.targetSpeed) h.targetSpeed = Math.round(h.targetSpeed * 1.3 * 10) / 10;
+  if (!FIXED_RANGE.includes(h.target)) h.assist = 'expert';
+  return h;
+}
+function hardenMech(m = {}) {
+  const h = { ...m };
+  if (h.timeLimit) h.timeLimit = Math.round(h.timeLimit * 0.8);
+  if (h.distRange) h.distRange = h.distRange.map((d) => Math.round(d * 1.2));
+  if (h.perShot?.dist) h.perShot = { ...h.perShot, dist: h.perShot.dist.map((d) => Math.round(d * 1.2)) };
+  if (h.fleeAfter) h.fleeAfter = Math.max(2, h.fleeAfter - 1);
+  return h;
+}
+
+function tierUnlocked(t) { if (DEV || (masterMode && masterOpen())) return true; const i = TIERS.indexOf(t); return i === 0 || tierDone(prof(), TIERS[i - 1]); }
 
 function renderLessons() {
   const list = $('lessonList');
   list.textContent = '';
   const p = prof();
+  if (masterOpen()) {
+    const m = document.createElement('button');
+    m.className = 'btn master-toggle' + (masterMode ? ' primary' : '');
+    m.textContent = masterMode ? `وضع الأستاذ: مفعّل · ${masterStars(p)} نجمة` : 'وضع الأستاذ: الدروس كلها بشروط أصعب';
+    m.addEventListener('click', () => { masterMode = !masterMode; store.set('master', masterMode); renderLessons(); });
+    list.appendChild(m);
+  } else if (masterMode) masterMode = false;
+  const mm = masterMode && masterOpen();
   for (const t of TIERS) {
-    const done = t.lessons.filter((l) => passed(p, l.key)).length;
+    const done = t.lessons.filter((l) => (mm ? masterPassed(p, l.key) : passed(p, l.key))).length;
     const head = document.createElement('div');
     head.className = 'tier-head';
     head.innerHTML = '<b></b><span></span>';
@@ -1218,11 +1247,11 @@ function renderLessons() {
     for (const L of t.lessons) {
       const b = document.createElement('button');
       b.className = 'lesson';
-      b.disabled = !lessonUnlocked(p, L);
+      b.disabled = !mm && !lessonUnlocked(p, L);
       b.innerHTML = '<span class="num"></span><span class="t"></span><span class="stars"></span>';
       b.querySelector('.num').textContent = L.n;
       b.querySelector('.t').textContent = L.title;
-      b.querySelector('.stars').textContent = b.disabled ? 'مقفل' : starText(p.progress[L.key] || 0);
+      b.querySelector('.stars').textContent = b.disabled ? 'مقفل' : starText((mm ? p.master : p.progress)[L.key] || 0);
       b.addEventListener('click', () => openLesson(L));
       list.appendChild(b);
     }
@@ -1259,7 +1288,8 @@ function showPanel(title, body, buttons, opts = {}) {
 
 function openLesson(L) {
   $('lessons').hidden = true;
-  showPanel(`${L.tier.name} ${L.n}: ${L.title}`, `${L.tip}\n\nالهدف: ${goalText(L)}.`, [['ابدأ', () => startLesson(L), true], ['رجوع', () => { renderLessons(); $('lessons').hidden = false; }]]);
+  const mm = masterMode && masterOpen();
+  showPanel(`${mm ? 'الأستاذ · ' : ''}${L.tier.name} ${L.n}: ${L.title}`, `${L.tip}\n\n${mm ? 'وضع الأستاذ: مسافة أبعد، وريح أقوى بهبّات، وهدف أسرع، ووقت أقصر، ولا مساعدة في التصويب.\n' : ''}الهدف: ${goalText(L)}.`, [['ابدأ', () => startLesson(L), true], ['رجوع', () => { renderLessons(); $('lessons').hidden = false; }]]);
 }
 
 function startLesson(L) {
@@ -1267,12 +1297,13 @@ function startLesson(L) {
   if (arMode === 'cam' && L.mech?.arena) leaveAR();
   const saved = lesson ? lesson.saved : { ...S };
   if (lesson?.viewBefore) setView(lesson.viewBefore);
-  lesson = { L, shots: 0, total: 0, clean: 0, hits: 0, reach: 0, split: 0, best: 0, impacts: [], saved, deadline: null, timeUp: false };
-  Object.assign(S, saved, DEFAULT_SETUP, L.setup);
+  const mm = masterMode && masterOpen();
+  lesson = { L, master: mm, shots: 0, total: 0, clean: 0, hits: 0, reach: 0, split: 0, best: 0, impacts: [], saved, deadline: null, timeUp: false };
+  Object.assign(S, saved, DEFAULT_SETUP, mm ? hardenSetup(L.setup) : L.setup);
   if (L.setup.bow && L.setup.drawWeight == null) S.drawWeight = P.BOWS[S.bow].drawWeight;
   if (L.setup.bow && !L.setup.arrow) S.arrow = P.BOWS[S.bow].arrow;
   syncControls();
-  applyMech(L.mech || {});
+  applyMech(mm ? hardenMech(L.mech) : L.mech || {});
   refreshSpecs();
   $('settings').hidden = true; $('readout').hidden = true; $('lessons').hidden = true;
   if (mech.arena === 'flight' && view !== 'arrow') { lesson.viewBefore = view; setView('arrow'); }
@@ -1293,7 +1324,7 @@ function updateLessonBar() {
   const { L, shots } = lesson;
   const v = metricValue(L, lesson);
   const metric = { avg: `المتوسط ${shots ? (lesson.total / shots).toFixed(1) : '—'}`, clean: `نظيفة ${lesson.clean}`, hits: `إصابات ${lesson.hits}`, reach: `بلغت النهاية ${lesson.reach}`, split: `شقّ ${lesson.split}`, distance: `أبعد رمية ${v ? v.toFixed(0) + ' م' : '—'}` }[L.goal.metric];
-  $('lessonText').textContent = `${L.tier.name} ${L.n}: ${L.title} · السهم ${Math.min(shots + 1, L.arrows)}/${L.arrows} · ${metric} (المطلوب ${L.goal.stars[0]})`;
+  $('lessonText').textContent = `${lesson.master ? 'الأستاذ · ' : ''}${L.tier.name} ${L.n}: ${L.title} · السهم ${Math.min(shots + 1, L.arrows)}/${L.arrows} · ${metric} (المطلوب ${L.goal.stars[0]})`;
 }
 
 function lessonRecord(pts, clean, extra) {
@@ -1314,7 +1345,9 @@ function finishLesson() {
   const { L } = lesson;
   const p = prof();
   const stars = starsFor(L, lesson);
+  if (lesson.master) { finishMaster(L, stars, p); return; }
   const firstPass = stars > 0 && !passed(p, L.key);
+  const wasAllDone = allDone(p);
   const tierWasDone = tierDone(p, L.tier);
   const rankBefore = rankOf(p).name, xpBefore = xpOf(p);
   if (stars > (p.progress[L.key] || 0)) { p.progress[L.key] = stars; profiles.save(); }
@@ -1332,10 +1365,62 @@ function finishLesson() {
   const idx = LESSONS.indexOf(L), next = LESSONS[idx + 1];
   const btns = [];
   if (stars && !tierWasDone && tierDone(p, L.tier)) btns.push(['استلم شهادتك', () => certificateFor(L.tier), true]);
+  if (stars && !wasAllDone && allDone(p)) btns.unshift(['الحفل الختامي', finale, true]);
   if (stars && next && lessonUnlocked(p, next)) btns.push([`التالي: ${next.title}`, () => startLesson(next), !btns.length]);
   btns.push(['أعد الدرس', () => startLesson(L), !stars]);
   btns.push(['إنهاء التدريب', exitLesson]);
   showPanel(stars ? `نجحت! ${starText(stars)}` : 'لم تنجح هذه المرة', lines.join('\n'), btns);
+}
+
+function finishMaster(L, stars, p) {
+  const was = masterDone(p);
+  if (stars > (p.master[L.key] || 0)) { p.master[L.key] = stars; profiles.save(); }
+  const v = metricValue(L, lesson);
+  const lines = [L.goal.metric === 'avg' ? `متوسطك ${v.toFixed(1)} من 10.` : L.goal.metric === 'distance' ? `أبعد رمياتك ${v.toFixed(0)} م.` : `نتيجتك ${v} من ${L.arrows}.`];
+  lines.push(`نجوم الأستاذ: ${masterStars(p)} من ${LESSONS.length * 3}.`);
+  if (!stars) lines.push(`المطلوب: ${goalText(L)}.`);
+  sfx.chime(stars);
+  const next = LESSONS[LESSONS.indexOf(L) + 1];
+  const btns = [];
+  if (stars && !was && masterDone(p)) btns.push(['شهادة الأستاذ', () => grandCertificate(true), true]);
+  if (stars && next) btns.push([`التالي: ${next.title}`, () => startLesson(next), !btns.length]);
+  btns.push(['أعد الدرس', () => startLesson(L), !stars]);
+  btns.push(['إنهاء التدريب', exitLesson]);
+  showPanel(stars ? `نجحت في وضع الأستاذ! ${starText(stars)}` : 'لم تنجح هذه المرة', lines.join('\n'), btns);
+}
+
+// ── the final ceremony: the whole plan is done
+function finale() {
+  sfx.chime(3); setTimeout(() => sfx.chime(2), 450); setTimeout(() => sfx.chime(3), 900);
+  document.body.classList.add('finale'); setTimeout(() => document.body.classList.remove('finale'), 6000);
+  const p = prof();
+  showPanel('أتممت قوسر!', [
+    `أتممت الدروس الستة والثلاثين كلها: التأسيس والاحتراف والأساطير، و${totalStars(p)} نجمة من ${LESSONS.length * 3}.`,
+    'صرت من رماة قوسر الكاملين: تقرأ الريح، وتقدّر المسافة، وتصيب الهدف العابر، وتصيد على هدي الشريعة.',
+    'فُتح لك «وضع الأستاذ»: الدروس كلها من جديد بمسافة أبعد وريح أقوى وهدف أسرع ولا مساعدة. اجمع نجومه لتنال شهادة الأستاذ.',
+    'وأنت الآن معلّم: أرسل رمز تحدٍّ لأصدقائك من لوحة الشرف ودرّبهم.',
+  ].map((x) => tr(x)).join('\n\n'), [
+    ['الشهادة الكبرى', () => grandCertificate(false), true],
+    ['ابدأ وضع الأستاذ', () => { masterMode = true; store.set('master', true); exitLesson(); renderLessons(); $('lessons').hidden = false; }],
+    ['إغلاق', exitLesson],
+  ]);
+}
+
+function grandCertificate(master, askedName) {
+  const p = prof();
+  if (!p.name && !askedName) {
+    showPanel('ما اسمك؟', 'يُكتب على شهادتك وفي لوحة الشرف على هذا الجهاز فقط، ولا يُرسل إلى أي مكان.', [['متابعة', (v) => { if (v.trim()) profiles.rename(v); grandCertificate(master, true); }, true]], { input: { placeholder: 'اسمك' } });
+    return;
+  }
+  const url = drawCertificate({
+    name: p.name, rank: master ? 'أستاذ قوسر' : 'رامي قوسر الكامل', tierName: '',
+    line: master ? 'قد اجتاز دروس قوسر كلها في وضع الأستاذ، فنال رتبة' : 'قد أتمّ خطة التدريب كاملة بمراحلها الثلاث، فنال رتبة',
+    stars: master ? masterStars(p) : totalStars(p), xp: xpOf(p), date: new Date().toLocaleDateString(isAr ? 'ar' : 'en-GB'),
+  });
+  showPanel(master ? 'شهادة الأستاذ' : 'الشهادة الكبرى', 'احفظها أو شاركها.', [
+    ['حفظ / مشاركة', () => saveImage(url, `qawsar-${master ? 'master' : 'complete'}.png`).catch(() => showToast('تعذّر الحفظ: اضغط مطوّلاً على الصورة')), true, true],
+    ['إغلاق', null],
+  ], { image: url });
 }
 
 function exitLesson() {
@@ -1392,6 +1477,10 @@ function renderHall() {
   for (const t of TIERS) if (tierDone(p, t)) {
     const b = document.createElement('button'); b.className = 'btn'; b.textContent = `شهادة ${t.name}`;
     b.addEventListener('click', () => certificateFor(t)); certs.appendChild(b);
+  }
+  for (const [ok, label, master] of [[allDone(p), 'الشهادة الكبرى', false], [masterDone(p), 'شهادة الأستاذ', true]]) if (ok) {
+    const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = label;
+    b.addEventListener('click', () => grandCertificate(master)); certs.appendChild(b);
   }
   if (!certs.children.length) certs.textContent = 'تظهر شهاداتك هنا عند إتمام كل مرحلة.';
   const rows = [...profiles.list].sort((a, b) => xpOf(b) - xpOf(a));
@@ -2007,7 +2096,7 @@ function autoAim() {
   yaw = y; pitch = p;
   return { yaw: y, pitch: p };
 }
-window.__qawsar = { S, P, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
+window.__qawsar = { S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
