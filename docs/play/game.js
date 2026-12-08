@@ -6,7 +6,7 @@ import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
 import { Sfx } from './audio.js';
 import { TIERS, LESSONS, starsFor, goalText, metricValue } from './lessons.js';
-import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed } from './profile.js';
+import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed, DEV, goldenOpen } from './profile.js';
 import { drawCertificate, saveImage } from './certificate.js';
 import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
@@ -428,7 +428,7 @@ function buildBowVM(draw) {
   lastDrawBuilt = draw;
   vm.clear();
   const { pts, top, bot, brace } = bowCurve(draw);
-  const st = S.golden && passed(prof(), GOLDEN_UNLOCK) ? ['#c9a227', '#7a5a10', '#f4e2a1'] : BOW_STYLE[S.bow] || BOW_STYLE.arabic;
+  const st = S.golden && goldenOpen(prof()) ? ['#c9a227', '#7a5a10', '#f4e2a1'] : BOW_STYLE[S.bow] || BOW_STYLE.arabic;
   const rad = S.bow === 'longbow' || S.bow === 'yumi' ? 0.018 : S.bow === 'recurve' ? 0.016 : 0.014;
   bowMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, rad, 8), mat(st[0]));
   vm.add(bowMesh);
@@ -1200,7 +1200,7 @@ function updateArcherPose(dt) {
   if (arena) arena.update(rider.x, rider.dir, clock, view !== 'fp');
 }
 
-function tierUnlocked(t) { const i = TIERS.indexOf(t); return i === 0 || tierDone(prof(), TIERS[i - 1]); }
+function tierUnlocked(t) { if (DEV) return true; const i = TIERS.indexOf(t); return i === 0 || tierDone(prof(), TIERS[i - 1]); }
 
 function renderLessons() {
   const list = $('lessonList');
@@ -1359,7 +1359,7 @@ function refreshBowLocks() {
     opt.disabled = !ok && opt.value !== S.bow;
     opt.textContent = `${isAr ? `${b.name} — ` : ''}${b.en}${ok ? '' : lockedText(BOW_UNLOCKS[opt.value])}`;
   }
-  $('goldenRow').hidden = !passed(p, GOLDEN_UNLOCK);
+  $('goldenRow').hidden = !goldenOpen(p);
 }
 
 // ── certificates
@@ -1848,7 +1848,7 @@ function updateCamera(dt) {
   archer.rotation.y = -yaw * DEG;
   if (archer.visible) {
     const [len, reflex] = BOW_SHAPE[S.bow] || BOW_SHAPE.arabic;
-    const limb = S.golden && passed(prof(), GOLDEN_UNLOCK) ? '#c9a227' : (BOW_STYLE[S.bow] || BOW_STYLE.arabic)[0];
+    const limb = S.golden && goldenOpen(prof()) ? '#c9a227' : (BOW_STYLE[S.bow] || BOW_STYLE.arabic)[0];
     archerRig.update(ap * DEG, draw, { length: Math.min(len, 1.9), reflex, limb }, phase === 'drawing', clock, currentWind().speed);
   }
   const following = (phase === 'flying' || phase === 'replay') && (view === 'arrow' || phase === 'replay');
@@ -1985,6 +1985,7 @@ const lab = initLab({ $, store, showToast, currentBowId: () => S.bow, useCustom(
   save(); syncControls(); refreshSpecs(); lastDrawBuilt = -1;
   $('lab').hidden = true;
 } });
+if (DEV) document.querySelector('.brand')?.insertAdjacentHTML('beforeend', ' <small style="color:#ff6b5b;font-size:.6em">DEV</small>');
 const book = initScorebook({ $, store, showToast, copyText, shareText });
 startDomTranslation();
 $('langSel').value = LANG;

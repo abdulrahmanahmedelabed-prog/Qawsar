@@ -12,6 +12,17 @@ export const BOW_UNLOCKS = {
 };
 export const GOLDEN_UNLOCK = 'l12';
 
+/** Developer mode: open the address with ?dev=1 to unlock every tier, lesson and bow for testing (?dev=0 turns it off). Never changes saved progress. */
+export const DEV = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('dev');
+    if (q === '1') localStorage.setItem('qawsar.dev', '1');
+    if (q === '0') localStorage.removeItem('qawsar.dev');
+    return localStorage.getItem('qawsar.dev') === '1';
+  } catch { return false; }
+})();
+export const goldenOpen = (p) => DEV || passed(p, GOLDEN_UNLOCK);
+
 export const RANKS = [
   { id: 0, name: 'مبتدئ', need: 'ابدأ درس التأسيس الأول' },
   { id: 1, name: 'رامٍ', need: 'أتمّ مرحلة التأسيس' },
@@ -51,11 +62,13 @@ export const tierDone = (p, tier) => tier.lessons.every((l) => passed(p, l.key))
 export const totalStars = (p) => Object.values(p.progress).reduce((a, b) => a + b, 0);
 
 export function lessonUnlocked(p, lesson) {
+  if (DEV) return true;
   const t = lesson.tier, i = TIERS.indexOf(t);
   if (i > 0 && !tierDone(p, TIERS[i - 1])) return false;
   return lesson.n === 1 || passed(p, `${t.id}${lesson.n - 1}`);
 }
 export function bowUnlocked(p, bowId) {
+  if (DEV) return true;
   const key = BOW_UNLOCKS[bowId];
   return !key || passed(p, key);
 }
