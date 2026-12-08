@@ -287,6 +287,7 @@ let A = null; // current animal: { obj, legs, wings, vital, hit, name, energy, .
 function resetTarget() {
   for (let i = stuck.length - 1; i >= 0; i--) if (stuck[i].parent !== scene) stuck.splice(i, 1);
   targetRoot.clear();
+  if (arena) targetRoot.add(arena.group); // keep the lesson's trees, hill and walls when a new target appears
   T.kind = S.target;
   A = null;
   if (isFace(T.kind)) { T.obj = buildFace(T.kind === 'qirtas'); if (mech.faceScale) T.obj.scale.setScalar(mech.faceScale); }
@@ -1944,8 +1945,8 @@ function updatePip(dt) {
   if (pip.fresh) { pip.cam.position.copy(want); pip.fresh = false; }
   pip.cam.position.lerp(want, 1 - Math.exp(-dt * 10));
   const look = p.clone().addScaledVector(fwd, 3);
-  if (A && T.obj) { // as the arrow closes in, turn toward the animal or bird so small game stays in frame
-    const tp = T.obj.getWorldPosition(new THREE.Vector3()); tp.y += 0.25;
+  if (T.obj && !SPECIAL.includes(T.kind)) { // as the arrow closes in, turn toward the target (face, animal or bird) so it stays in frame
+    const tp = T.obj.getWorldPosition(new THREE.Vector3()); tp.y += A ? 0.25 : 0;
     look.lerp(tp, THREE.MathUtils.clamp(1 - (p.distanceTo(tp) - 2) / 12, 0, 1));
   }
   pip.cam.lookAt(look);
@@ -2128,7 +2129,7 @@ function autoAim() {
   yaw = y; pitch = p;
   return { yaw: y, pitch: p };
 }
-window.__qawsar = { get targetObj() { return T.obj; }, S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
+window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return arena; }, S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,

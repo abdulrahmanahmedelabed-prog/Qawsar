@@ -31,7 +31,7 @@ const FOUNDATION = [
     tip: 'الغزال المقبل يقترب أثناء طيران السهم فيبدو المقتل أصغر من الأمام. صوّب أخفض قليلاً، والأفضل أن تنتظره حتى يقترب.' },
   { title: 'الحبارى', setup: { target: 'houbara', distance: 30, motion: 'receding', targetSpeed: 1.5, windSpeed: 2, gust: true }, arrows: 4, goal: count('clean', 1, 2, 3),
     tip: 'الحبارى تمشي مبتعدة، وإن أخطأتها قريباً طارت. السهم الأول هو الأهم، فخذ وقتك فيه.' },
-  { title: 'الطائر في الجو', setup: { target: 'bird', distance: 25, motion: 'crossing', targetSpeed: 6, windSpeed: 1 }, arrows: 6, goal: count('clean', 1, 2, 3),
+  { title: 'الطائر في الجو', setup: { target: 'bird', distance: 18, motion: 'crossing', targetSpeed: 4, windSpeed: 0.5 }, arrows: 6, goal: count('clean', 1, 2, 3),
     tip: 'الطائر أسرع الأهداف. تابعه بالقوس وأطلق وأنت تتحرك معه، وصوّب أمامه بجسمين أو ثلاثة.' },
   { title: 'المسافة الأولمبية', setup: { target: 'face', distance: 70, windSpeed: 3, windFrom: 45, gust: true }, arrows: 6, goal: avg(5),
     tip: 'على 70 م يطير السهم أكثر من ثانية، فيتضاعف أثر الريح والسحب الناقص. ثبات السحب هنا أهم من أي شيء.' },
