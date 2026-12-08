@@ -1,5 +1,12 @@
 # سجل التغييرات · Changelog
 
+## 0.9.11
+- الحفل الختامي عند إتمام الدروس الستة والثلاثين، مع «الشهادة الكبرى».
+- وضع الأستاذ: الدروس كلها من جديد بشروط أصعب ونجوم خاصة، و«شهادة الأستاذ» لمن يجتازها كلها.
+- وضع المطوّر (‎?dev=1) لفتح كل الدروس والأقواس للاختبار.
+- إصلاح: صورة فارغة كانت تظهر في بعض النوافذ.
+- Final ceremony and grand certificate after all 36 lessons; master mode (every lesson harder, own stars, master certificate); developer mode (?dev=1); fixed an empty image showing in some panels.
+
 ## 0.9.10
 - المنظور الثالث: الرامي كاملاً بقدميه وهو واقف، وتقترب الكاميرا بهدوء وقت السحب لتُظهر اليد الساحبة والمرفق والارتكاز، ثم تبتعد بعد الإطلاق.
 - Third-person view: whole archer while standing; the camera eases in on the draw (hand, elbow, anchor) and back out after the shot.
