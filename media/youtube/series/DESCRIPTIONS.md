@@ -541,7 +541,7 @@ Narration voice: Piper "Ryan" (RyanSpeech dataset, CC BY-NC-SA 4.0).
 0:00 المقدمة
 0:06 الأقواس الإسلامية المركّبة
 0:23 أقواس السهوب
-0:33 الشرق الأقصى
+0:34 الشرق الأقصى
 0:44 القوس الطويل
 0:52 الأقواس الحديثة
 1:00 الخطوة التالية
@@ -575,7 +575,7 @@ A tour of the bows in Qawsar.
 0:24 The Far East
 0:31 The longbow
 0:35 Modern bows
-0:43 What's next
+0:44 What's next
 
 ▶ Try Qawsar
 https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/

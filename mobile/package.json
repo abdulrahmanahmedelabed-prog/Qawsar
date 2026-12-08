@@ -1,6 +1,6 @@
 {
   "name": "qawsar-mobile",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "private": true,
   "description": "Android wrapper for the Qawsar archery range (Capacitor)",
   "license": "AGPL-3.0-only",

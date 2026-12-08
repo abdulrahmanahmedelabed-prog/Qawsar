@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.8';
+const APP_VERSION = '0.9.9';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1869,7 +1869,7 @@ function updateCamera(dt) {
   }
   if (view === 'tp') {
     // far enough behind and beside the archer to show the whole body, head to feet, with the target ahead
-    const back = new THREE.Vector3(1.8, 1.6, 4.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
+    const back = (camera.aspect < 1 ? new THREE.Vector3(0.45, 1.7, 5.6) : new THREE.Vector3(1.8, 1.6, 4.8)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
     camera.position.copy(back).add(new THREE.Vector3(rider.x, SHOT_ORIGIN.y - 1.5, 0));
     const d = P.aimVector(ay, ap);
     camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y - 1.6 + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
