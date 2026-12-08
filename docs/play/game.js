@@ -1868,10 +1868,11 @@ function updateCamera(dt) {
     return;
   }
   if (view === 'tp') {
-    const back = new THREE.Vector3(1.0, 2.05, 2.7).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
+    // far enough behind and beside the archer to show the whole body, head to feet, with the target ahead
+    const back = new THREE.Vector3(1.8, 1.6, 4.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw * DEG);
     camera.position.copy(back).add(new THREE.Vector3(rider.x, SHOT_ORIGIN.y - 1.5, 0));
     const d = P.aimVector(ay, ap);
-    camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
+    camera.lookAt(SHOT_ORIGIN.x + d.x * 40, SHOT_ORIGIN.y - 1.6 + d.y * 40, SHOT_ORIGIN.z + d.z * 40);
     return;
   }
   fpPose();
