@@ -255,4 +255,5 @@ export default [
   ['🔍 تكبير', '🔍 Zoom'], ['🔍 ×2', '🔍 ×2'], ['تكبير', 'Zoom'],
   ['شكل الرامي وصوته', 'Archer look and voice'], ['رجل', 'Man'], ['امرأة', 'Woman'], ['شيخ', 'Elderly man'], ['عجوز', 'Elderly woman'], ['فتى', 'Boy'], ['فتاة', 'Girl'],
   ['رامٍ أعسر (القوس باليد اليمنى، والسحب باليسرى)', 'Left-handed archer (bow in the right hand, draw with the left)'],
+  ['اصنع قوسك وثبّت جوالك (فيديو)', 'Make your bow, mount your phone (video)'], ['كيف أثبّت الجوال على القوس وأصفّره؟ (شرح وفيديو)', 'How do I mount the phone on the bow and zero it? (guide and video)'],
 ];

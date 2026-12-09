@@ -160,6 +160,8 @@ export function initLab({ $, store, showToast, useCustom, currentBowId }) {
   }
 
   // ── open
+  $('buildBtn').addEventListener('click', () => { location.href = document.documentElement.lang === 'en' ? '../en/build/' : '../build/'; });
+  const bl = $('buildLink'); if (bl && document.documentElement.lang === 'en') bl.href = '../en/build/';
   $('guideBtn').addEventListener('click', () => { location.href = document.documentElement.lang === 'en' ? '../en/guide/' : '../guide/'; });
   $('labBtn').addEventListener('click', () => { fillSelects(); $('lab').hidden = false; show('labCompare'); });
   $('closeLab').addEventListener('click', () => { $('lab').hidden = true; });
