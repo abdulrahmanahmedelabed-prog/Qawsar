@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.15';
+const APP_VERSION = '0.9.16';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -37,7 +37,7 @@ const DEFAULTS = {
   bow: 'arabic', arrow: 'cane', drawWeight: 60,
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
-  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0,
+  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0, look: 'man', lefty: false,
   arPlace: 'indoor', ceiling: 2.7, roomWidth: 4, power: 'auto',
 };
 // the archer's own bow from the bow lab, usable in the range
@@ -541,8 +541,9 @@ function tasmiya() {
   lastTasmiya = clock;
   showToast('بسم الله، والله أكبر');
   if (sfx.muted) return;
-  sfx.loadClip('tasmiya', 'sounds/tasmiya.mp3').then(() => {
-    if (sfx.tasmiya()) return;
+  const v = 'tasmiya-' + (S.look || 'man'); // a voice that fits the archer
+  sfx.loadClip(v, `sounds/${v}.mp3`).then(() => {
+    if (sfx.tasmiya(v)) return;
     if (hasArabicVoice()) say('بسم الله، والله أكبر', { keepArabic: true, rate: 0.9 });
     else say('Bismillah, Allahu Akbar', { keepArabic: true, lang: 'en-US', rate: 0.85 });
   });
@@ -1127,6 +1128,8 @@ bindCheck('pipIn', 'pip');
 bindCheck('tasmiyaIn', 'tasmiya');
 bindSelect('backstopSel', 'backstop', Number);
 bindSelect('powerSel', 'power');
+bindSelect('lookSel', 'look');
+bindCheck('leftyIn', 'lefty');
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
 bindRange('roomIn', 'roomOut', 'roomWidth');
@@ -1981,6 +1984,11 @@ function updateCamera(dt) {
   vm.visible = view === 'fp' && phase !== 'replay';
   archer.visible = view === 'tp';
   archer.rotation.y = -yaw * DEG;
+  archerRig.setLook(S.look, S.lefty);
+  { // left-handed: mirror the first-person bow too
+    const sx = Math.abs(vm.scale.x) * (S.lefty ? -1 : 1);
+    if (vm.scale.x !== sx) { vm.scale.x = sx; vm.position.x = S.lefty ? 0.06 : -0.06; if (S.bow !== 'crossbow') vm.rotation.z = S.lefty ? 0.06 : -0.06; }
+  }
   if (archer.visible) {
     const [len, reflex] = BOW_SHAPE[S.bow] || BOW_SHAPE.arabic;
     const limb = S.golden && goldenOpen(prof()) ? '#c9a227' : (BOW_STYLE[S.bow] || BOW_STYLE.arabic)[0];
@@ -2089,10 +2097,10 @@ function loop(now) {
 
 
 // Small screens: zoom in automatically by distance, a 2× zoom button, and a marker for tiny or off-screen targets
-let zoom2 = store.get('zoom2', false), fovNow = 60;
+let zoomK = Number(store.get('zoomK', 1)) || 1, fovNow = 60; // 1 → ×2 → ×4 → 1
 const zoomBtn = $('zoomBtn'), tgtMark = $('tgtMark');
-const syncZoomBtn = () => { zoomBtn.setAttribute('aria-pressed', zoom2); zoomBtn.classList.toggle('on', zoom2); zoomBtn.textContent = zoom2 ? tr('🔍 ×2') : tr('🔍 تكبير'); };
-zoomBtn.addEventListener('click', () => { zoom2 = !zoom2; store.set('zoom2', zoom2); syncZoomBtn(); });
+const syncZoomBtn = () => { zoomBtn.setAttribute('aria-pressed', zoomK > 1); zoomBtn.classList.toggle('on', zoomK > 1); zoomBtn.textContent = zoomK > 1 ? `🔍 ×${zoomK}` : tr('🔍 تكبير'); };
+zoomBtn.addEventListener('click', () => { zoomK = zoomK === 1 ? 2 : zoomK === 2 ? 4 : 1; store.set('zoomK', zoomK); syncZoomBtn(); });
 syncZoomBtn();
 const zBox = new THREE.Box3(), zC = new THREE.Vector3(), zS = new THREE.Vector3();
 function updateZoomAndMarker(dt) {
@@ -2100,8 +2108,8 @@ function updateZoomAndMarker(dt) {
   const d = Math.max(5, T.dist || S.distance || 20);
   const small = Math.min(innerWidth, innerHeight) < 620;
   // keep a 1 m target at least ~22 px tall on phones (vertical FOV is what sets size on screen)
-  let want = small && view !== 'tp' ? Math.min(60, Math.max(24, innerHeight * 57.3 / (22 * d))) : 60;
-  if (zoom2) want = Math.max(10, want / 2);
+  let want = small ?Math.min(60, Math.max(24, innerHeight * 57.3 / (22 * d))) : 60;
+  if (zoomK > 1) want = Math.max(6, want / zoomK);
   if (Math.abs(fovNow - want) > 0.05) { fovNow += (want - fovNow) * (1 - Math.exp(-dt * 6)); camera.fov = fovNow; camera.updateProjectionMatrix(); }
   if (!T.obj || phase === 'replay') { tgtMark.hidden = true; return; }
   zBox.setFromObject(T.obj); if (zBox.isEmpty()) { tgtMark.hidden = true; return; }

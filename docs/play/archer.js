@@ -148,11 +148,15 @@ export class ArcherRig {
     const sph = (r, phiS, phiL, thS, thL, m) => outlined(new THREE.Mesh(new THREE.SphereGeometry(r, 30, 16, phiS, phiL, thS, thL), m));
     const cap = sph(0.112, 0, Math.PI * 2, 0, 1.12, M.wrap); cap.scale.set(0.94, 1.1, 1.02); head.add(cap);
     const backBand = sph(0.111, FRONT + WIN, Math.PI * 2 - 2 * WIN, 1.08, 0.7, M.wrap); backBand.scale.set(0.94, 1.1, 1.02); head.add(backBand);
-    const lit = sph(0.11, 0, Math.PI * 2, 1.74, Math.PI - 1.74, M.litham); lit.scale.set(0.95, 1.12, 1.04); head.add(lit);
+    const lit = sph(0.11, 0, Math.PI * 2, 1.74, Math.PI - 1.74, M.litham); lit.scale.set(0.95, 1.12, 1.04); head.add(lit); this.lit = lit;
+    const beard = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), toon('#d9d4c8')));
+    beard.position.set(0, -0.04, -0.035); beard.scale.set(1, 1.35, 0.9); beard.visible = false; head.add(beard); this.beard = beard;
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.004), toon('#7a3b2c')); mouth.position.set(0, -0.052, -0.093); head.add(mouth); this.mouth = mouth;
+    this.locks = [];
     const band = outlined(new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.017, 8, 32), M.wrap));
     band.rotation.x = Math.PI / 2 - 0.1; band.position.y = 0.064; band.scale.set(0.93, 1.03, 1); head.add(band);
     const nose = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), M.litham));
-    nose.position.set(0, -0.014, -0.1); nose.scale.set(0.7, 0.95, 0.55); head.add(nose);
+    nose.position.set(0, -0.014, -0.1); nose.scale.set(0.7, 0.95, 0.55); head.add(nose); this.nose = nose;
     const neck = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.15, 16), M.litham));
     neck.position.y = -0.14; head.add(neck);
     // loose ends of the wrap hang behind and sway
@@ -179,11 +183,11 @@ export class ArcherRig {
       brow.position.set(0.035 * s, 0.037, -0.093); brow.rotation.z = -0.16 * s; head.add(brow);
       const lock = outlined(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
         new THREE.Vector3(0.072 * s, 0.06, -0.06), new THREE.Vector3(0.088 * s, 0.01, -0.06), new THREE.Vector3(0.09 * s, -0.05, -0.045)]), 10, 0.011, 7), toon(COLORS.hair)));
-      head.add(lock);
+      head.add(lock); this.locks.push(lock);
     }
     const braid = outlined(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, -0.02, 0.1), new THREE.Vector3(0, -0.1, 0.13), new THREE.Vector3(-0.01, -0.22, 0.14), new THREE.Vector3(-0.02, -0.36, 0.12)]), 18, 0.022, 8), M.hair));
-    head.add(braid);
+    head.add(braid); this.braid = braid;
 
     // ── arms: wide cloth sleeves, leather bracer on the bow forearm
     this.L = { up: limb(g, 0.058, 0.046, M.sleeve), fore: limb(g, 0.04, 0.03, M.leather) };
@@ -202,6 +206,28 @@ export class ArcherRig {
     this.arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.0048, 0.0048, 1), toon('#c99b5a'));
     g.add(this.arrow);
     this.bowKey = '';
+  }
+
+  /** man | woman | elder | oldwoman | boy | girl — colours, height, veil, beard and hair. */
+  setLook(type = 'man', lefty = false) {
+    const key = type + lefty;
+    if (key === this.lookKey) return;
+    this.lookKey = key;
+    const L = {
+      man: { h: 1, wrap: '#28324e', lit: '#1f2740', robe: '#dccaa4', vest: '#5a4632', veil: true, hair: true, braid: true },
+      woman: { h: 0.95, wrap: '#3b2e4a', lit: '#3b2e4a', robe: '#4a3f5c', vest: '#2e2638', veil: true },
+      elder: { h: 0.97, wrap: '#ece6d8', lit: '#ece6d8', robe: '#e6dcc6', vest: '#6b5a44', beard: true, hair: true, hairC: '#bdb7aa' },
+      oldwoman: { h: 0.92, wrap: '#2b2b33', lit: '#2b2b33', robe: '#3a3330', vest: '#55463a' },
+      boy: { h: 0.8, wrap: '#8a3324', lit: '#8a3324', robe: '#e9dfc8', vest: '#4c6a52', hair: true },
+      girl: { h: 0.78, wrap: '#b65a6a', lit: '#b65a6a', robe: '#d9b7c0', vest: '#6b4a6e' },
+    }[type] || {};
+    const M = this.M;
+    M.wrap.color.set(L.wrap); M.litham.color.set(L.lit); M.robe.color.set(L.robe); M.sleeve.color.set(L.robe).multiplyScalar(0.94); M.vest.color.set(L.vest);
+    M.hair.color.set(L.hairC || COLORS.hair);
+    this.lit.visible = !!L.veil; this.nose.visible = !!L.veil; this.mouth.visible = !L.veil && !L.beard;
+    this.beard.visible = !!L.beard; this.braid.visible = !!L.braid;
+    this.locks.forEach((l) => { l.visible = !!L.hair; l.material.color.set(L.hairC || COLORS.hair); });
+    this.group.scale.set(L.h * (lefty ? -1 : 1), L.h, L.h);
   }
 
   _bowPoints(grip, dir, up, length, reflex, bend) {
@@ -224,7 +250,10 @@ export class ArcherRig {
     const up = new THREE.Vector3(0, Math.cos(pitch), Math.sin(pitch)).applyAxisAngle(dir, -0.08);
 
     // bow arm along the aim, elbow rolled slightly out and down
-    const wristL = LS.clone().addScaledVector(dir, 0.52);
+    const anchor0 = new THREE.Vector3(0.05, -0.075, -0.05).applyEuler(this.head.rotation).add(this.head.position);
+    // the bow hand sits on the line from the anchor along the aim, so the arrow is level with the eye line, not dipping
+    let wristL = anchor0.clone().addScaledVector(dir, 0.5);
+    if (wristL.distanceTo(LS) > 0.535) wristL = LS.clone().add(wristL.sub(LS).setLength(0.535));
     const L = solveIK(LS, wristL, 0.29, 0.25, new THREE.Vector3(0.4, -1, 0));
     this.L.up(LS, L.elbow); this.L.fore(L.elbow, L.hand);
     aimHand(this.lHand, L.hand, up.clone().multiplyScalar(-0.2).add(dir), new THREE.Vector3(1, 0, 0));
@@ -234,9 +263,9 @@ export class ArcherRig {
     const d = drawing ? draw : 0;
     const anchor = new THREE.Vector3(0.05, -0.075, -0.05).applyEuler(this.head.rotation).add(this.head.position);
     const atString = grip.clone().addScaledVector(dir, -0.17);
-    const rest = new THREE.Vector3(0.13, 1.02, 0.1);
+    const rest = new THREE.Vector3(0.05, 0.96, 0.24);
     const wristR = drawing ? atString.clone().lerp(anchor, d).addScaledVector(dir, -0.05) : rest;
-    const R = solveIK(RS, wristR, 0.29, 0.25, drawing ? new THREE.Vector3(-0.8, 0.4, 0.5) : new THREE.Vector3(1, 0, 0.4));
+    const R = solveIK(RS, wristR, 0.29, 0.25, drawing ? new THREE.Vector3(-0.8, 0.4, 0.5) : new THREE.Vector3(-0.3, 0, 1));
     if (drawing) {
       // at full draw the forearm lies along the arrow and the elbow sits behind, at arrow height, a little away from the body
       const behind = R.hand.clone().addScaledVector(dir, -0.25).add(new THREE.Vector3(-0.07, 0.02, 0));
@@ -244,7 +273,7 @@ export class ArcherRig {
     }
     this.R.up(RS, R.elbow); this.R.fore(R.elbow, R.hand);
     const foreR = R.hand.clone().sub(R.elbow).normalize();
-    aimHand(this.rHand, R.hand, drawing ? dir.clone().negate().lerp(foreR, 0.5) : foreR, new THREE.Vector3(-1, 0, 0));
+    aimHand(this.rHand, R.hand, drawing ? dir.clone().negate().lerp(foreR, 0.5) : foreR, drawing ? new THREE.Vector3(-1, 0, 0) : new THREE.Vector3(0, 0, -1));
     const nock = R.hand.clone().addScaledVector(dir, 0.045);
 
     const key = `${bowShape.length}|${bowShape.reflex}|${bowShape.limb}|${pitch.toFixed(2)}|${d.toFixed(2)}|${drawing}`;

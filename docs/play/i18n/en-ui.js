@@ -253,4 +253,6 @@ export default [
   ['تحت الهدف {} سم ويمينه {} سم', '{} cm below and {} cm right of the target'], ['تحت الهدف {} سم ويساره {} سم', '{} cm below and {} cm left of the target'],
   ['سقط السهم قبل الهدف: ارفع قوسك', 'The arrow fell short: raise your bow'], ['تجاوز السهم الهدف: اخفض قوسك', 'The arrow flew past: lower your bow'],
   ['🔍 تكبير', '🔍 Zoom'], ['🔍 ×2', '🔍 ×2'], ['تكبير', 'Zoom'],
+  ['شكل الرامي وصوته', 'Archer look and voice'], ['رجل', 'Man'], ['امرأة', 'Woman'], ['شيخ', 'Elderly man'], ['عجوز', 'Elderly woman'], ['فتى', 'Boy'], ['فتاة', 'Girl'],
+  ['رامٍ أعسر (القوس باليد اليمنى، والسحب باليسرى)', 'Left-handed archer (bow in the right hand, draw with the left)'],
 ];

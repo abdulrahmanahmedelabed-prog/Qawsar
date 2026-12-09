@@ -165,8 +165,8 @@ export class Sfx {
   }
 
   /** The archer says «بسم الله، والله أكبر» while drawing on lawful game. */
-  tasmiya() {
-    const buf = this.clips?.tasmiya;
+  tasmiya(key = 'tasmiya') {
+    const buf = this.clips?.[key];
     if (!this.ready || !buf) return false;
     const s = this.ctx.createBufferSource(); s.buffer = buf;
     const g = this.ctx.createGain(); g.gain.value = 0.85; // calm and low: it must not shake the archer's hold
