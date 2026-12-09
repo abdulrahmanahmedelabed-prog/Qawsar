@@ -48,10 +48,12 @@
     </section>
 
     <!-- bottom controls -->
+    <div id="tgtMark" class="tgt-mark" hidden></div>
     <footer class="hud-bottom">
       <div class="draw-meter" aria-label="مقدار السحب"><div id="drawFill"></div><span id="drawLabel">اضغط مطوّلاً للسحب، حرّك للتصويب، ارفع إصبعك للإطلاق</span></div>
       <div class="btn-row main-row">
         <button id="viewBtn" class="btn">منظور: أول</button>
+        <button id="zoomBtn" class="btn" aria-pressed="false" title="تكبير">🔍 تكبير</button>
         <button id="fastReplayBtn" class="btn" disabled>إعادة سريعة</button>
         <button id="lessonsBtn" class="btn primary">الدروس</button>
         <button id="dailyBtn" class="btn daily">التحدي اليومي</button>

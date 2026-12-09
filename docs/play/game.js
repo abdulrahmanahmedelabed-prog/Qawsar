@@ -1786,7 +1786,7 @@ function leaveAR() {
   buildBackstop();
   world.visible = true; vm.visible = true;
   scene.background = SKY; scene.fog = new THREE.Fog('#d9d3c2', 90, 420);
-  camera.fov = 60; camera.updateProjectionMatrix();
+  camera.fov = fovNow = 60; camera.updateProjectionMatrix();
   $('arBtn').textContent = 'واقع معزز';
   $('recenterBtn').hidden = true;
   document.body.classList.remove('ar');
@@ -2083,7 +2083,41 @@ function loop(now) {
   if (arMode === 'xr' || debugDepth) fitTargetToRoom(rdt);
   updateDrawUI();
   updateHUD();
+  updateZoomAndMarker(rdt);
   renderer.render(scene, camera);
+}
+
+
+// Small screens: zoom in automatically by distance, a 2× zoom button, and a marker for tiny or off-screen targets
+let zoom2 = store.get('zoom2', false), fovNow = 60;
+const zoomBtn = $('zoomBtn'), tgtMark = $('tgtMark');
+const syncZoomBtn = () => { zoomBtn.setAttribute('aria-pressed', zoom2); zoomBtn.classList.toggle('on', zoom2); zoomBtn.textContent = zoom2 ? tr('🔍 ×2') : tr('🔍 تكبير'); };
+zoomBtn.addEventListener('click', () => { zoom2 = !zoom2; store.set('zoom2', zoom2); syncZoomBtn(); });
+syncZoomBtn();
+const zBox = new THREE.Box3(), zC = new THREE.Vector3(), zS = new THREE.Vector3();
+function updateZoomAndMarker(dt) {
+  if (arMode) { tgtMark.hidden = true; return; }
+  const d = Math.max(5, T.dist || S.distance || 20);
+  const small = Math.min(innerWidth, innerHeight) < 620;
+  // keep a 1 m target at least ~22 px tall on phones (vertical FOV is what sets size on screen)
+  let want = small && view !== 'tp' ? Math.min(60, Math.max(24, innerHeight * 57.3 / (22 * d))) : 60;
+  if (zoom2) want = Math.max(10, want / 2);
+  if (Math.abs(fovNow - want) > 0.05) { fovNow += (want - fovNow) * (1 - Math.exp(-dt * 6)); camera.fov = fovNow; camera.updateProjectionMatrix(); }
+  if (!T.obj || phase === 'replay') { tgtMark.hidden = true; return; }
+  zBox.setFromObject(T.obj); if (zBox.isEmpty()) { tgtMark.hidden = true; return; }
+  zBox.getCenter(zC); zBox.getSize(zS);
+  const dist = zC.distanceTo(camera.position);
+  const px = (Math.max(zS.x, zS.y) / dist) * innerHeight / (2 * Math.tan(camera.fov * DEG / 2));
+  const p = zC.clone().project(camera);
+  const behind = p.z > 1, off = behind || Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
+  if (!off && px >= 26) { tgtMark.hidden = true; return; }
+  let x = (p.x + 1) / 2 * innerWidth, y = (1 - p.y) / 2 * innerHeight;
+  if (off) { // arrow at the screen edge, pointing toward the target
+    let dx = behind ? -p.x : p.x, dy = behind ? p.y : -p.y; const m = Math.max(Math.abs(dx), Math.abs(dy)) || 1; dx /= m; dy /= m;
+    x = innerWidth / 2 + dx * (innerWidth / 2 - 28); y = innerHeight / 2 + dy * (innerHeight / 2 - 90);
+    tgtMark.className = 'tgt-mark edge'; tgtMark.style.setProperty('--rot', Math.atan2(dy, dx) + 'rad');
+  } else tgtMark.className = 'tgt-mark';
+  tgtMark.style.transform = `translate(${x}px, ${y}px)`; tgtMark.hidden = false;
 }
 
 addEventListener('resize', () => {
@@ -2108,7 +2142,7 @@ function openFromHash() {
 addEventListener('hashchange', openFromHash);
 setTimeout(openFromHash, 300);
 $('scoreChip').textContent = totalScore;
-$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a>`;
+$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a> · abdulrahman.ahmed.elabed@gmail.com`;
 refreshBowLocks();
 applyMech({});
 refreshSpecs();

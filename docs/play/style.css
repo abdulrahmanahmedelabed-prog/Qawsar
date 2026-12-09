@@ -250,3 +250,9 @@ body.with-bar .pip { top: calc(var(--bar-bottom, 92px) + 60px); }
 .chip { unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
 select { min-height: 44px; }
 footer a { word-break: break-all; }
+/* far-target marker and zoom */
+.tgt-mark { position: fixed; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid #f0c46a; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 0 10px rgba(240,196,106,.6); pointer-events: none; z-index: 3; animation: tgtPulse 1.6s ease-in-out infinite; }
+.tgt-mark.edge { border: none; box-shadow: none; animation: none; }
+.tgt-mark.edge::before { content: ''; position: absolute; inset: 5px; background: #f0c46a; clip-path: polygon(100% 50%, 0 0, 22% 50%, 0 100%); transform: rotate(var(--rot)); filter: drop-shadow(0 0 3px #000); }
+@keyframes tgtPulse { 50% { transform-origin: center; opacity: .55; } }
+#zoomBtn.on { background: #f0c46a; color: #1b140a; }

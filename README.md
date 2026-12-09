@@ -1,6 +1,6 @@
 # قوسر — Qawsar
 
-التواصل: [GitHub Issues](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues)
+التواصل: abdulrahman.ahmed.elabed@gmail.com · [GitHub Issues](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues)
 
 محاكي رماية بالقوس والسهم بالواقع المعزز، بفيزياء حقيقية، ويعمل دون إنترنت.
 *A realistic, offline AR archery trainer: historical and modern bows, true ballistics, wind and weather, moving targets and hunting, with a coaching engine.*

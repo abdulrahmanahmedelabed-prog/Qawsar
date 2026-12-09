@@ -1,7 +1,7 @@
 # حقوق «قوسر» وتراخيصه · Qawsar copyright and licensing
 
 **المالك / Owner:** صاحب المشروع ومطوّره (GitHub: `abdulrahmanahmedelabed-prog`).
-التواصل / Contact: https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
+التواصل / Contact: abdulrahman.ahmed.elabed@gmail.com · https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
 
 Copyright © 2026 the Qawsar project owner. All rights reserved except as granted below.
 
@@ -28,5 +28,5 @@ Copyright © 2026 the Qawsar project owner. All rights reserved except as grante
 الإصدارات حتى 0.5.2 نُشرت برخصة MIT، وتبقى نسخها المنشورة سابقاً بتلك الرخصة. كل ما يُنشر من الإصدار 0.6.0 فصاعداً يخضع للتراخيص أعلاه.
 Versions up to 0.5.2 were published under the MIT license and those copies remain so. Everything from 0.6.0 on is under the licenses above.
 
-للاستعمال التجاري أو الترخيص الخاص (نوادٍ، مؤسسات، متاحف): https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
-For commercial or custom licensing (clubs, institutions, museums): https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
+للاستعمال التجاري أو الترخيص الخاص (نوادٍ، مؤسسات، متاحف): abdulrahman.ahmed.elabed@gmail.com
+For commercial or custom licensing (clubs, institutions, museums): abdulrahman.ahmed.elabed@gmail.com

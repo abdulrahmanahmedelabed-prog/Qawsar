@@ -21,4 +21,4 @@ The code license (AGPL) grants no rights to the name or logo.
 النسخة الرسمية الوحيدة هي المنشورة في هذا المستودع وعلى صفحته، والموقّعة بمفتاح المالك.
 The only official releases are those published from this repository and its page, signed with the owner's key.
 
-للأذونات / Permissions: https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
+للأذونات / Permissions: abdulrahman.ahmed.elabed@gmail.com

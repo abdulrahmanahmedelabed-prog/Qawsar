@@ -252,4 +252,5 @@ export default [
   ['فوق الهدف {} سم ويمينه {} سم', '{} cm above and {} cm right of the target'], ['فوق الهدف {} سم ويساره {} سم', '{} cm above and {} cm left of the target'],
   ['تحت الهدف {} سم ويمينه {} سم', '{} cm below and {} cm right of the target'], ['تحت الهدف {} سم ويساره {} سم', '{} cm below and {} cm left of the target'],
   ['سقط السهم قبل الهدف: ارفع قوسك', 'The arrow fell short: raise your bow'], ['تجاوز السهم الهدف: اخفض قوسك', 'The arrow flew past: lower your bow'],
+  ['🔍 تكبير', '🔍 Zoom'], ['🔍 ×2', '🔍 ×2'], ['تكبير', 'Zoom'],
 ];
