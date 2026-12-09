@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.13';
+const APP_VERSION = '0.9.14';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -2108,7 +2108,7 @@ function openFromHash() {
 addEventListener('hashchange', openFromHash);
 setTimeout(openFromHash, 300);
 $('scoreChip').textContent = totalScore;
-$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a> · empunion@iugaza.edu.ps · <a href=\"https://www.iugaza.edu.ps\" target=\"_blank\" rel=\"noopener\">الجامعة الإسلامية بغزة</a>`;
+$('versionText').innerHTML = `قوسر ${APP_VERSION} · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar" target="_blank" rel="noopener">الكود المصدري (AGPL)</a>`;
 refreshBowLocks();
 applyMech({});
 refreshSpecs();

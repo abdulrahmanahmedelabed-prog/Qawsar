@@ -50,8 +50,6 @@
 📖 Guide: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 💻 Source (AGPL): https://github.com/abdulrahmanahmedelabed-prog/Qawsar
 
-With the Islamic University of Gaza — Sports Committee of the Employees' Union and the Student Council.
-
 ## ملاحظات
 - نسخة المتصفح هنا لا تحفظ نفسها للعمل بلا إنترنت (هذا في الموقع الرسمي فقط)؛ أزرار الدليل والرئيسية تفتح الموقع الرسمي.
 - عند كل إصدار جديد: ارفع الملفات الجديدة مكان القديمة (أو استعمل butler).

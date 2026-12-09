@@ -17,7 +17,7 @@
    الأفضل: أنشئ «حساب علامة تجارية» (Brand Account) واجعل نفسك مالكاً وأضف زميلاً مديراً ثانياً احتياطاً.
 2. الصورة الرمزية ← إنشاء قناة. الاسم: **قوسر | Qawsar**. المعرّف المقترح: `@QawsarArchery` (أو `@Qawsar` إن كان متاحاً).
 3. تخصيص القناة ← العلامة التجارية: ارفع الصورة والغلاف والعلامة المائية.
-4. تخصيص القناة ← المعلومات الأساسية: الصق الوصف أدناه، وأضف الروابط، واجعل البريد `empunion@iugaza.edu.ps`.
+4. تخصيص القناة ← المعلومات الأساسية: الصق الوصف أدناه، وأضف الروابط، وأضف بريد التواصل الذي تختاره.
 5. ارفع الإعلانين، كلٌّ بعنوانه ووصفه وصورته المصغّرة أدناه، واجعل الإعلان العربي «فيديو مميز لغير المشتركين».
 6. أرسل لي رابط القناة لأضيفه في صفحة الهبوط وداخل التطبيق.
 
@@ -27,13 +27,11 @@
 
 قوسر: ميدان رماية عربي بالقوس والسهم، بفيزياء حقيقية وواقع معزز، مجاني ومفتوح المصدر ويعمل دون إنترنت.
 في هذه القناة: دروس الرماية من التأسيس إلى الاحتراف، وأسرار الأقواس العربية والتاريخية، وتحدّيات أسبوعية، وشرح مختبر الأقواس ودفتر الرماية الحقيقية ومدرّب القوس الحقيقي.
-من تطوير الجامعة الإسلامية بغزة، بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب.
 
 ## Channel description (English)
 
 Qawsar is an Arabic archery range with real physics and augmented reality — free, open source and fully offline.
 On this channel: archery lessons from first arrow to legend, the science of historical bows, weekly challenges, and guides to the bow lab, the real-archery scorebook and the real-bow trainer.
-Developed at the Islamic University of Gaza with the Sports Committee of the Employees' Union and the Student Council.
 
 ## روابط القناة
 
@@ -41,11 +39,10 @@ Developed at the Islamic University of Gaza with the Sports Committee of the Emp
 - English: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/
 - دليل الإعدادات والإمكانات: https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
 - الكود المصدري: https://github.com/abdulrahmanahmedelabed-prog/Qawsar
-- الجامعة الإسلامية بغزة: https://www.iugaza.edu.ps
 
 ## الكلمات المفتاحية (إعدادات القناة)
 
-قوسر, رماية, القوس والسهم, رماية بالقوس, القوس العربي, الرماية العربية, تعليم الرماية, محاكي رماية, واقع معزز, صيد, الجامعة الإسلامية بغزة, Qawsar, archery, bow and arrow, traditional archery, archery simulator, archery training, horseback archery, sight tape, Arabic archery
+قوسر, رماية, القوس والسهم, رماية بالقوس, القوس العربي, الرماية العربية, تعليم الرماية, محاكي رماية, واقع معزز, صيد, Qawsar, archery, bow and arrow, traditional archery, archery simulator, archery training, horseback archery, sight tape, Arabic archery
 
 ## الإعلان العربي
 
@@ -74,7 +71,6 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/guide/
 https://github.com/abdulrahmanahmedelabed-prog/Qawsar
 
 
-من تطوير الجامعة الإسلامية بغزة، بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب.
 
 #قوسر #رماية #القوس_العربي #archery
 
@@ -105,7 +101,6 @@ https://abdulrahmanahmedelabed-prog.github.io/Qawsar/en/guide/
 https://github.com/abdulrahmanahmedelabed-prog/Qawsar
 
 
-Developed at the Islamic University of Gaza with the Sports Committee of the Employees' Union and the Student Council.
 
 #Qawsar #archery #traditionalarchery
 

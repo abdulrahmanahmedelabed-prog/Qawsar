@@ -1,8 +1,7 @@
 # حقوق «قوسر» وتراخيصه · Qawsar copyright and licensing
 
-**المالك / Owner:** صاحب المشروع ومطوّره (GitHub: `abdulrahmanahmedelabed-prog`)، مبرمج نقابة العاملين في الجامعة الإسلامية بغزة.
-طُوّر بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب — الجامعة الإسلامية بغزة.
-التواصل / Contact: empunion@iugaza.edu.ps · https://www.iugaza.edu.ps
+**المالك / Owner:** صاحب المشروع ومطوّره (GitHub: `abdulrahmanahmedelabed-prog`).
+التواصل / Contact: https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
 
 Copyright © 2026 the Qawsar project owner. All rights reserved except as granted below.
 
@@ -29,5 +28,5 @@ Copyright © 2026 the Qawsar project owner. All rights reserved except as grante
 الإصدارات حتى 0.5.2 نُشرت برخصة MIT، وتبقى نسخها المنشورة سابقاً بتلك الرخصة. كل ما يُنشر من الإصدار 0.6.0 فصاعداً يخضع للتراخيص أعلاه.
 Versions up to 0.5.2 were published under the MIT license and those copies remain so. Everything from 0.6.0 on is under the licenses above.
 
-للاستعمال التجاري أو الترخيص الخاص (نوادٍ، مؤسسات، متاحف): empunion@iugaza.edu.ps
-For commercial or custom licensing (clubs, institutions, museums): empunion@iugaza.edu.ps
+للاستعمال التجاري أو الترخيص الخاص (نوادٍ، مؤسسات، متاحف): https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues
+For commercial or custom licensing (clubs, institutions, museums): https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues

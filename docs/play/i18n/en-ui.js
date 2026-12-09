@@ -95,7 +95,7 @@ export default [
   ['كثافة الهواء', 'Air density'], ['{} كغ/م³', '{} kg/m³'], ['(المعيارية 1.225)', '(standard 1.225)'],
   ['الحرارة والارتفاع يغيّران الكثافة أكثر من الرطوبة', 'Temperature and altitude change density more than humidity'],
   ['أما أثر الرطوبة الحقيقي فهو على الأقواس المركّبة المصنوعة من القرن والعصب والغراء', 'Humidity\'s real effect is on composite bows made of horn, sinew and glue'],
-  ['قوسر {}', 'Qawsar {}'], ['الكود المصدري (AGPL)', 'Source code (AGPL)'], ['الجامعة الإسلامية بغزة', 'Islamic University of Gaza'],
+  ['قوسر {}', 'Qawsar {}'], ['الكود المصدري (AGPL)', 'Source code (AGPL)'],
   ['اللغة', 'Language'],
   // ── lessons, ranks, hall of fame
   ['خطة التدريب', 'Training plan'],

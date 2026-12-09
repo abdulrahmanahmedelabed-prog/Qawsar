@@ -1,6 +1,6 @@
 # قوسر — Qawsar
 
-طُوّر بالتعاون مع اللجنة الرياضية لنقابة العاملين ومجلس الطلاب — الجامعة الإسلامية بغزة ([www.iugaza.edu.ps](https://www.iugaza.edu.ps)) · التواصل: empunion@iugaza.edu.ps
+التواصل: [GitHub Issues](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues)
 
 محاكي رماية بالقوس والسهم بالواقع المعزز، بفيزياء حقيقية، ويعمل دون إنترنت.
 *A realistic, offline AR archery trainer: historical and modern bows, true ballistics, wind and weather, moving targets and hunting, with a coaching engine.*
