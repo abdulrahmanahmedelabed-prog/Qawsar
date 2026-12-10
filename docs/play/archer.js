@@ -168,8 +168,12 @@ export class ArcherRig {
     hijab.add(latheOpen([[0.118, 0.04], [0.12, -0.02], [0.112, -0.09], [0.1, -0.15], [0.11, -0.2]], M.hijab, 0.85));
     const chin = sphM(0.112, 2.05, Math.PI - 2.05, M.hijab); chin.scale.set(0.95, 1.2, 1.05); chin.position.y = -0.01; hijab.add(chin);
     // the khimar drapes over shoulders and chest (body-space, so it does not pitch with the head)
-    const drape = lathe([[0.07, 1.56], [0.14, 1.5], [0.24, 1.38], [0.27, 1.22], [0.25, 1.08], [0.24, 1.04]], M.hijab);
-    drape.scale.set(0.8, 1, 1); g.add(drape); this.drape = drape;
+    const drape = new THREE.Group(); g.add(drape); this.drape = drape;
+    const cape = lathe([[0.07, 1.58], [0.12, 1.55], [0.18, 1.5], [0.215, 1.43], [0.23, 1.35], [0.232, 1.26], [0.226, 1.2]], M.hijab);
+    cape.scale.set(0.82, 1, 1); drape.add(cape);
+    // longer panel down the back (−x), tapering and flaring slightly at the hem
+    const back = outlined(new THREE.Mesh(new THREE.LatheGeometry([[0.2, 1.42], [0.226, 1.3], [0.232, 1.18], [0.236, 1.08], [0.25, 1.0]].map(([r, y]) => new THREE.Vector2(r, y)), 24, Math.PI * 1.22, Math.PI * 0.56), M.hijab));
+    back.scale.set(0.84, 1, 0.82); drape.add(back);
     // ghutra + agal for the elder
     M.ghutra = toon('#f2efe6', { side: THREE.DoubleSide });
     const ghutra = new THREE.Group(); head.add(ghutra); this.ghutra = ghutra;
@@ -193,7 +197,7 @@ export class ArcherRig {
     const nose = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), M.litham));
     nose.position.set(0, -0.014, -0.1); nose.scale.set(0.7, 0.95, 0.55); head.add(nose); this.nose = nose;
     const neck = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.15, 16), M.litham));
-    neck.position.y = -0.14; head.add(neck);
+    neck.position.y = -0.14; head.add(neck); this.neck = neck;
     // loose ends of the wrap hang behind and sway
     this.tails = [];
     for (const [x, len] of [[-0.03, 0.36], [0.0, 0.3]]) {
@@ -272,10 +276,11 @@ export class ArcherRig {
     this.belt.visible = this.sash.visible = !L.abaya;
     // abaya flares wider and longer; slim elders; children get a big head
     this.robe.scale.set(L.abaya ? 0.95 : L.slim ? 0.76 : 0.82, 1, L.abaya ? 1.12 : L.slim ? 0.95 : 1.02);
-    const hs = L.child ? 1.28 : 1;
-    this.head.scale.setScalar(hs);
+    const hs = L.child ? 1.4 : 1;
+    this.arm = L.child ? 0.86 : 1; this.shW = L.child ? 0.145 : 0.17;
+    this.head.scale.setScalar(hs); this.neck.scale.set(1 / hs, 1, 1 / hs);
     const st = L.stoop || 0;
-    this.head.position.set(0.05 * st, 1.63 - 0.03 * st + (hs - 1) * 0.06, -0.02);
+    this.head.position.set(0.05 * st, 1.63 - 0.03 * st + (hs - 1) * 0.09, -0.02);
     this.headTilt = 0.22 * st;
     this.group.scale.set(L.h * (lefty ? -1 : 1), L.h * (L.child ? 0.97 : 1), L.h * (L.child ? 0.92 : 1));
   }
@@ -296,26 +301,27 @@ export class ArcherRig {
     const dir = new THREE.Vector3(0, Math.sin(pitch), -Math.cos(pitch));
     this.head.rotation.set(pitch * 0.7, 0, -(this.headTilt || 0));
     this.tails.forEach((p, i) => { p.rotation.x = 0.35 + 0.12 * Math.sin(t * 2.3 + i) + Math.min(0.6, wind * 0.05); p.rotation.z = 0.12 * Math.sin(t * 1.7 + i * 2); });
-    const LS = new THREE.Vector3(0, 1.43, -0.17), RS = new THREE.Vector3(0, 1.43, 0.17);
+    const k = this.arm || 1, w = this.shW || 0.17;
+    const LS = new THREE.Vector3(0, 1.43, -w), RS = new THREE.Vector3(0, 1.43, w);
     const up = new THREE.Vector3(0, Math.cos(pitch), Math.sin(pitch)).applyAxisAngle(dir, -0.08);
 
     // bow arm along the aim, elbow rolled slightly out and down
-    const anchor0 = new THREE.Vector3(0.05, -0.075, -0.05).applyEuler(this.head.rotation).add(this.head.position);
+    const anchor0 = new THREE.Vector3(0.05, -0.075, -0.05).multiply(this.head.scale).applyEuler(this.head.rotation).add(this.head.position);
     // the bow hand sits on the line from the anchor along the aim, so the arrow is level with the eye line, not dipping
-    let wristL = anchor0.clone().addScaledVector(dir, 0.5);
-    if (wristL.distanceTo(LS) > 0.535) wristL = LS.clone().add(wristL.sub(LS).setLength(0.535));
-    const L = solveIK(LS, wristL, 0.29, 0.25, new THREE.Vector3(0.4, -1, 0));
+    let wristL = anchor0.clone().addScaledVector(dir, 0.5 * k);
+    if (wristL.distanceTo(LS) > 0.535 * k) wristL = LS.clone().add(wristL.sub(LS).setLength(0.535 * k));
+    const L = solveIK(LS, wristL, 0.29 * k, 0.25 * k, new THREE.Vector3(0.4, -1, 0));
     this.L.up(LS, L.elbow); this.L.fore(L.elbow, L.hand);
     aimHand(this.lHand, L.hand, up.clone().multiplyScalar(-0.2).add(dir), new THREE.Vector3(1, 0, 0));
     const grip = L.hand.clone().addScaledVector(dir, 0.07);
 
     // drawing hand: from the string to the anchor under the right cheek
     const d = drawing ? draw : 0;
-    const anchor = new THREE.Vector3(0.05, -0.075, -0.05).applyEuler(this.head.rotation).add(this.head.position);
+    const anchor = new THREE.Vector3(0.05, -0.075, -0.05).multiply(this.head.scale).applyEuler(this.head.rotation).add(this.head.position);
     const atString = grip.clone().addScaledVector(dir, -0.17);
-    const rest = new THREE.Vector3(0.05, 0.96, 0.24);
+    const rest = new THREE.Vector3(0.05, 1.43 - 0.47 * k, w + 0.07);
     const wristR = drawing ? atString.clone().lerp(anchor, d).addScaledVector(dir, -0.05) : rest;
-    const R = solveIK(RS, wristR, 0.29, 0.25, drawing ? new THREE.Vector3(-0.8, 0.4, 0.5) : new THREE.Vector3(-0.3, 0, 1));
+    const R = solveIK(RS, wristR, 0.29 * k, 0.25 * k, drawing ? new THREE.Vector3(-0.8, 0.4, 0.5) : new THREE.Vector3(-0.3, 0, 1));
     if (drawing) {
       // at full draw the forearm lies along the arrow and the elbow sits behind, at arrow height, a little away from the body
       const behind = R.hand.clone().addScaledVector(dir, -0.25).add(new THREE.Vector3(-0.07, 0.02, 0));
