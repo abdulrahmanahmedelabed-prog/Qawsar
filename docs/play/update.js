@@ -1,6 +1,6 @@
 // "Check for updates": the web page refreshes its offline cache; the Windows and phone apps
 // compare their own version with the site's and offer the download page.
-export const VERSION = '0.9.26';
+export const VERSION = '0.9.27';
 const SITE = 'https://abdulrahmanahmedelabed-prog.github.io/Qawsar/';
 const RELEASES = 'https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest';
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
