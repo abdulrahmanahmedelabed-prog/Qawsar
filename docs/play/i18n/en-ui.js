@@ -259,4 +259,5 @@ export default [
   ['سرعة الإعادة ×', 'Replay speed ×'], ['✋ إرخاء دون إطلاق', '✋ Let down (no shot)'], ['أرخيت الوتر دون إطلاق', 'You let the string down without shooting'],
   ['بطاقة الرامي: المسافة والريح والتجمّع (C)', "Archer's card: range, wind & grouping (C)"],
   ['تحقق من التحديث', 'Check for updates'],
+  ['المبارزة وسباق الرماية', 'Duels & archery race'],
 ];

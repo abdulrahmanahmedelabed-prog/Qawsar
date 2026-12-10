@@ -1,6 +1,7 @@
 // قوسر — ميدان الرماية (نموذج أولي للويب + WebXR)
 import * as THREE from 'three';
 import { tr, LANG, isAr, setLang, startDomTranslation } from './i18n/i18n.js';
+import * as DU from './duel.js';
 import { CameraAR, startWebXR, explainARError } from './ar.js';
 import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
@@ -21,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.24';
+const APP_VERSION = '0.9.25';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1395,6 +1396,8 @@ function updateLessonBar() {
   requestAnimationFrame(() => { if (!bar.hidden) document.body.style.setProperty('--bar-bottom', bar.getBoundingClientRect().bottom + 'px'); });
   if (challenge) {
     const n = challenge.shots.length, total = challenge.ps.reduce((a, b) => a + b, 0);
+    const du = challenge.duel;
+    if (du) { $('lessonText').textContent = isAr ? `${du.tour ? `السباق ${du.tour.round + 1}/4 · ` : ''}${du.m.ar} · السهم ${Math.min(n + 1, 6)}/6 · أنت ${total} · ${du.o.ar} ${du.os.reduce((a, b) => a + b, 0)}` : `${du.tour ? `Race ${du.tour.round + 1}/4 · ` : ''}${du.m.en} · arrow ${Math.min(n + 1, 6)}/6 · you ${total} · ${du.o.en} ${du.os.reduce((a, b) => a + b, 0)}`; return; }
     $('lessonText').textContent = `تحدٍّ: السهم ${Math.min(n + 1, CH.ARROWS_PER_ROUND)}/${CH.ARROWS_PER_ROUND} · المجموع ${total}` + (challenge.vs ? ` · خصمك ${challenge.vs.s}` : '');
     return;
   }
@@ -1604,9 +1607,73 @@ function startChallenge(vs) {
   updateLessonBar();
   showToast(vs ? `تحدّي ${vs.n || 'صديقك'}: ${vs.s} نقطة. ستة أسهم!` : 'ستة أسهم. يُسجَّل كل سهم في الرمز');
 }
+// ───────────────────────────── duels and the archery race ─────────────────────────────
+const duelStats = () => ({ wins: 0, losses: 0, medals: 0, beaten: 0, ...store.get('duel', {}) });
+const oppName = (o) => (isAr ? o.ar : o.en);
+function openDuels() {
+  $('menu').hidden = true;
+  if (arMode) { showToast(isAr ? 'المبارزة تُلعب في الميدان العادي' : 'Duels are played on the normal range'); return; }
+  const st = duelStats(), ar = isAr, nt = DU.nextTitle(st.wins);
+  const body = (ar
+    ? `لقبك: ${DU.titleOf(st.wins, true)} · انتصارات ${st.wins} · خسارات ${st.losses} · أوسمة السباق ${st.medals}${nt ? `\nاللقب التالي «${nt[1]}» بعد ${nt[0] - st.wins === 1 ? 'انتصار واحد' : `${nt[0] - st.wins} انتصارات`}.` : ''}\n\nستة أسهم لكل منكما بالتناوب، والأعلى مجموعاً يفوز. لا رهان ولا مال: الجائزة لقب ووسام، كالسَّبَق المشروع في الرماية.\nالمبارزة: اختر خصماً تغلّبت على من قبله.\nسباق الرماية: أربع جولات متتالية، تخرج إن خسرت جولة، ومن يُتمّها ينال وسام السباق.`
+    : `Title: ${DU.titleOf(st.wins, false)} · wins ${st.wins} · losses ${st.losses} · race medals ${st.medals}${nt ? `\nNext title "${nt[2]}" after ${nt[0] - st.wins} more wins.` : ''}\n\nSix arrows each, in turn; the higher total wins. No wagers and no money: the prize is a title and a medal.\nDuel: pick an opponent once you have beaten the one before.\nArchery race: four rounds in a row; lose one and you are out; finish it for a race medal.`);
+  const btns = [[ar ? 'سباق الرماية (4 جولات)' : 'Archery race (4 rounds)', () => pickMode((m) => startDuel(DU.raceBracket(st.beaten)[0], m, { round: 0, ids: DU.raceBracket(st.beaten) })), true]];
+  DU.OPPONENTS.forEach((o, i) => {
+    if (i > st.beaten) return;
+    btns.push([`${oppName(o)} · ${o.d} ${ar ? 'م' : 'm'}${i < st.beaten ? ' ✓' : ''}`, () => pickMode((m) => startDuel(o.id, m, null))]);
+  });
+  btns.push([ar ? 'إغلاق' : 'Close', null]);
+  showPanel(ar ? 'المبارزة وسباق الرماية' : 'Duels & archery race', body, btns);
+}
+function pickMode(go) {
+  const st = duelStats(), ar = isAr;
+  const btns = DU.MODES.map((m) => {
+    const open = st.wins >= m.need;
+    return [open ? (ar ? m.ar : m.en) : `🔒 ${ar ? m.ar : m.en} (${ar ? `بعد ${m.need} انتصارات` : `after ${m.need} wins`})`, open ? () => go(m.id) : () => pickMode(go), m.need === 0];
+  });
+  showPanel(ar ? 'اختر الميدان' : 'Choose the range', ar ? 'كل ميدان مهارة: الريح العاصفة تعلّم قراءة الريح، والهدف المتحرك يعلّم التقدير أمام الهدف، والفرس يعلّم الرمي وأنت تعدو.' : 'Each range is a skill: the gale teaches reading wind, the moving target teaches leading, the horse teaches shooting at a gallop.', [...btns, [ar ? 'رجوع' : 'Back', openDuels]]);
+}
+function startDuel(oppId, modeId, tour) {
+  const o = DU.OPPONENTS.find((x) => x.id === oppId), m = DU.MODES.find((x) => x.id === modeId);
+  startChallenge(null);
+  if (!challenge) return;
+  Object.assign(S, { distance: o.d, ...m.setup });
+  syncControls(); applyMech(m.mech || {}); refreshSpecs(); quiverLeft = END_ARROWS;
+  challenge.duel = { o, m, tour, os: [] };
+  updateLessonBar();
+  showToast(isAr ? `${tour ? `سباق الرماية · الجولة ${tour.round + 1}/4 · ` : ''}مبارزة ${o.ar} على ${S.distance} م. ابدأ أنت.` : `${tour ? `Race round ${tour.round + 1}/4 · ` : ''}Duel with ${o.en} at ${S.distance} m. You shoot first.`);
+}
+function duelArrow() {
+  const d = challenge.duel, v = DU.oppArrow(d.o, d.m);
+  d.os.push(v);
+  setTimeout(() => showToast(isAr ? `${d.o.ar} يرمي… ${v ? `${v} نقاط` : 'أخطأ!'}` : `${d.o.en} shoots… ${v ? `${v} points` : 'a miss!'}`), 1700);
+}
+function endDuel(c) {
+  const d = c.duel, me = c.ps.reduce((a, b) => a + b, 0), him = d.os.reduce((a, b) => a + b, 0);
+  const st = duelStats(), ar = isAr, won = me > him, tie = me === him;
+  if (won) { st.wins++; const i = DU.OPPONENTS.indexOf(d.o); if (i >= st.beaten) st.beaten = Math.min(DU.OPPONENTS.length - 1, i + 1); }
+  else if (!tie) st.losses++;
+  const before = DU.titleOf(st.wins - (won ? 1 : 0), ar), after = DU.titleOf(st.wins, ar);
+  let title = won ? (ar ? 'فزت!' : 'You won!') : tie ? (ar ? 'تعادل' : 'A tie') : (ar ? 'فاز خصمك' : 'Your opponent won');
+  const lines = [ar ? `أنت ${me} · ${d.o.ar} ${him}` : `You ${me} · ${d.o.en} ${him}`, ar ? `سهامك: ${c.ps.join('، ')}\nسهامه: ${d.os.join('، ')}` : `Yours: ${c.ps.join(', ')}\nTheirs: ${d.os.join(', ')}`];
+  if (before !== after) lines.push(ar ? `🏅 لقب جديد: ${after}` : `🏅 New title: ${after}`);
+  const btns = [];
+  if (d.tour) {
+    if (won && d.tour.round === 3) { st.medals++; title = ar ? 'أتممت سباق الرماية!' : 'You finished the archery race!'; lines.push(ar ? `🥇 نلت وسام السباق (${st.medals}).` : `🥇 Race medal earned (${st.medals}).`); }
+    else if (won) { const t = { ...d.tour, round: d.tour.round + 1 }; btns.push([ar ? `الجولة ${t.round + 1}: ${DU.OPPONENTS.find((x) => x.id === t.ids[t.round]).ar}` : `Round ${t.round + 1}`, () => startDuel(t.ids[t.round], d.m.id, t), true]); }
+    else if (tie) btns.push([ar ? 'رمية فاصلة: أعد الجولة' : 'Shoot-off: replay the round', () => startDuel(d.o.id, d.m.id, d.tour), true]);
+    else lines.push(ar ? 'خرجت من السباق هذه المرة. تدرّب وعُد.' : 'You are out of this race. Train and come back.');
+  } else btns.push([ar ? 'مبارزة أخرى' : 'Another duel', openDuels, true]);
+  store.set('duel', st);
+  sfx.chime(won ? 3 : tie ? 1 : 0);
+  showPanel(title, lines.join('\n'), [...btns, [ar ? 'إغلاق' : 'Close', null]]);
+}
+$('duelBtn').addEventListener('click', openDuels);
+
 function challengeRecord(pts) {
   if (!challenge) return;
   challenge.ps.push(pts);
+  if (challenge.duel) duelArrow();
   updateLessonBar();
   if (challenge.ps.length >= CH.ARROWS_PER_ROUND) setTimeout(() => endChallenge(true), 1500);
 }
@@ -1616,6 +1683,7 @@ function endChallenge(completed) {
   challenge = null;
   Object.assign(S, c.saved); save(); syncControls(); applyMech({}); refreshSpecs(); updateLessonBar();
   if (!completed) return;
+  if (c.duel) { endDuel(c); return; }
   const cfg = { ...c.cfg, shots: c.shots, ps: c.ps, s: c.ps.reduce((a, b) => a + b, 0) };
   const code = CH.encode(cfg);
   const check = CH.verify(cfg);
