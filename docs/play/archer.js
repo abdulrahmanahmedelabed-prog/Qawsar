@@ -168,12 +168,17 @@ export class ArcherRig {
     hijab.add(latheOpen([[0.118, 0.04], [0.12, -0.02], [0.112, -0.09], [0.1, -0.15], [0.11, -0.2]], M.hijab, 0.85));
     const chin = sphM(0.112, 2.05, Math.PI - 2.05, M.hijab); chin.scale.set(0.95, 1.2, 1.05); chin.position.y = -0.01; hijab.add(chin);
     // the khimar drapes over shoulders and chest (body-space, so it does not pitch with the head)
-    const drape = new THREE.Group(); g.add(drape); this.drape = drape;
-    const cape = lathe([[0.07, 1.58], [0.12, 1.55], [0.18, 1.5], [0.215, 1.43], [0.23, 1.35], [0.232, 1.26], [0.226, 1.2]], M.hijab);
-    cape.scale.set(0.82, 1, 1); drape.add(cape);
-    // longer panel down the back (−x), tapering and flaring slightly at the hem
-    const back = outlined(new THREE.Mesh(new THREE.LatheGeometry([[0.2, 1.42], [0.226, 1.3], [0.232, 1.18], [0.236, 1.08], [0.25, 1.0]].map(([r, y]) => new THREE.Vector2(r, y)), 24, Math.PI * 1.22, Math.PI * 0.56), M.hijab));
-    back.scale.set(0.84, 1, 0.82); drape.add(back);
+    // one smooth cloth surface: bell profile from the neck over the shoulders; short at the chest (+x), long down the back (−x)
+    const NU = 64, NV = 24, dg = new THREE.PlaneGeometry(1, 1, NU, NV), pa = dg.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      const u = pa.getX(i) + 0.5, v = 0.5 - pa.getY(i), phi = u * Math.PI * 2;
+      const back = (1 - Math.sin(phi)) / 2, bs = back * back * (3 - 2 * back);
+      const yEnd = 1.21 - 0.2 * bs + 0.012 * Math.sin(phi * 7) * v;
+      const r = 0.075 + 0.165 * Math.sin(Math.min(1, v * 1.7) * Math.PI / 2) + 0.022 * v * v * bs;
+      pa.setXYZ(i, r * Math.sin(phi) * 0.84, 1.585 + (yEnd - 1.585) * v, r * Math.cos(phi));
+    }
+    dg.computeVertexNormals();
+    const drape = new THREE.Mesh(dg, M.hijab); drape.castShadow = true; g.add(drape); this.drape = drape;
     // ghutra + agal for the elder
     M.ghutra = toon('#f2efe6', { side: THREE.DoubleSide });
     const ghutra = new THREE.Group(); head.add(ghutra); this.ghutra = ghutra;
@@ -276,7 +281,7 @@ export class ArcherRig {
     this.belt.visible = this.sash.visible = !L.abaya;
     // abaya flares wider and longer; slim elders; children get a big head
     this.robe.scale.set(L.abaya ? 0.95 : L.slim ? 0.76 : 0.82, 1, L.abaya ? 1.12 : L.slim ? 0.95 : 1.02);
-    const hs = L.child ? 1.4 : 1;
+    const hs = L.child ? 1.3 : 1;
     this.arm = L.child ? 0.86 : 1; this.shW = L.child ? 0.145 : 0.17;
     this.head.scale.setScalar(hs); this.neck.scale.set(1 / hs, 1, 1 / hs);
     const st = L.stoop || 0;
