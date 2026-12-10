@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.20';
+const APP_VERSION = '0.9.21';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -37,7 +37,7 @@ const DEFAULTS = {
   bow: 'arabic', arrow: 'cane', drawWeight: 60,
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
-  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0, look: 'man', lefty: false, replaySpeed: 'auto',
+  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0, look: 'man', lefty: false, replaySpeed: 0.5,
   arPlace: 'indoor', ceiling: 2.7, roomWidth: 4, power: 'auto',
 };
 // the archer's own bow from the bow lab, usable in the range
@@ -965,8 +965,7 @@ function startReplay() {
   if (!lastFlight || phase !== 'idle') return;
   const duration = lastFlight.path.length / 240;
   // speed from the settings; "auto" plays at least half speed, sped up so a long flight lasts about 4 s
-  const rs = S.replaySpeed || 'auto';
-  replay = { t: 0, speed: rs === 'auto' ? Math.max(0.5, duration / 4) : Number(rs) || 0.5, live: targetPose(), same: lastFlight.obj === T.obj }; // the target is posed only if it is still the one that was shot at
+  replay = { t: 0, speed: Math.min(2, Math.max(0.05, Number(S.replaySpeed) || 0.5)), live: targetPose(), same: lastFlight.obj === T.obj }; // the target is posed only if it is still the one that was shot at
   if (replay.same) setTargetPose(lastFlight.tpath?.[0]);
   camera.position.copy(EYE); // the chase camera starts at the archer and glides after the arrow
   phase = 'replay';
@@ -1128,7 +1127,8 @@ bindCheck('tasmiyaIn', 'tasmiya');
 bindSelect('backstopSel', 'backstop', Number);
 bindSelect('powerSel', 'power');
 bindSelect('lookSel', 'look');
-bindSelect('replaySpeedSel', 'replaySpeed');
+if (!(Number(S.replaySpeed) > 0)) S.replaySpeed = 0.5; // older saved value ('auto' etc.)
+bindRange('replaySpeedIn', 'replaySpeedOut', 'replaySpeed');
 bindCheck('leftyIn', 'lefty');
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
@@ -1172,7 +1172,19 @@ function updateDrawUI() {
   $('drawLabel').textContent = phase === 'drawing'
     ? (draw >= md - 0.01 ? (hold > 4.5 && S.sway && S.bow !== 'crossbow' ? 'يدك تتعب! أطلق الآن' : `اكتمل السحب ${hold.toFixed(1)} ث، ارفع للإطلاق`) : `السحب ${Math.round(draw * 100)}%`)
     : arMode ? 'المس الشاشة مطوّلاً للسحب، وصوّب بتحريك الجوال، وارفع للإطلاق' : 'اضغط مطوّلاً للسحب، حرّك للتصويب، ارفع إصبعك للإطلاق';
+  $('letdownBtn').hidden = phase !== 'drawing';
 }
+
+// Let down: ease the string back without shooting (button with a second finger, Esc, or right-click)
+function cancelDraw() {
+  if (phase !== 'drawing') return;
+  phase = 'idle'; draw = 0; hold = 0; pointerId = null;
+  showToast('أرخيت الوتر دون إطلاق');
+  updateDrawUI();
+}
+$('letdownBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cancelDraw(); });
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && phase === 'drawing') { e.preventDefault(); cancelDraw(); } });
+addEventListener('contextmenu', (e) => { if (phase === 'drawing') { e.preventDefault(); cancelDraw(); } });
 
 function updateHUD() {
   const w = currentWind();

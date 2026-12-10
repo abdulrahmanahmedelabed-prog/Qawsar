@@ -256,3 +256,5 @@ footer a { word-break: break-all; }
 .tgt-mark.edge::before { content: ''; position: absolute; inset: 5px; background: #f0c46a; clip-path: polygon(100% 50%, 0 0, 22% 50%, 0 100%); transform: rotate(var(--rot)); filter: drop-shadow(0 0 3px #000); }
 @keyframes tgtPulse { 50% { transform-origin: center; opacity: .55; } }
 #zoomBtn.on { background: #f0c46a; color: #1b140a; }
+/* let down without shooting: reachable with a second finger while the first holds the draw */
+.letdown { position: fixed; z-index: 6; inset-inline-start: 12px; bottom: 50%; background: rgba(120,40,30,.92); color: #fff; border: 1px solid #e0664f; min-height: 52px; padding: 8px 16px; font-weight: 700; }

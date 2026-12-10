@@ -49,6 +49,7 @@
 
     <!-- bottom controls -->
     <div id="tgtMark" class="tgt-mark" hidden></div>
+    <button id="letdownBtn" class="btn letdown" hidden>✋ إرخاء دون إطلاق</button>
     <footer class="hud-bottom">
       <div class="draw-meter" aria-label="مقدار السحب"><div id="drawFill"></div><span id="drawLabel">اضغط مطوّلاً للسحب، حرّك للتصويب، ارفع إصبعك للإطلاق</span></div>
       <div class="btn-row main-row">
@@ -176,14 +177,8 @@
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
         <label><input type="checkbox" id="pipIn" checked> نافذة كاميرا السهم أثناء الطيران</label>
-        <label>سرعة الإعادة
-          <select id="replaySpeedSel">
-            <option value="auto">تلقائية (نحو 4 ثوانٍ)</option>
-            <option value="1">بالسرعة الحقيقية</option>
-            <option value="0.5">نصف السرعة</option>
-            <option value="0.25">ربع السرعة</option>
-            <option value="0.1">بطيئة جداً (عُشر السرعة)</option>
-          </select></label>
+        <label>سرعة الإعادة ×<output id="replaySpeedOut"></output>
+          <input type="range" id="replaySpeedIn" min="0.05" max="2" step="0.05" value="0.5"></label>
         <label>شكل الرامي وصوته
           <select id="lookSel">
             <option value="man">رجل</option>
