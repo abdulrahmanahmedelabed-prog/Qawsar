@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.22';
+const APP_VERSION = '0.9.23';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -2180,6 +2180,112 @@ startDomTranslation();
 $('langSel').value = LANG;
 $('langSel').addEventListener('change', (e) => setLang(e.target.value));
 renderer.setAnimationLoop(loop);
+// ───────────────────────────── archer's card: range, distance table, sight marks, grouping ─────────────────────────────
+function cardTable() {
+  const b = bow(), a = arrow(), L = P.launch(b, a, maxDrawFor(b), env());
+  const still = P.flightParams(a, { ...env(), wind: { x: 0, y: 0, z: 0 } });
+  const side = P.flightParams(a, { ...env(), wind: { x: 1, y: 0, z: 0 } });
+  const O = { ...SHOT_ORIGIN }, ty = 1.3, rows = [];
+  for (const d of [10, 15, 20, 30, 40, 50, 60, 70, 90]) {
+    const p = P.solvePitch(O, L.speed, still, d, ty);
+    if (p == null) break;
+    const r0 = P.simulate(O, P.aimVector(0, p), L.speed, still, { untilRange: d, sampleEvery: 1e9, maxTime: 30 });
+    const r1 = P.simulate(O, P.aimVector(0, p), L.speed, side, { untilRange: d, sampleEvery: 1e9, maxTime: 30 });
+    const over = (Math.tan(p * DEG) - (ty - O.y) / d) * d * 100;
+    rows.push({ d, p, t: r0.end.t ?? r0.t ?? 0, over, drift: Math.abs(r1.end.x - r0.end.x) * 100 });
+  }
+  return rows;
+}
+function trajPaths(d) {
+  const b = bow(), a = arrow(), O = { ...SHOT_ORIGIN }, ty = 1.3;
+  const out = [];
+  const L0 = P.launch(b, a, maxDrawFor(b), env()), still = P.flightParams(a, { ...env(), wind: { x: 0, y: 0, z: 0 } });
+  const p = P.solvePitch(O, L0.speed, still, d, ty);
+  if (p == null) return { p: null, out };
+  const run = (speed, params, pp) => P.simulate(O, P.aimVector(0, pp), speed, params, { untilRange: d * 1.15, sampleEvery: 4, maxTime: 30 }).points.map((q) => [-(q.z ?? q[2]) , q.y ?? q[1]]);
+  out.push({ col: '#1a7f37', pts: run(L0.speed, still, p), k: 'full' });
+  const L1 = P.launch(b, a, maxDrawFor(b) * 0.92, env());
+  out.push({ col: '#c0392b', pts: run(L1.speed, still, p), k: 'short' });
+  const head = P.flightParams(a, { ...env(), wind: { x: 0, y: 0, z: 5 } });
+  out.push({ col: '#2b6cd6', pts: run(L0.speed, head, p), k: 'head' });
+  return { p, out };
+}
+function cardSvg(rows, face) {
+  const ar = isAr, W = 360, d = Math.max(5, T.dist || S.distance), tp = trajPaths(d);
+  tp.out.reverse();
+  const all = tp.out.flatMap((o) => o.pts.filter((q) => q[0] <= d * 1.15)), X = d * 1.15;
+  const minY = Math.min(0.6, ...all.map((q) => q[1])) - 0.1, maxY = Math.max(2.0, ...all.map((q) => q[1])) + 0.1;
+  const gx = (x) => 20 + (x / X) * (W - 40), gy = (y) => 165 - ((y - minY) / (maxY - minY)) * 135;
+  let s = `<rect width="${W}" height="190" fill="#f6efe0"/>` + (minY <= 0 ? `<line x1="20" y1="${gy(0)}" x2="${W - 20}" y2="${gy(0)}" stroke="#8a6d3b" stroke-width="2"/>` : '');
+  s += `<line x1="${gx(0)}" y1="${gy(SHOT_ORIGIN.y)}" x2="${gx(d)}" y2="${gy(1.3)}" stroke="#555" stroke-dasharray="5 4"/>`;
+  s += `<rect x="${gx(d) - 3}" y="${gy(1.3 + 0.61)}" width="6" height="${gy(1.3 - 0.61) - gy(1.3 + 0.61)}" fill="#d63b2b"/>`;
+  for (const o of tp.out) s += `<polyline fill="none" stroke="${o.col}" stroke-width="2.5" points="${o.pts.filter((q) => q[0] <= X).map((q) => `${gx(q[0]).toFixed(1)},${gy(q[1]).toFixed(1)}`).join(' ')}"/>`;
+  const lab = ar ? [['#1a7f37', 'سحب كامل'], ['#c0392b', 'سحب ناقص 8%'], ['#2b6cd6', 'ريح أمامية 5 م/ث']] : [['#1a7f37', 'full draw'], ['#c0392b', 'draw 8% short'], ['#2b6cd6', '5 m/s headwind']];
+  lab.forEach(([c, t], i) => { s += `<rect x="${24 + i * 112}" y="8" width="12" height="12" fill="${c}"/><text x="${40 + i * 112}" y="18" font-size="11" fill="#222">${t}</text>`; });
+  s += `<text x="${W / 2}" y="186" font-size="11" text-anchor="middle" fill="#444">${ar ? `مسار السهم من الجانب حتى ${d} م (الخط المتقطع خط النظر)` : `Arrow path from the side to ${d} m (dashed: line of sight)`}</text>`;
+  // the table
+  let y = 215;
+  const head = ar ? ['المسافة', 'الزاوية', 'التصويب فوق المركز', 'الزمن', 'ريح 1 م/ث'] : ['Range', 'Angle', 'Aim above centre', 'Time', 'Drift/1 m/s'];
+  const cx = [30, 90, 175, 265, 325];
+  s += `<rect y="195" width="${W}" height="${30 + rows.length * 20}" fill="#fff"/>`;
+  head.forEach((h, i) => { s += `<text x="${cx[i]}" y="${y}" font-size="11" font-weight="bold" text-anchor="middle" fill="#7a4b12">${h}</text>`; });
+  for (const r of rows) {
+    y += 20;
+    if (r.d === S.distance) s += `<rect x="0" y="${y - 14}" width="${W}" height="19" fill="#fde9b5"/>`;
+    [`${r.d} ${ar ? 'م' : 'm'}`, `${r.p.toFixed(1)}°`, `${r.over.toFixed(0)} ${ar ? 'سم' : 'cm'}`, `${r.t.toFixed(2)} ${ar ? 'ث' : 's'}`, `${r.drift.toFixed(0)} ${ar ? 'سم' : 'cm'}`]
+      .forEach((v, i) => { s += `<text x="${cx[i]}" y="${y}" font-size="12" text-anchor="middle" fill="#222">${v}</text>`; });
+  }
+  y += 20;
+  let H = y;
+  if (face.length) { s += `<g transform="translate(20 ${y})">${groupInner(face)}</g>`; H = y + 330; }
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" direction="ltr" font-family="sans-serif">${s}</svg>`);
+}
+function groupInner(face) {
+  return groupSvg(face, true);
+}
+function groupSvg(face, inner) {
+  const R = 0.61, sc = 140 / R, c = 160;
+  const rings = ['#fff', '#fff', '#222', '#222', '#2b7bd6', '#2b7bd6', '#d63b2b', '#d63b2b', '#f2c21b', '#f2c21b']
+    .map((col, i) => `<circle cx="${c}" cy="${c}" r="${(140 * (10 - i)) / 10}" fill="${col}" stroke="#888" stroke-width="0.6"/>`).join('');
+  const dots = face.map((h) => `<circle cx="${c + h.dx * sc}" cy="${c - h.dy * sc}" r="6" fill="#0b0" stroke="#fff" stroke-width="2"/>`).join('');
+  let mean = '';
+  if (face.length) {
+    const mx = face.reduce((s, h) => s + h.dx, 0) / face.length, my = face.reduce((s, h) => s + h.dy, 0) / face.length;
+    mean = `<path d="M${c + mx * sc - 10} ${c - my * sc}h20M${c + mx * sc} ${c - my * sc - 10}v20" stroke="#f0f" stroke-width="4"/>`;
+  }
+  if (inner) return `<rect width="320" height="320" fill="#e9dcc0"/>${rings}${dots}${mean}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><rect width="320" height="320" fill="#e9dcc0"/>${rings}${dots}${mean}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function openCard() {
+  $('menu').hidden = true;
+  const ar = isAr, L = [];
+  const live = !(lesson && (mech.hideDist || mech.perShot || mech.distRange));
+  L.push(live ? (ar ? `📏 المسافة إلى الهدف الآن: ${T.dist} م` : `📏 Range to target now: ${T.dist} m`) : (ar ? '📏 قياس المسافة مخفي في هذا الدرس.' : '📏 The rangefinder is off in this lesson.'));
+  const w = currentWind();
+  L.push(mech.hideWind ? (ar ? '🌬 الريح: اقرأها من الكمّ والأعشاب.' : '🌬 Wind: read it from the socks and grass.') : (ar ? `🌬 الريح الآن ${w.speed.toFixed(1)} م/ث` : `🌬 Wind now ${w.speed.toFixed(1)} m/s`));
+  L.push('', ar ? `بطاقة المسافات (${P.BOWS[S.bow].name}، سحب كامل، هدف بارتفاع 1.3 م):` : 'Distance card (this bow, full draw, target centre 1.3 m high):');
+  L.push(ar ? 'في الرسم: مسار السهم من الجانب، ثم الجدول، ثم تجمّع سهامك.' : 'Below: the arrow path from the side, the table, then your grouping.');
+  const face = history.filter((h) => h.dx !== undefined && h.dist === S.distance).slice(-12);
+  L.push('');
+  if (face.length < 3) L.push(ar ? `🎯 تجمّع السهام: ارمِ ${3 - face.length} على الأقل على وجه هدف من ${S.distance} م ليظهر التحليل.` : `🎯 Grouping: shoot at least ${3 - face.length} more at a target face from ${S.distance} m to see it.`);
+  else {
+    const mx = face.reduce((s, h) => s + h.dx, 0) / face.length, my = face.reduce((s, h) => s + h.dy, 0) / face.length;
+    const spread = Math.sqrt(face.reduce((s, h) => s + (h.dx - mx) ** 2 + (h.dy - my) ** 2, 0) / face.length);
+    const cm = (v) => Math.abs(v * 100).toFixed(0);
+    L.push(ar ? `🎯 آخر ${face.length} سهام على ${S.distance} م: قطر التجمّع ≈ ${cm(spread * 2)} سم، ومركزه ${cm(my)} سم ${my >= 0 ? 'أعلى' : 'أسفل'} و${cm(mx)} سم ${mx >= 0 ? 'يميناً' : 'يساراً'}.`
+      : `🎯 Last ${face.length} arrows at ${S.distance} m: group ≈ ${cm(spread * 2)} cm wide, centred ${cm(my)} cm ${my >= 0 ? 'high' : 'low'} and ${cm(mx)} cm ${mx >= 0 ? 'right' : 'left'}.`);
+    const fix = [];
+    if (Math.abs(my) > 0.05) fix.push(ar ? `صوّب ${my > 0 ? 'أخفض' : 'أعلى'} بنحو ${cm(my)} سم` : `aim ${cm(my)} cm ${my > 0 ? 'lower' : 'higher'}`);
+    if (Math.abs(mx) > 0.05) fix.push(ar ? `و${mx > 0 ? 'يساراً' : 'يميناً'} بنحو ${cm(mx)} سم` : `and ${cm(mx)} cm ${mx > 0 ? 'left' : 'right'}`);
+    L.push(fix.length ? (ar ? 'التصحيح: ' : 'Correction: ') + fix.join(' ') + '.' : (ar ? 'مركز تجمّعك على المركز، أحسنت. اعمل على تضييقه.' : 'Your group is centred. Now make it tighter.'));
+    if (spread > 0.2) L.push(ar ? 'التجمّع واسع: ثبّت نقطة الارتكاز وأطلق خلال 2–4 ثوانٍ.' : 'Wide group: keep the same anchor and release within 2–4 s.');
+  }
+  showPanel(ar ? 'بطاقة الرامي' : "Archer's card", L.join('\n'), [[ar ? 'إغلاق' : 'Close', null, true]], { image: cardSvg(cardTable(), face) });
+}
+$('cardBtn').addEventListener('click', openCard);
+addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) openCard(); });
+
 // test/demo hook: aim exactly at the face centre or the animal's vitals, wind included
 function autoAim() {
   const o = T.obj; if (!o) return null;
