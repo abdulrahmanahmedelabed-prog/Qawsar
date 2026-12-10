@@ -22,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.25';
+const APP_VERSION = '0.9.26';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -582,6 +582,10 @@ function releaseShot(originOverride, dirOverride) {
   const L = P.launch(b, a, shotDraw, env());
   const params = P.flightParams(a, { ...env(), wind: windWorld(w) });
   const origin = originOverride || { ...SHOT_ORIGIN };
+  if (!dirOverride) { // archer's paradox: a poorly spined shaft leaves a little off line
+    const py = P.paradoxYaw(b, a, S.drawWeight, !!S.lefty, shotDraw);
+    if (py) { const yy = Math.atan2(dir.x, -dir.z) / DEG + py, pp = Math.asin(Math.max(-1, Math.min(1, dir.y))) / DEG; dir = P.aimVector(yy, pp); }
+  }
   flight = {
     s: P.initialState(origin, dir, L.speed), params, path: [{ ...origin }], origin, dir, launch: L,
     draw: shotDraw, hold, wind: w, aimYaw: yaw + swayYaw, aimPitch: pitch + swayPitch, apex: origin.y,
@@ -716,7 +720,12 @@ function updateFlight(dt) {
     const hit = testHit(p0, p1);
     if (hit || f.s.t > 25 || -f.s.z > 2000) { land(hit || { kind: 'lost', point: p1.clone() }); return; }
   }
-  const v = new THREE.Vector3(f.s.vx, f.s.vy, f.s.vz);
+  // the shaft points along its own axis (turned into the wind), not along its path
+  const h = Math.hypot(f.s.vx, f.s.vz);
+  const v = f.s.ax !== undefined ? new THREE.Vector3(f.s.ax * h, f.s.vy, f.s.az * h) : new THREE.Vector3(f.s.vx, f.s.vy, f.s.vz);
+  // archer's paradox: the shaft snakes round the bow for the first few metres
+  const wob = 0.05 * (1 + 4 * Math.abs(P.paradoxYaw(bow(), arrow(), S.drawWeight))) * Math.exp(-f.s.t / 0.06) * Math.sin(f.s.t * 2 * Math.PI * 45);
+  if (S.bow !== 'crossbow') v.applyAxisAngle(Y_AXIS, wob);
   flyingArrow.position.set(f.s.x, f.s.y, f.s.z);
   flyingArrow.lookAt(flyingArrow.position.clone().add(v));
 }
@@ -930,6 +939,13 @@ function coach(hit, f, drift) {
   }
   if (f.hold > 4.5 && S.sway && S.bow !== 'crossbow') tips.push('أمسكت السحب طويلاً فزاد التعب والاهتزاز. أطلق خلال 2–4 ثوانٍ من اكتمال السحب.');
   if (f.draw < maxDrawFor(bow()) - 0.06) tips.push('لم تكمل السحب حتى نقطة الارتكاز، فخرج السهم أبطأ وسقط أكثر. اسحب حتى يمتلئ المؤشر.');
+  const spine = P.spineMatch(arrow(), S.drawWeight, bow());
+  if (spine !== 'ok' && Math.abs(hit.dx ?? 0) > 0.05) {
+    const off = Math.abs(Math.tan(P.paradoxYaw(bow(), arrow(), S.drawWeight, !!S.lefty) * DEG) * T.dist * 100).toFixed(0);
+    tips.push(spine === 'weak'
+      ? `هذا السهم ليّن (ضعيف الصلابة) على قوس ${S.drawWeight} رطلاً، فينثني حول المقبض أكثر من اللازم («مفارقة الرامي») ويخرج منحرفاً نحو ${off} سم على هذه المسافة. اختر سهماً أصلب أو قوساً أخف.`
+      : `هذا السهم أصلب من اللازم لقوس ${S.drawWeight} رطلاً، فلا ينثني حول المقبض كما ينبغي («مفارقة الرامي») ويخرج منحرفاً نحو ${off} سم على هذه المسافة. اختر سهماً أليَن أو قوساً أقوى.`);
+  }
   if (maxDrawFor(bow()) < 0.98) tips.push(`هذا القوس (${S.drawWeight} رطل) أقوى من طاقتك المريحة (${S.strength} رطل)، فلا تستطيع السحب الكامل. اختر قوساً أخف للتعلّم.`);
   const face = history.filter((h) => h.dx !== undefined && h.kind === T.kind && h.dist === S.distance).slice(-6);
   if (face.length >= 4) {
@@ -1601,7 +1617,7 @@ function startChallenge(vs) {
   syncControls(); applyMech({}); refreshSpecs();
   challenge = {
     saved, vs, shots: [], ps: [], t0: clock,
-    cfg: { v: 1, n: prof().name || '', bow: P.BOWS[S.bow].custom || S.bow === 'vsCustom' ? 'custom' : S.bow, dw: S.drawWeight, arrow: S.arrow, tg: S.target, d: S.distance, windSpeed: S.windSpeed, windFrom: S.windFrom, gust: !!S.gust, T: S.temperature, H: S.humidity, A: S.altitude, ...(P.BOWS[S.bow].custom || S.bow === 'vsCustom' ? CH.customForCode(P.BOWS[S.bow], P.ARROWS[S.arrow]) : {}) },
+    cfg: { v: 2, lf: !!S.lefty, n: prof().name || '', bow: P.BOWS[S.bow].custom || S.bow === 'vsCustom' ? 'custom' : S.bow, dw: S.drawWeight, arrow: S.arrow, tg: S.target, d: S.distance, windSpeed: S.windSpeed, windFrom: S.windFrom, gust: !!S.gust, T: S.temperature, H: S.humidity, A: S.altitude, ...(P.BOWS[S.bow].custom || S.bow === 'vsCustom' ? CH.customForCode(P.BOWS[S.bow], P.ARROWS[S.arrow]) : {}) },
   };
   $('hall').hidden = true; $('readout').hidden = true;
   updateLessonBar();
@@ -2354,6 +2370,9 @@ function openCard() {
   L.push(live ? (ar ? `📏 المسافة إلى الهدف الآن: ${T.dist} م` : `📏 Range to target now: ${T.dist} m`) : (ar ? '📏 قياس المسافة مخفي في هذا الدرس.' : '📏 The rangefinder is off in this lesson.'));
   const w = currentWind();
   L.push(mech.hideWind ? (ar ? '🌬 الريح: اقرأها من الكمّ والأعشاب.' : '🌬 Wind: read it from the socks and grass.') : (ar ? `🌬 الريح الآن ${w.speed.toFixed(1)} م/ث` : `🌬 Wind now ${w.speed.toFixed(1)} m/s`));
+  { const sm = P.spineMatch(arrow(), S.drawWeight, bow()), py = P.paradoxYaw(bow(), arrow(), S.drawWeight, !!S.lefty), cm20 = Math.abs(Math.tan(py * DEG) * 20 * 100).toFixed(0);
+    L.push(ar ? `🏹 صلابة السهم على قوسك (${S.drawWeight} رطلاً): ${sm === 'ok' ? 'مناسبة' : sm === 'weak' ? `ليّن، ينحرف ${py > 0 ? 'يميناً' : 'يساراً'} نحو ${cm20} سم على 20 م` : `صلب، ينحرف ${py > 0 ? 'يميناً' : 'يساراً'} نحو ${cm20} سم على 20 م`} («مفارقة الرامي»).`
+      : `🏹 Arrow spine for your ${S.drawWeight} lb bow: ${sm === 'ok' ? 'well matched' : `${sm}, goes ${cm20} cm ${py > 0 ? 'right' : 'left'} at 20 m`} (archer's paradox).`); }
   L.push('', ar ? `بطاقة المسافات (${P.BOWS[S.bow].name}، سحب كامل، هدف بارتفاع 1.3 م):` : 'Distance card (this bow, full draw, target centre 1.3 m high):');
   L.push(ar ? 'في الرسم: مسار السهم من الجانب، ثم الجدول، ثم تجمّع سهامك.' : 'Below: the arrow path from the side, the table, then your grouping.');
   const face = history.filter((h) => h.dx !== undefined && h.dist === S.distance).slice(-12);
@@ -2389,6 +2408,7 @@ function autoAim() {
     const r = P.simulate(O, P.aimVector(y, p), L.speed, params, { untilRange: -tp.z, sampleEvery: 1e9, maxTime: 30 });
     p -= (r.end.y - tp.y) / dist / DEG; y -= (r.end.x - tp.x) / dist / DEG;
   }
+  y -= P.paradoxYaw(b, a, S.drawWeight, !!S.lefty, maxDrawFor(b)); // releaseShot adds it back
   yaw = y; pitch = p;
   return { yaw: y, pitch: p };
 }

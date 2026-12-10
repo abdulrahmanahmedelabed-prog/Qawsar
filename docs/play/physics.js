@@ -18,16 +18,16 @@ const IN_TO_M = 0.0254;
  * friction and fletching dominate the drag.
  */
 export const ARROWS = {
-  carbonTarget: { name: 'كربون للأهداف', en: 'Carbon target', mass: 0.020, diameter: 0.0055, cd: 2.6 },
-  carbonHunt:   { name: 'كربون صيد برأس عريض', en: 'Carbon hunting', mass: 0.026, diameter: 0.0075, cd: 2.3 },
-  cane:         { name: 'قصب/خشب تقليدي', en: 'Traditional cane/wood', mass: 0.030, diameter: 0.0085, cd: 2.0 },
-  bamboo:       { name: 'خيزران خفيف', en: 'Light bamboo', mass: 0.026, diameter: 0.0080, cd: 1.9 },
-  flight:       { name: 'سهم مسافات (طيّار)', en: 'Flight arrow', mass: 0.020, diameter: 0.0070, cd: 1.4 },
-  war:          { name: 'سهم حرب ثقيل', en: 'Heavy war arrow', mass: 0.045, diameter: 0.0100, cd: 1.7 },
-  longbowWar:   { name: 'سهم القوس الطويل', en: 'Longbow war arrow', mass: 0.060, diameter: 0.0110, cd: 1.6 },
+  carbonTarget: { name: 'كربون للأهداف', en: 'Carbon target', mass: 0.020, diameter: 0.0055, cd: 2.6, spineFor: 40 },
+  carbonHunt:   { name: 'كربون صيد برأس عريض', en: 'Carbon hunting', mass: 0.026, diameter: 0.0075, cd: 2.3, spineFor: 55 },
+  cane:         { name: 'قصب/خشب تقليدي', en: 'Traditional cane/wood', mass: 0.030, diameter: 0.0085, cd: 2.0, spineFor: 65 },
+  bamboo:       { name: 'خيزران خفيف', en: 'Light bamboo', mass: 0.026, diameter: 0.0080, cd: 1.9, spineFor: 45 },
+  flight:       { name: 'سهم مسافات (طيّار)', en: 'Flight arrow', mass: 0.020, diameter: 0.0070, cd: 1.4, spineFor: 50 },
+  war:          { name: 'سهم حرب ثقيل', en: 'Heavy war arrow', mass: 0.045, diameter: 0.0100, cd: 1.7, spineFor: 80 },
+  longbowWar:   { name: 'سهم القوس الطويل', en: 'Longbow war arrow', mass: 0.060, diameter: 0.0110, cd: 1.6, spineFor: 85 },
   bolt:         { name: 'مقذوف القوس المستعرض', en: 'Crossbow bolt', mass: 0.026, diameter: 0.0090, cd: 1.6 },
-  siper:        { name: 'سهم المسافات العثماني (مع السِّبَر)', en: 'Ottoman flight arrow (siper)', mass: 0.016, diameter: 0.0062, cd: 1.0 },
-  toshiya:      { name: 'سهم الرواق الياباني', en: 'Tōshiya arrow', mass: 0.022, diameter: 0.0075, cd: 1.6 },
+  siper:        { name: 'سهم المسافات العثماني (مع السِّبَر)', en: 'Ottoman flight arrow (siper)', mass: 0.016, diameter: 0.0062, cd: 1.0, spineFor: 60 },
+  toshiya:      { name: 'سهم الرواق الياباني', en: 'Tōshiya arrow', mass: 0.022, diameter: 0.0075, cd: 1.6, spineFor: 45 },
 };
 
 /**
@@ -192,6 +192,28 @@ export function windAtHeight(wind, y, refHeight = 10, roughness = 0.03) {
 }
 
 /** Build the parameters the integrator needs. */
+const VANE_CN = 0.12; // effective cross-flow coefficient, tuned so a fletched arrow drifts ~20 % more than a point mass
+
+/**
+ * Archer's paradox: the shaft flexes round the bow on release. When its stiffness (spine)
+ * does not suit the draw weight it leaves a little off line. For a right-handed finger
+ * (Mediterranean) release a weak arrow goes right and a stiff one left; a thumb release
+ * rolls the string the other way, so the sides swap; a left-hander mirrors both; a
+ * crossbow's trigger has no paradox. Returns degrees of yaw (+ = right).
+ */
+export function paradoxYaw(bow, arrow, drawWeight = bow.drawWeight, lefty = false, drawFraction = 1) {
+  if (bow.release === 'trigger') return 0;
+  const ideal = arrow.spineFor ?? arrow.mass * 2000;
+  const m = Math.max(-1, Math.min(1, (drawWeight * Math.min(1, drawFraction) - ideal) / ideal));
+  return 0.6 * m * (bow.release === 'thumb' ? -1 : 1) * (lefty ? -1 : 1);
+}
+/** How well the arrow's spine suits the bow: 'ok', 'weak' or 'stiff'. */
+export function spineMatch(arrow, drawWeight, bow = {}) {
+  if (bow.release === 'trigger') return 'ok';
+  const ideal = arrow.spineFor ?? arrow.mass * 2000, m = (drawWeight - ideal) / ideal;
+  return m > 0.25 ? 'weak' : m < -0.25 ? 'stiff' : 'ok';
+}
+
 export function flightParams(arrow, env = {}) {
   const rho = airDensity(env.temperature ?? 15, env.humidity ?? 50, env.altitude ?? 0);
   const area = (Math.PI * arrow.diameter * arrow.diameter) / 4;
@@ -201,6 +223,11 @@ export function flightParams(arrow, env = {}) {
     wind: env.wind || { x: 0, y: 0, z: 0 },
     windProfile: env.windProfile !== false,
     rho,
+    // weathervaning: the fletching swings the shaft into the relative wind with time constant
+    // tau; until it lines up, the cross-flow on the shaft pushes the arrow sideways (yaw only)
+    vane: env.vane !== false,
+    kn: 0.5 * rho * VANE_CN * (arrow.length ?? 0.75) * arrow.diameter,
+    tau: arrow.tau ?? (arrow.cd < 1.5 ? 0.012 : 0.008),
   };
 }
 
@@ -213,12 +240,21 @@ function accel(px, py, pz, vx, vy, vz, p, out) {
   out[0] = -c * rx;
   out[1] = -G - c * ry;
   out[2] = -c * rz;
+  if (p.vane && p._ax !== undefined) {
+    const along = rx * p._ax + rz * p._az, px = rx - along * p._ax, pz = rz - along * p._az;
+    const cn = (p.kn * sp) / p.mass;
+    out[0] -= cn * px; out[2] -= cn * pz;
+  }
 }
 
 const _a = [0, 0, 0];
 /** One RK4 step. state = {x,y,z,vx,vy,vz}; mutated in place and returned. */
 export function step(s, dt, p) {
   const { x, y, z, vx, vy, vz } = s;
+  if (p.vane) {
+    if (s.ax === undefined) { const h = Math.hypot(vx, vz) || 1; s.ax = vx / h; s.az = vz / h; }
+    p._ax = s.ax; p._az = s.az;
+  }
   accel(x, y, z, vx, vy, vz, p, _a);
   const k1 = [vx, vy, vz, _a[0], _a[1], _a[2]];
   accel(x + k1[0] * dt / 2, y + k1[1] * dt / 2, z + k1[2] * dt / 2,
@@ -236,6 +272,12 @@ export function step(s, dt, p) {
   s.vx += (dt / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
   s.vy += (dt / 6) * (k1[4] + 2 * k2[4] + 2 * k3[4] + k4[4]);
   s.vz += (dt / 6) * (k1[5] + 2 * k2[5] + 2 * k3[5] + k4[5]);
+  if (p.vane) { // the shaft swings toward the relative wind
+    let w = p.wind; if (p.windProfile) w = windAtHeight(w, s.y);
+    const rx = s.vx - w.x, rz = s.vz - w.z, h = Math.hypot(rx, rz) || 1, f = 1 - Math.exp(-dt / p.tau);
+    s.ax += (rx / h - s.ax) * f; s.az += (rz / h - s.az) * f;
+    const n = Math.hypot(s.ax, s.az) || 1; s.ax /= n; s.az /= n;
+  }
   return s;
 }
 

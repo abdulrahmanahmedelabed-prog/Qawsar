@@ -38,8 +38,10 @@ export function flyShot(cfg, [t, yaw, pitch, draw]) {
   const arrow = cfg.ca || P.ARROWS[cfg.arrow];
   const L = P.launch(bow, arrow, draw, env);
   const w = windAt(cfg, t);
-  const params = P.flightParams(arrow, { ...env, wind: P.windVector(w.speed, w.from) });
-  const s = P.initialState(SHOT_ORIGIN, P.aimVector(yaw, pitch), L.speed);
+  // version 1 codes were made before weathervaning and the archer's paradox were modelled
+  const v2 = cfg.v >= 2;
+  const params = P.flightParams(arrow, { ...env, wind: P.windVector(w.speed, w.from), vane: v2 });
+  const s = P.initialState(SHOT_ORIGIN, P.aimVector(yaw + (v2 ? P.paradoxYaw(bow, arrow, cfg.dw, !!cfg.lf, draw) : 0), pitch), L.speed);
   const tz = -cfg.d;
   for (let i = 0; i < 25 / SUBSTEP; i++) {
     const x0 = s.x, y0 = s.y, z0 = s.z;
@@ -88,7 +90,7 @@ export function decode(code) {
   if (!clean.startsWith(PREFIX)) throw new Error('format');
   const cfg = JSON.parse(b64urlDecode(clean.slice(PREFIX.length)));
   if (cfg.bow === 'custom') customFromCode(cfg);
-  if (cfg.v !== 1 || !(cfg.cb || P.BOWS[cfg.bow]) || !(cfg.ca || P.ARROWS[cfg.arrow]) || !Array.isArray(cfg.shots)) throw new Error('format');
+  if ((cfg.v !== 1 && cfg.v !== 2) || !(cfg.cb || P.BOWS[cfg.bow]) || !(cfg.ca || P.ARROWS[cfg.arrow]) || !Array.isArray(cfg.shots)) throw new Error('format');
   if (!['face', 'qirtas'].includes(cfg.tg) || cfg.shots.length !== ARROWS_PER_ROUND) throw new Error('format');
   return cfg;
 }
