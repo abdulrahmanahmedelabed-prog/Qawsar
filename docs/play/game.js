@@ -19,10 +19,10 @@ import { say, hasArabicVoice } from './speech.js';
 import { initLab } from './labui.js';
 import { initScorebook } from './scorebookui.js';
 import { buildCustom } from './lab.js';
-import { probeSensors } from './sensors.js';
+import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.28';
+const APP_VERSION = '0.9.29';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1073,6 +1073,7 @@ el.addEventListener('pointermove', (e) => {
     camAR.dragYaw -= (e.clientX - lastX) * 0.12; lastX = e.clientX; lastY = e.clientY; return;
   }
   if (arMode) return;
+  if (motionAim()) { lastX = e.clientX; lastY = e.clientY; return; } // aiming with the phone itself
   const k = 0.07 * (camera.fov / 60);
   yaw += (e.clientX - lastX) * k;
   pitch -= (e.clientY - lastY) * k;
@@ -1170,6 +1171,11 @@ bindCheck('leftyIn', 'lefty');
 if (S.tiltLetdown === undefined) S.tiltLetdown = true;
 bindCheck('tiltIn', 'tiltLetdown');
 if (!matchMedia('(pointer: coarse)').matches) $('tiltIn').closest('label').hidden = true;
+bindCheck('aimMotionIn', 'aimMotion');
+if (!matchMedia('(pointer: coarse)').matches) $('aimMotionIn').closest('label').hidden = true;
+$('aimMotionIn').addEventListener('change', async (e) => { // iPhone asks permission for the motion sensors
+  if (e.target.checked && !(await requestMotionPermission())) { e.target.checked = false; S.aimMotion = false; save(); showToast(isAr ? 'لم يُسمح بحساسات الحركة' : 'Motion sensors were not allowed'); }
+});
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
 bindRange('roomIn', 'roomOut', 'roomWidth');
@@ -1226,6 +1232,26 @@ function cancelDraw() {
 // Windows and other computers have no tilt sensor, so nothing changes there.
 const COARSE = matchMedia('(pointer: coarse)').matches;
 let flatSince = 0;
+// Aim by moving the phone: while drawing, turning and tilting the phone turns and tilts the bow.
+// The aim at the moment you start drawing is the centre; it uses the back camera's direction, so
+// portrait and landscape both work.
+const motionAim = () => COARSE && S.aimMotion && !arMode && phase === 'drawing';
+let mRef = null, mHead = 0, mElev = 0;
+if (COARSE) addEventListener('deviceorientation', (e) => {
+  if (e.alpha == null) return;
+  const a = e.alpha * DEG, b = e.beta * DEG, g = e.gamma * DEG;
+  const x = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g);
+  const y = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
+  const z = -Math.cos(b) * Math.cos(g);
+  mHead = Math.atan2(x, y) / DEG; mElev = Math.asin(Math.max(-1, Math.min(1, z))) / DEG;
+  if (!motionAim()) { mRef = null; return; }
+  if (!mRef) { mRef = { h: mHead, e: mElev, yaw, pitch }; return; }
+  let dh = mHead - mRef.h; dh = ((dh + 540) % 360) - 180;
+  yaw = yaw + ((mRef.yaw + dh) - yaw) * 0.5; // light smoothing against sensor jitter
+  pitch = pitch + ((mRef.pitch + (mElev - mRef.e)) - pitch) * 0.5;
+  pitch = Math.max(-25, Math.min(60, pitch));
+  if (!mech.freeYaw) yaw = Math.max(-80, Math.min(80, yaw));
+});
 if (COARSE) addEventListener('deviceorientation', (e) => {
   if (!S.tiltLetdown || phase !== 'drawing' || e.beta == null) { flatSince = 0; return; }
   const flat = Math.abs(e.beta) < 22 && Math.abs(e.gamma) < 22;
@@ -2427,7 +2453,7 @@ function autoAim() {
   yaw = y; pitch = p;
   return { yaw: y, pitch: p };
 }
-window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return arena; }, S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
+window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return arena; }, S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, aimNow: () => [+yaw.toFixed(2), +pitch.toFixed(2)], startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,

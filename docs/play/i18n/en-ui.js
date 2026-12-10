@@ -261,4 +261,5 @@ export default [
   ['تحقق من التحديث', 'Check for updates'],
   ['المبارزة وسباق الرماية', 'Duels & archery race'],
   ['إرخاء الوتر بوضع الجوال مسطّحاً أثناء السحب (الجوال فقط)', 'Let down by laying the phone flat while drawing (phones only)'],
+  ['التصويب بتحريك الجوال أثناء السحب بدل الإصبع (الجوال فقط)', 'Aim by moving the phone while drawing, not your finger (phones only)'],
 ];
