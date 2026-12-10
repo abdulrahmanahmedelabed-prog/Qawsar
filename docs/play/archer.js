@@ -124,17 +124,18 @@ export class ArcherRig {
     belt.rotation.x = Math.PI / 2; belt.position.y = 1.0; belt.scale.set(0.8, 1.06, 1); g.add(belt); this.belt = belt;
     const sash = outlined(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.3, 0.07), M.wrap));
     sash.position.set(0.12, 0.86, -0.05); sash.rotation.z = 0.08; g.add(sash); this.sash = sash;
+    this.boots = [];
     for (const z of [-0.2, 0.2]) {
       const boot = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.15, 4, 10), M.boot));
-      boot.rotation.z = Math.PI / 2; boot.position.set(0.04, 0.05, z); boot.rotation.y = z < 0 ? -0.25 : 0.2; g.add(boot);
+      boot.rotation.z = Math.PI / 2; boot.position.set(0.04, 0.05, z); boot.rotation.y = z < 0 ? -0.25 : 0.2; g.add(boot); this.boots.push(boot);
     }
-    const quiver = new THREE.Group();
+    const quiver = new THREE.Group(); this.quiverArrows = [];
     quiver.add(outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.045, 0.62, 14), M.leather)));
     for (let i = 0; i < 6; i++) {
       const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.2), toon('#c99b5a'));
-      sh.position.set((i % 3 - 1) * 0.018, 0.4, (Math.floor(i / 3) - 0.5) * 0.02); quiver.add(sh);
+      sh.position.set((i % 3 - 1) * 0.018, 0.4, (Math.floor(i / 3) - 0.5) * 0.02); quiver.add(sh); this.quiverArrows.push([sh]);
       const fl = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.06, 0.024), toon(i % 2 ? '#c8402c' : '#f1ead8'));
-      fl.position.set(sh.position.x, 0.46, sh.position.z); quiver.add(fl);
+      fl.position.set(sh.position.x, 0.46, sh.position.z); quiver.add(fl); this.quiverArrows[i].push(fl);
     }
     quiver.position.set(-0.17, 1.22, 0.05); quiver.rotation.set(0.35, 0, -0.25); g.add(quiver);
 
@@ -288,6 +289,36 @@ export class ArcherRig {
     this.head.position.set(0.05 * st, 1.63 - 0.03 * st + (hs - 1) * 0.09, -0.02);
     this.headTilt = 0.22 * st;
     this.group.scale.set(L.h * (lefty ? -1 : 1), L.h * (L.child ? 0.97 : 1), L.h * (L.child ? 0.92 : 1));
+  }
+
+  /** Arrows left in the quiver (0–6 shown). */
+  setQuiver(n) { this.quiverArrows.forEach((a, i) => a.forEach((m) => (m.visible = i < n))); }
+
+  /** Riding: the robe splits over the saddle and the legs hang on both sides of the horse. */
+  setSeated(on) {
+    if (!!on === !!this._seated) return;
+    this._seated = !!on;
+    if (on && !this.legs) {
+      this.legs = new THREE.Group();
+      const limb = (a, b, r, m) => {
+        const len = a.distanceTo(b), c = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m));
+        c.position.copy(a).add(b).multiplyScalar(0.5);
+        c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+        this.legs.add(c);
+      };
+      for (const z of [-1, 1]) {
+        const hip = new THREE.Vector3(0.02, 0.98, 0.09 * z), knee = new THREE.Vector3(0.2, 0.74, 0.3 * z), ankle = new THREE.Vector3(0.12, 0.38, 0.3 * z);
+        limb(hip, knee, 0.085, this.M.robe); limb(knee, ankle, 0.065, this.M.robe);
+        const boot = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.13, 4, 10), this.M.boot));
+        boot.rotation.z = Math.PI / 2; boot.position.set(0.17, 0.33, 0.3 * z); this.legs.add(boot);
+      }
+      // the skirt of the robe draped over the saddle
+      const skirt = lathe([[0.15, 1.02], [0.2, 0.92], [0.27, 0.8], [0.3, 0.74]], this.M.robe);
+      skirt.scale.set(0.9, 1, 1.25); this.legs.add(skirt);
+      this.group.add(this.legs);
+    }
+    if (this.legs) this.legs.visible = !!on;
+    this.robe.visible = !on; this.boots.forEach((b) => (b.visible = !on));
   }
 
   _bowPoints(grip, dir, up, length, reflex, bend) {

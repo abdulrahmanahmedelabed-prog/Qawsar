@@ -2,11 +2,13 @@
 import * as P from './physics.js';
 import { analyze, trajectory, buildCustom, sightTape, verdict, BOW_TYPES, SHAFTS, DEFAULT_CUSTOM } from './lab.js';
 import { tr, isAr } from './i18n/i18n.js';
+import { checkUpdate } from './update.js';
 
 const f0 = (v) => v.toFixed(0), f1 = (v) => v.toFixed(1);
 const COLORS = ['#f0c46a', '#7cc27a', '#6fb0e8'];
 
 export function initLab({ $, store, showToast, useCustom, currentBowId }) {
+  $('updateBtn')?.addEventListener('click', () => { $('menu').hidden = true; checkUpdate(showToast, isAr); });
   let custom = { ...DEFAULT_CUSTOM, ...store.get('customBow', {}) };
   let tape = { sightRadius: 85, eyeAbove: 9, from: 10, to: 70, step: 5, c1d: '', c1mm: '', c2d: '', c2mm: '', source: 'custom', ...store.get('sightTape', {}) };
   const bowName = (id) => (id === 'custom' ? tr('قوسي') : isAr ? P.BOWS[id].name : P.BOWS[id].en);

@@ -258,4 +258,5 @@ export default [
   ['اصنع قوسك وثبّت جوالك (فيديو)', 'Make your bow, mount your phone (video)'], ['كيف أثبّت الجوال على القوس وأصفّره؟ (شرح وفيديو)', 'How do I mount the phone on the bow and zero it? (guide and video)'],
   ['سرعة الإعادة ×', 'Replay speed ×'], ['✋ إرخاء دون إطلاق', '✋ Let down (no shot)'], ['أرخيت الوتر دون إطلاق', 'You let the string down without shooting'],
   ['بطاقة الرامي: المسافة والريح والتجمّع (C)', "Archer's card: range, wind & grouping (C)"],
+  ['تحقق من التحديث', 'Check for updates'],
 ];

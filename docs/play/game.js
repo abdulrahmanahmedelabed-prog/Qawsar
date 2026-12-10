@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.23';
+const APP_VERSION = '0.9.24';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -517,6 +517,24 @@ function maxDrawFor(b) {
   return Math.min(1, Math.sqrt(ratio)); // overbowed archers can't reach full draw
 }
 
+// ── the quiver: six arrows per end in free practice, then walk out and pull them (as on a real range)
+const END_ARROWS = 6;
+let quiverLeft = END_ARROWS;
+const freeQuiver = () => !lesson && !challenge && !daily && !arMode;
+function quiverCount() {
+  if (lesson) return Math.max(0, lesson.L.arrows - lesson.shots);
+  if (challenge) return Math.max(0, CH.ARROWS_PER_ROUND - challenge.shots.length);
+  if (daily) return daily.shot ? 0 : 1;
+  return quiverLeft;
+}
+function collectArrows() { quiverLeft = END_ARROWS; showToast(isAr ? 'جمعت سهامك: 6 في الجعبة' : 'Arrows collected: 6 in the quiver'); }
+function emptyQuiver() {
+  showPanel(isAr ? 'الجعبة فارغة' : 'Quiver empty', isAr
+    ? 'رميت سهامك الستة. في الميدان الحقيقي يتوقف الجميع، ثم يمشون إلى الهدف معاً ويسجّلون النتيجة قبل نزع السهام، ويبحثون عن السهام الطائشة، ثم يعودون إلى خط الرمي.\nافتح «بطاقة الرامي» لترى تجمّع جولتك وتصحيحها.'
+    : 'You have shot your six arrows. On a real range everyone stops, walks to the target together, scores before pulling the arrows, looks for any misses, then returns to the line.\nOpen the archer\'s card to see this end\'s grouping and correction.',
+  [[isAr ? 'اجمع السهام' : 'Collect arrows', collectArrows, true], [isAr ? 'بطاقة الرامي' : "Archer's card", () => { collectArrows(); openCard(); }]]);
+}
+
 function startDraw() {
   sfx.unlock();
   if (xrPlacing) return;
@@ -524,6 +542,7 @@ function startDraw() {
   if (lesson && lesson.shots >= lesson.L.arrows) return;
   if (challenge && challenge.shots.length >= CH.ARROWS_PER_ROUND) return;
   if (daily && daily.shot) return;
+  if (freeQuiver() && quiverLeft <= 0) { emptyQuiver(); return; }
   if (lesson && mech.timeLimit && !lesson.deadline && !lesson.timeUp) lesson.deadline = clock + mech.timeLimit;
   phase = 'drawing'; draw = 0; hold = 0;
   { const ob = document.querySelector('.onboard'); if (ob && store.get('onboarded', false)) ob.hidden = true; } // the first-shot card steps aside once you shoot again
@@ -569,6 +588,7 @@ function releaseShot(originOverride, dirOverride) {
   };
   if (rider.speed && !arMode) flight.s.vx += rider.dir * rider.speed; // the arrow keeps the archer's speed
   phase = 'flying';
+  if (freeQuiver()) { quiverLeft--; if (quiverLeft === 1) showToast(isAr ? 'بقي سهم واحد في الجعبة' : 'One arrow left in the quiver'); }
   sfx.twang(b.drawWeight, S.bow === 'crossbow');
   sfx.whoosh(Math.hypot(T.obj?.position.x || 0, T.obj?.position.z || S.distance) / L.speed);
   flyingArrow.visible = true;
@@ -1246,10 +1266,12 @@ function updateArcherPose(dt) {
     rider.x += rider.dir * rider.speed * dt;
     if (Math.abs(rider.x) > rider.span) { rider.x = Math.sign(rider.x) * rider.span; rider.dir *= -1; }
   }
-  const lift = (mech.archerHeight || 0) + (mech.kneel ? -0.45 : 0) + (mech.arena === 'horse' ? 0.8 : 0);
+  const lift = (mech.archerHeight || 0) + (mech.kneel ? -0.45 : 0) + (mech.arena === 'horse' ? 0.7 : 0);
   SHOT_ORIGIN.x = rider.x; SHOT_ORIGIN.y = 1.5 + lift;
   EYE.set(rider.x, 1.62 + lift, 0);
   archer.position.set(rider.x, lift, 0);
+  archerRig.setSeated(mech.arena === 'horse');
+  archerRig.setQuiver(Math.min(6, quiverCount() - (phase === 'drawing' || (phase === 'flying' && !freeQuiver()) ? 1 : 0)));
   if (arena) arena.update(rider.x, rider.dir, clock, view !== 'fp');
 }
 

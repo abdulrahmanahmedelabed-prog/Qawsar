@@ -122,11 +122,13 @@ export function buildArena(mech, S) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 1.05, 6), coat); leg.position.y = -0.52; pivot.add(leg);
       legs.push(pivot);
     }
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), lambert('#7a2f1c')); saddle.position.set(0, 1.66, 0); horse.add(saddle);
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.7), lambert('#1f4f7a')); cloth.position.set(0, 1.55, 0); cloth.scale.set(1, 1, 1); horse.add(cloth);
     const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.7, 6), lambert('#2a1a10')); tail.position.set(-1, 1.2, 0); tail.rotation.z = -2.6; horse.add(tail);
     group.add(horse);
     out.update = (x, dir, t, archerVisible) => {
       horse.visible = archerVisible;
-      horse.position.set(x, -0.95, 0); // archer's body sits on the saddle
+      horse.position.set(x, 0, 0); // hooves on the ground; the archer sits in the saddle
       horse.rotation.y = dir > 0 ? 0 : Math.PI;
       legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 9 + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.8 : 0)) * 0.6; });
     };
