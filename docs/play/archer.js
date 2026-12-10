@@ -115,15 +115,15 @@ export class ArcherRig {
 
     // ── body, turned side-on (chest toward +x)
     const robe = lathe([[0.15, 1.02], [0.165, 0.9], [0.2, 0.62], [0.25, 0.32], [0.3, 0.1], [0.295, 0.08]], M.robe);
-    robe.scale.set(0.82, 1, 1.02); g.add(robe);
+    robe.scale.set(0.82, 1, 1.02); g.add(robe); this.robe = robe;
     const chest = lathe([[0.13, 0.98], [0.155, 1.1], [0.165, 1.27], [0.15, 1.38], [0.1, 1.46], [0.05, 1.5]], M.robe);
     chest.scale.set(0.7, 1, 1.12); g.add(chest);
     const vest = lathe([[0.14, 0.98], [0.168, 1.1], [0.174, 1.27], [0.162, 1.38]], M.vest);
-    vest.scale.set(0.74, 1, 1.15); g.add(vest);
+    vest.scale.set(0.74, 1, 1.15); g.add(vest); this.vest = vest;
     const belt = outlined(new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.024, 8, 30), M.leather));
-    belt.rotation.x = Math.PI / 2; belt.position.y = 1.0; belt.scale.set(0.8, 1.06, 1); g.add(belt);
+    belt.rotation.x = Math.PI / 2; belt.position.y = 1.0; belt.scale.set(0.8, 1.06, 1); g.add(belt); this.belt = belt;
     const sash = outlined(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.3, 0.07), M.wrap));
-    sash.position.set(0.12, 0.86, -0.05); sash.rotation.z = 0.08; g.add(sash);
+    sash.position.set(0.12, 0.86, -0.05); sash.rotation.z = 0.08; g.add(sash); this.sash = sash;
     for (const z of [-0.2, 0.2]) {
       const boot = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.15, 4, 10), M.boot));
       boot.rotation.z = Math.PI / 2; boot.position.set(0.04, 0.05, z); boot.rotation.y = z < 0 ? -0.25 : 0.2; g.add(boot);
@@ -146,15 +146,50 @@ export class ArcherRig {
     // in three.js spheres the front (−z) is at phi = 3π/2; the eye window spans ±55° around it
     const WIN = THREE.MathUtils.degToRad(55), FRONT = Math.PI * 1.5;
     const sph = (r, phiS, phiL, thS, thL, m) => outlined(new THREE.Mesh(new THREE.SphereGeometry(r, 30, 16, phiS, phiL, thS, thL), m));
-    const cap = sph(0.112, 0, Math.PI * 2, 0, 1.12, M.wrap); cap.scale.set(0.94, 1.1, 1.02); head.add(cap);
-    const backBand = sph(0.111, FRONT + WIN, Math.PI * 2 - 2 * WIN, 1.08, 0.7, M.wrap); backBand.scale.set(0.94, 1.1, 1.02); head.add(backBand);
+    const cap = sph(0.112, 0, Math.PI * 2, 0, 1.12, M.wrap); cap.scale.set(0.94, 1.1, 1.02); head.add(cap); this.turban = [cap];
+    const backBand = sph(0.111, FRONT + WIN, Math.PI * 2 - 2 * WIN, 1.08, 0.7, M.wrap); backBand.scale.set(0.94, 1.1, 1.02); head.add(backBand); this.turban.push(backBand);
     const lit = sph(0.11, 0, Math.PI * 2, 1.74, Math.PI - 1.74, M.litham); lit.scale.set(0.95, 1.12, 1.04); head.add(lit); this.lit = lit;
-    const beard = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), toon('#d9d4c8')));
-    beard.position.set(0, -0.04, -0.035); beard.scale.set(1, 1.35, 0.9); beard.visible = false; head.add(beard); this.beard = beard;
+    // full white beard hanging below the chin, with a moustache
+    const beard = new THREE.Group(); head.add(beard); this.beard = beard; beard.visible = false;
+    const beardM = toon('#eeebe2');
+    const bb = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14, 0, Math.PI * 2, Math.PI * 0.4, Math.PI * 0.6), beardM));
+    bb.position.set(0, -0.06, -0.05); bb.scale.set(1.05, 1.6, 1.0); beard.add(bb);
+    const tip = outlined(new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.09, 14), beardM));
+    tip.rotation.x = Math.PI; tip.position.set(0, -0.19, -0.075); beard.add(tip);
+    const stache = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.05, 4, 8), beardM));
+    stache.rotation.z = Math.PI / 2; stache.position.set(0, -0.04, -0.098); beard.add(stache);
+    // ── per-look headwear, all hidden until setLook picks one
+    const latheOpen = (pts, m, open) => outlined(new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 32, Math.PI + open, Math.PI * 2 - 2 * open), m));
+    const sphM = (r, thS, thL, m) => outlined(new THREE.Mesh(new THREE.SphereGeometry(r, 30, 16, 0, Math.PI * 2, thS, thL), m));
+    // hijab / khimar: covers hair, ears, neck and chin; face oval left open
+    M.hijab = toon('#6b2e5a', { side: THREE.DoubleSide });
+    const hijab = new THREE.Group(); head.add(hijab); this.hijab = hijab;
+    const hTop = sphM(0.122, 0, 1.25, M.hijab); hTop.scale.set(0.96, 1.08, 1.04); hTop.position.y = 0.004; hijab.add(hTop);
+    hijab.add(latheOpen([[0.118, 0.04], [0.12, -0.02], [0.112, -0.09], [0.1, -0.15], [0.11, -0.2]], M.hijab, 0.85));
+    const chin = sphM(0.112, 2.05, Math.PI - 2.05, M.hijab); chin.scale.set(0.95, 1.2, 1.05); chin.position.y = -0.01; hijab.add(chin);
+    // the khimar drapes over shoulders and chest (body-space, so it does not pitch with the head)
+    const drape = lathe([[0.07, 1.56], [0.14, 1.5], [0.24, 1.38], [0.27, 1.22], [0.25, 1.08], [0.24, 1.04]], M.hijab);
+    drape.scale.set(0.8, 1, 1); g.add(drape); this.drape = drape;
+    // ghutra + agal for the elder
+    M.ghutra = toon('#f2efe6', { side: THREE.DoubleSide });
+    const ghutra = new THREE.Group(); head.add(ghutra); this.ghutra = ghutra;
+    const gTop = sphM(0.122, 0, 1.3, M.ghutra); gTop.scale.set(0.96, 1.1, 1.04); ghutra.add(gTop);
+    ghutra.add(latheOpen([[0.12, 0.03], [0.13, -0.05], [0.15, -0.16], [0.18, -0.3], [0.19, -0.34]], M.ghutra, 1.15));
+    for (const y of [0.068, 0.085]) {
+      const agal = outlined(new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.011, 8, 32), toon('#16120e')));
+      agal.rotation.x = Math.PI / 2 - 0.12; agal.position.y = y; agal.scale.set(0.92, 1.04, 1); ghutra.add(agal);
+    }
+    // kufi cap for the boy
+    M.kufi = toon('#f3efe4');
+    const kufi = sphM(0.116, 0, 1.05, M.kufi); kufi.scale.set(0.95, 1.05, 1.03); kufi.position.y = 0.01; head.add(kufi); this.kufi = kufi;
+    const kband = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.107, 0.107, 0.025, 30, 1, true), toon('#b08a3e', { side: THREE.DoubleSide })));
+    kband.position.y = 0.055; kband.scale.set(0.95, 1, 1.03); kufi.add(kband);
+    // short hair fringe at the back for the boy
+    const nape = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.104, 20, 10, Math.PI / 2 - 1.1, 2.2, 1.1, 0.75), M.hair)); nape.rotation.y = 0; nape.scale.set(0.93, 1.1, 1.02); head.add(nape); this.nape = nape;
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.004, 0.004), toon('#7a3b2c')); mouth.position.set(0, -0.052, -0.093); head.add(mouth); this.mouth = mouth;
     this.locks = [];
     const band = outlined(new THREE.Mesh(new THREE.TorusGeometry(0.104, 0.017, 8, 32), M.wrap));
-    band.rotation.x = Math.PI / 2 - 0.1; band.position.y = 0.064; band.scale.set(0.93, 1.03, 1); head.add(band);
+    band.rotation.x = Math.PI / 2 - 0.1; band.position.y = 0.064; band.scale.set(0.93, 1.03, 1); head.add(band); this.turban.push(band);
     const nose = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), M.litham));
     nose.position.set(0, -0.014, -0.1); nose.scale.set(0.7, 0.95, 0.55); head.add(nose); this.nose = nose;
     const neck = outlined(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.15, 16), M.litham));
@@ -165,7 +200,7 @@ export class ArcherRig {
       const pivot = new THREE.Group(); pivot.position.set(x, 0.02, 0.1);
       const cloth = outlined(new THREE.Mesh(new THREE.BoxGeometry(0.06, len, 0.01), M.wrap));
       cloth.position.y = -len / 2; pivot.add(cloth); pivot.rotation.x = 0.35;
-      head.add(pivot); this.tails.push(pivot);
+      head.add(pivot); this.tails.push(pivot); this.turban.push(pivot);
     }
     // large expressive eyes with kohl, highlights and brows; hair at the temples
     for (const s of [-1, 1]) {
@@ -195,7 +230,7 @@ export class ArcherRig {
     this.lHand = makeHand(M.glove, 1.0); g.add(this.lHand);
     this.rHand = makeHand(M.glove, 0.75); g.add(this.rHand);
     for (const s of [-1, 1]) {
-      const sh = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.066, 14, 10), M.vest)); sh.position.set(0, 1.43, 0.17 * s); g.add(sh);
+      const sh = outlined(new THREE.Mesh(new THREE.SphereGeometry(0.066, 14, 10), M.vest)); sh.position.set(0, 1.43, 0.17 * s); g.add(sh); (this.pads ||= []).push(sh);
     }
 
     // ── bow, string, nocked arrow
@@ -214,20 +249,35 @@ export class ArcherRig {
     if (key === this.lookKey) return;
     this.lookKey = key;
     const L = {
-      man: { h: 1, wrap: '#28324e', lit: '#1f2740', robe: '#dccaa4', vest: '#5a4632', veil: true, hair: true, braid: true },
-      woman: { h: 0.95, wrap: '#3b2e4a', lit: '#3b2e4a', robe: '#4a3f5c', vest: '#2e2638', veil: true },
-      elder: { h: 0.97, wrap: '#ece6d8', lit: '#ece6d8', robe: '#e6dcc6', vest: '#6b5a44', beard: true, hair: true, hairC: '#bdb7aa' },
-      oldwoman: { h: 0.92, wrap: '#2b2b33', lit: '#2b2b33', robe: '#3a3330', vest: '#55463a' },
-      boy: { h: 0.8, wrap: '#8a3324', lit: '#8a3324', robe: '#e9dfc8', vest: '#4c6a52', hair: true },
-      girl: { h: 0.78, wrap: '#b65a6a', lit: '#b65a6a', robe: '#d9b7c0', vest: '#6b4a6e' },
+      man: { h: 1, wrap: '#28324e', lit: '#1f2740', robe: '#dccaa4', vest: '#5a4632', head: 'turban', veil: true, hair: true, braid: true, armour: true },
+      woman: { h: 0.95, robe: '#2c2433', vest: '#2c2433', head: 'hijab', hij: '#5b3a6e', abaya: true },
+      elder: { h: 0.96, robe: '#e8e0cc', vest: '#7a6a52', head: 'ghutra', beard: true, stoop: 1, slim: true, armour: 'vest' },
+      oldwoman: { h: 0.9, robe: '#22201f', vest: '#22201f', head: 'hijab', hij: '#3b3532', abaya: true, stoop: 1.3 },
+      boy: { h: 0.76, robe: '#f1ead8', vest: '#2f7a5a', head: 'kufi', child: true, armour: 'vest' },
+      girl: { h: 0.74, robe: '#e7a8b4', vest: '#e7a8b4', head: 'hijab', hij: '#e8a33a', abaya: true, child: true },
     }[type] || {};
     const M = this.M;
-    M.wrap.color.set(L.wrap); M.litham.color.set(L.lit); M.robe.color.set(L.robe); M.sleeve.color.set(L.robe).multiplyScalar(0.94); M.vest.color.set(L.vest);
-    M.hair.color.set(L.hairC || COLORS.hair);
+    if (L.wrap) M.wrap.color.set(L.wrap);
+    M.litham.color.set(L.lit || (L.head === 'ghutra' ? '#f2efe6' : COLORS.skin));
+    M.robe.color.set(L.robe); M.sleeve.color.set(L.robe).multiplyScalar(0.94); M.vest.color.set(L.vest);
+    if (L.hij) M.hijab.color.set(L.hij);
+    M.hair.color.set(COLORS.hair);
+    this.turban.forEach((m) => (m.visible = L.head === 'turban'));
+    this.hijab.visible = this.drape.visible = L.head === 'hijab';
+    this.ghutra.visible = L.head === 'ghutra'; this.kufi.visible = L.head === 'kufi'; this.nape.visible = L.head === 'kufi';
     this.lit.visible = !!L.veil; this.nose.visible = !!L.veil; this.mouth.visible = !L.veil && !L.beard;
     this.beard.visible = !!L.beard; this.braid.visible = !!L.braid;
-    this.locks.forEach((l) => { l.visible = !!L.hair; l.material.color.set(L.hairC || COLORS.hair); });
-    this.group.scale.set(L.h * (lefty ? -1 : 1), L.h, L.h);
+    this.locks.forEach((l) => (l.visible = !!L.hair));
+    this.vest.visible = !!L.armour; this.pads.forEach((p) => (p.visible = L.armour === true));
+    this.belt.visible = this.sash.visible = !L.abaya;
+    // abaya flares wider and longer; slim elders; children get a big head
+    this.robe.scale.set(L.abaya ? 0.95 : L.slim ? 0.76 : 0.82, 1, L.abaya ? 1.12 : L.slim ? 0.95 : 1.02);
+    const hs = L.child ? 1.28 : 1;
+    this.head.scale.setScalar(hs);
+    const st = L.stoop || 0;
+    this.head.position.set(0.05 * st, 1.63 - 0.03 * st + (hs - 1) * 0.06, -0.02);
+    this.headTilt = 0.22 * st;
+    this.group.scale.set(L.h * (lefty ? -1 : 1), L.h * (L.child ? 0.97 : 1), L.h * (L.child ? 0.92 : 1));
   }
 
   _bowPoints(grip, dir, up, length, reflex, bend) {
@@ -244,7 +294,7 @@ export class ArcherRig {
   /** Pose for this frame. pitch in radians, draw 0..1, t in seconds (cloth sway), wind in m/s. */
   update(pitch, draw, bowShape, drawing, t = 0, wind = 0) {
     const dir = new THREE.Vector3(0, Math.sin(pitch), -Math.cos(pitch));
-    this.head.rotation.set(pitch * 0.7, 0, 0);
+    this.head.rotation.set(pitch * 0.7, 0, -(this.headTilt || 0));
     this.tails.forEach((p, i) => { p.rotation.x = 0.35 + 0.12 * Math.sin(t * 2.3 + i) + Math.min(0.6, wind * 0.05); p.rotation.z = 0.12 * Math.sin(t * 1.7 + i * 2); });
     const LS = new THREE.Vector3(0, 1.43, -0.17), RS = new THREE.Vector3(0, 1.43, 0.17);
     const up = new THREE.Vector3(0, Math.cos(pitch), Math.sin(pitch)).applyAxisAngle(dir, -0.08);
