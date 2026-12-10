@@ -5,7 +5,7 @@ export default [
   ['قوسر — ميدان الرماية', 'Qawsar — archery range'],
   ['قوسر', 'Qawsar'],
   ['أعد', 'Restart'], ['إنهاء', 'End'], ['التفاصيل', 'Details'],
-  ['إعادة سريعة', 'Fast replay'], ['إعادة بطيئة', 'Slow replay'], ['الدروس', 'Lessons'], ['التحدي اليومي', 'Daily challenge'],
+  ['إعادة', 'Replay'], ['سرعة الإعادة', 'Replay speed'], ['تلقائية (نحو 4 ثوانٍ)', 'Automatic (about 4 s)'], ['بالسرعة الحقيقية', 'Real speed'], ['نصف السرعة', 'Half speed'], ['ربع السرعة', 'Quarter speed'], ['بطيئة جداً (عُشر السرعة)', 'Very slow (one tenth)'], ['الدروس', 'Lessons'], ['التحدي اليومي', 'Daily challenge'],
   ['المزيد ☰', 'More ☰'], ['لوحة الشرف والتحدّي', 'Hall of fame & challenges'], ['قوسي الحقيقي (المدرّب)', 'My real bow (trainer)'],
   ['الإعدادات', 'Settings'], ['ثبّت التطبيق على جهازك', 'Install the app'],
   ['منظور: أول', 'View: first person'], ['منظور: ثالث', 'View: third person'], ['منظور: السهم', 'View: arrow'],

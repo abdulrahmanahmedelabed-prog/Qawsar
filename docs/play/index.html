@@ -54,7 +54,7 @@
       <div class="btn-row main-row">
         <button id="viewBtn" class="btn">منظور: أول</button>
         <button id="zoomBtn" class="btn" aria-pressed="false" title="تكبير">🔍 تكبير</button>
-        <button id="fastReplayBtn" class="btn" disabled>إعادة سريعة</button>
+        <button id="fastReplayBtn" class="btn" disabled>إعادة</button>
         <button id="lessonsBtn" class="btn primary">الدروس</button>
         <button id="dailyBtn" class="btn daily">التحدي اليومي</button>
         <button id="arBtn" class="btn ar-btn">واقع معزز</button>
@@ -65,7 +65,6 @@
 
     <!-- "more" menu: secondary actions, kept off the main bar -->
     <div id="menu" class="menu" hidden>
-      <button id="replayBtn" class="btn" disabled>إعادة بطيئة</button>
       <button id="hallBtn" class="btn">لوحة الشرف والتحدّي</button>
       <button id="trainerBtn" class="btn">قوسي الحقيقي (المدرّب)</button>
       <button id="scorebookBtn" class="btn">دفتر الرماية الحقيقية</button>
@@ -177,6 +176,14 @@
         <label><input type="checkbox" id="swayIn" checked> اهتزاز اليد والتعب</label>
         <label><input type="checkbox" id="slowIn"> حركة بطيئة أثناء الطيران</label>
         <label><input type="checkbox" id="pipIn" checked> نافذة كاميرا السهم أثناء الطيران</label>
+        <label>سرعة الإعادة
+          <select id="replaySpeedSel">
+            <option value="auto">تلقائية (نحو 4 ثوانٍ)</option>
+            <option value="1">بالسرعة الحقيقية</option>
+            <option value="0.5">نصف السرعة</option>
+            <option value="0.25">ربع السرعة</option>
+            <option value="0.1">بطيئة جداً (عُشر السرعة)</option>
+          </select></label>
         <label>شكل الرامي وصوته
           <select id="lookSel">
             <option value="man">رجل</option>

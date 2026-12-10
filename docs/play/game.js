@@ -21,7 +21,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.19';
+const APP_VERSION = '0.9.20';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -37,7 +37,7 @@ const DEFAULTS = {
   bow: 'arabic', arrow: 'cane', drawWeight: 60,
   target: 'face', distance: 30, motion: 'static', targetSpeed: 3,
   windSpeed: 2, windFrom: 90, gust: true, temperature: 25, humidity: 40, altitude: 0,
-  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0, look: 'man', lefty: false,
+  assist: 'mid', sway: true, slow: false, strength: 45, pip: true, tasmiya: true, backstop: 0, look: 'man', lefty: false, replaySpeed: 'auto',
   arPlace: 'indoor', ceiling: 2.7, roomWidth: 4, power: 'auto',
 };
 // the archer's own bow from the bow lab, usable in the range
@@ -781,7 +781,6 @@ function land(hit) {
     setTimeout(function again() { if (lesson !== L0) return; if (phase === 'replay') { setTimeout(again, 300); return; } if (phase !== 'flying') resetTarget(); }, 1200);
   }
   lastFlight = { path: f.path.slice(), tpath: f.tpath.slice(), point: hit.point.clone(), obj: T.obj };
-  $('replayBtn').disabled = false;
   $('fastReplayBtn').disabled = false;
   landedHold = view === 'arrow' ? 1.3 : 0;
 
@@ -962,19 +961,19 @@ function setTargetPose(q) {
   if (A) animate(A, clock, q.sp, q.fl);
 }
 // slow: one fifth of real speed. fast: real speed, sped up so no replay lasts over 3 s.
-function startReplay(fast) {
+function startReplay() {
   if (!lastFlight || phase !== 'idle') return;
   const duration = lastFlight.path.length / 240;
-  // slow: one fifth of real speed; fast: half speed, sped up so a long flight lasts about 4 s
-  replay = { t: 0, speed: fast ? Math.max(0.5, duration / 4) : 0.2, live: targetPose(), same: lastFlight.obj === T.obj }; // the target is posed only if it is still the one that was shot at
+  // speed from the settings; "auto" plays at least half speed, sped up so a long flight lasts about 4 s
+  const rs = S.replaySpeed || 'auto';
+  replay = { t: 0, speed: rs === 'auto' ? Math.max(0.5, duration / 4) : Number(rs) || 0.5, live: targetPose(), same: lastFlight.obj === T.obj }; // the target is posed only if it is still the one that was shot at
   if (replay.same) setTargetPose(lastFlight.tpath?.[0]);
   camera.position.copy(EYE); // the chase camera starts at the archer and glides after the arrow
   phase = 'replay';
   $('readout').hidden = true;
   flyingArrow.visible = true;
 }
-$('replayBtn').addEventListener('click', () => startReplay(false));
-$('fastReplayBtn').addEventListener('click', () => startReplay(true));
+$('fastReplayBtn').addEventListener('click', () => startReplay());
 function updateReplay(dt) {
   replay.t += dt * replay.speed * 240; // path is sampled every 1/240 s
   const i = Math.min(lastFlight.path.length - 1, Math.floor(replay.t));
@@ -1058,7 +1057,7 @@ addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('select,input')) return;
   sfx.unlock();
   if (e.code === 'Space' && !e.repeat) { e.preventDefault(); startDraw(); }
-  if (e.code === 'KeyR' && !e.repeat) startReplay(!e.shiftKey);
+  if (e.code === 'KeyR' && !e.repeat) startReplay();
   keys.add(e.code);
 });
 addEventListener('keyup', (e) => {
@@ -1129,6 +1128,7 @@ bindCheck('tasmiyaIn', 'tasmiya');
 bindSelect('backstopSel', 'backstop', Number);
 bindSelect('powerSel', 'power');
 bindSelect('lookSel', 'look');
+bindSelect('replaySpeedSel', 'replaySpeed');
 bindCheck('leftyIn', 'lefty');
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
