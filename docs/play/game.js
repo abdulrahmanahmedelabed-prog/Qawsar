@@ -22,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.27';
+const APP_VERSION = '0.9.28';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1167,6 +1167,9 @@ bindSelect('lookSel', 'look');
 if (!(Number(S.replaySpeed) > 0)) S.replaySpeed = 0.5; // older saved value ('auto' etc.)
 bindRange('replaySpeedIn', 'replaySpeedOut', 'replaySpeed');
 bindCheck('leftyIn', 'lefty');
+if (S.tiltLetdown === undefined) S.tiltLetdown = true;
+bindCheck('tiltIn', 'tiltLetdown');
+if (!matchMedia('(pointer: coarse)').matches) $('tiltIn').closest('label').hidden = true;
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
 bindRange('roomIn', 'roomOut', 'roomWidth');
@@ -1219,6 +1222,18 @@ function cancelDraw() {
   showToast('أرخيت الوتر دون إطلاق');
   updateDrawUI();
 }
+// Phones: laying the phone flat while drawing (like lowering the bow) lets down after half a second.
+// Windows and other computers have no tilt sensor, so nothing changes there.
+const COARSE = matchMedia('(pointer: coarse)').matches;
+let flatSince = 0;
+if (COARSE) addEventListener('deviceorientation', (e) => {
+  if (!S.tiltLetdown || phase !== 'drawing' || e.beta == null) { flatSince = 0; return; }
+  const flat = Math.abs(e.beta) < 22 && Math.abs(e.gamma) < 22;
+  if (!flat) { flatSince = 0; return; }
+  const now = performance.now();
+  if (!flatSince) flatSince = now;
+  else if (now - flatSince > 500) { flatSince = 0; cancelDraw(); }
+});
 $('letdownBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cancelDraw(); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && phase === 'drawing') { e.preventDefault(); cancelDraw(); } });
 addEventListener('contextmenu', (e) => { if (phase === 'drawing') { e.preventDefault(); cancelDraw(); } });

@@ -2,7 +2,7 @@
 // Network first: when online you always get the newest version (and the cache
 // is refreshed); when offline the cached copy is used. Bump VERSION when the
 // file list changes.
-const VERSION = 'qawsar-v61';
+const VERSION = 'qawsar-v62';
 const FILES = [
   './', './index.html', './en/', './en/index.html', './icon.svg', './play/i18n/bows-en.js',
   './play/', './play/index.html', './play/style.css', './play/game.js', './play/physics.js',

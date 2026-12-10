@@ -260,4 +260,5 @@ export default [
   ['بطاقة الرامي: المسافة والريح والتجمّع (C)', "Archer's card: range, wind & grouping (C)"],
   ['تحقق من التحديث', 'Check for updates'],
   ['المبارزة وسباق الرماية', 'Duels & archery race'],
+  ['إرخاء الوتر بوضع الجوال مسطّحاً أثناء السحب (الجوال فقط)', 'Let down by laying the phone flat while drawing (phones only)'],
 ];
