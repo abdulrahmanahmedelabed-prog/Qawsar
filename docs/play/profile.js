@@ -71,7 +71,7 @@ export function lessonUnlocked(p, lesson) {
   if (DEV) return true;
   const t = lesson.tier, i = TIERS.indexOf(t);
   if (i > 0 && !tierDone(p, TIERS[i - 1])) return false;
-  return lesson.n === 1 || passed(p, `${t.id}${lesson.n - 1}`);
+  return lesson.n === 1 || passed(p, t.lessons[lesson.n - 2].key);
 }
 export function bowUnlocked(p, bowId) {
   if (DEV) return true;

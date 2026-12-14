@@ -22,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.29';
+const APP_VERSION = '0.9.30';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -689,19 +689,28 @@ function testHit(p0w, p1w) {
   const body = segSphere(e0, e1, new THREE.Vector3(), 1);
   if (body) {
     const lp = l0.clone().lerp(l1, body.t);
+    // the arrow goes on through the skin: does its path reach the heart and lungs (or the head)?
+    const deep = l1.clone().addScaledVector(l1.clone().sub(l0).normalize(), 0.6);
+    if (H.vital && segSphere(lp, deep, H.vital.c, H.vital.r)) return here('vital', H.vital.c);
+    if (H.head && segSphere(lp, deep, H.head.c, H.head.r)) return here('head', H.head.c);
     // how close the arrow's line passes to the body's core: near the skin it only grazes the side
     const dir = e1.clone().sub(e0), u = Math.max(0, Math.min(1, -e0.dot(dir) / Math.max(1e-9, dir.lengthSq())));
     const q = e0.clone().addScaledVector(dir, u); // closest point, in units of the body's half-size
     if (Math.abs(q.y) > 0.8 || Math.abs(q.x) > 0.93) return here('graze', lp); // skims the back, the belly line or the very ends
     return here(H.rearX != null && lp.x < H.rearX ? 'rear' : 'body', lp);
   }
-  // anywhere else on the animal's visible shape (legs, neck, tail…) is a hit too
-  const box = new THREE.Box3().setFromObject(o).expandByScalar(0.02);
+  // elsewhere: only if the arrow really touches the animal's shape (a leg, the neck, a horn…),
+  // not the empty space between its legs; the shadow and the beginner's vital marker don't count
   const seg = p1w.clone().sub(p0w), len = seg.length();
-  const at = new THREE.Ray(p0w.clone(), seg.normalize()).intersectBox(box, new THREE.Vector3());
-  if (at && at.distanceTo(p0w) <= len) return { kind: 'animal', zone: 'body', point: at };
-  return null;
+  _ray.set(p0w, seg.normalize()); _ray.far = len;
+  const hits = _ray.intersectObject(o, true).filter((x) => x.object.isMesh && !x.object.material?.transparent && x.object.visible);
+  if (!hits.length) return null;
+  const at = hits[0].point, lp = o.worldToLocal(at.clone());
+  const belly = H.body ? H.body.c.y - H.body.sc.y : 0, front = H.body ? H.body.c.x + H.body.sc.x * 0.8 : 0;
+  const zone = H.body && lp.y < belly ? 'leg' : H.head && lp.y > H.head.c.y + H.head.r ? 'horn' : H.body && lp.x > front ? 'neck' : 'limb';
+  return { kind: 'animal', zone, point: at };
 }
+const _ray = new THREE.Raycaster();
 
 const SUBSTEP = 1 / 240;
 function updateFlight(dt) {
@@ -875,8 +884,10 @@ function scoreShot(hit, energy, f) {
       pts = zone === 'vital' ? 3 : 1;
       text = `السهم لم ينفذ بما يكفي (${energy.toFixed(0)} من ${A.energy} جول): جرحٌ سطحي، و${name} فرّ. اقترب أو استخدم قوساً أقوى.`; scare(3);
     } else if (zone === 'vital') {
-      pts = 10; good = clean = true;
-      text = flier(T.kind) && T.flying ? `أسقطت ${name} في الجو!` : T.kind === 'deer' ? 'إصابة في القلب والرئتين: سقط الغزال بعد عدْوٍ قصير.' : `إصابة قاتلة: سقط ${name}.`;
+      // any penetrating hit brings it down (the house rule), but say truly where the arrow went
+      const where = { vital: 'في القلب والرئتين', body: 'في الجوف', rear: 'في الفخذ', graze: 'في الجنب', leg: 'في القائمة (الساق)', neck: 'في العنق', horn: 'في القرن', limb: 'في الجسم' }[hit.zone] || 'في القلب والرئتين';
+      pts = { vital: 10, body: 6, rear: 5, neck: 7, graze: 3, leg: 2, horn: 2, limb: 4 }[hit.zone] ?? 10; good = true; clean = hit.zone === 'vital';
+      text = flier(T.kind) && T.flying ? `أسقطت ${name} في الجو!` : `إصابة ${where}: سقط ${name}${hit.zone === 'vital' ? ' بعد عدْوٍ قصير' : ''}.${hit.zone !== 'vital' ? ' المقتل خلف الكتف أرحم وأضمن.' : ''}`;
       text += lawful; T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(2);
     } else if (zone === 'head') {
       pts = 9; good = clean = true;

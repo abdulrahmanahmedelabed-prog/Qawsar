@@ -67,37 +67,37 @@ const PRO = [
 
 const LEGEND = [
   { title: 'ساحة أوقميداني', setup: { target: 'flight', bow: 'turkish', drawWeight: 150, arrow: 'siper', strength: 170, windSpeed: 2, windFrom: 180, gust: false },
-    mech: { arena: 'flight', bowPatch: { drawLength: 30, virtualMass: 0.005 }, stele: [800, 'شاهد عثماني'] }, arrows: 6, goal: count('distance', 550, 700, 800),
+    mech: { arena: 'flight', bowPatch: { drawLength: 30, virtualMass: 0.005 }, stele: [800, 'شاهد عثماني'] }, arrows: 6, goal: count('distance', 650, 750, 820),
     tip: 'في ساحة الرماية بإسطنبول نُصبت شواهد حجرية لرميات تجاوزت 800 م. استعمل الرماة قوساً ثقيلاً وسهماً خفيفاً يُسحب خلف القوس بأداة «السِّبَر». ابحث عن زاوية الإطلاق المثلى (قرب 38°) واستغل الريح الخلفية.' },
   { title: 'حجر يسونكي', setup: { target: 'flight', bow: 'mongol', drawWeight: 125, arrow: 'siper', strength: 150, windSpeed: 0 },
-    mech: { arena: 'flight', stele: [536, 'حجر جنكيز خان'] }, arrows: 6, goal: count('distance', 480, 520, 536),
+    mech: { arena: 'flight', stele: [536, 'حجر جنكيز خان'] }, arrows: 6, goal: count('distance', 510, 530, 545),
     tip: 'نقش «حجر جنكيز خان» (نحو 1225م) يسجّل أن يسونكي، ابن أخي جنكيز خان، رمى 335 «ألد»، أي نحو 500 إلى 540 م بحسب تقدير طول الألد. هل تبلغ الحجر؟' },
   { title: 'رواق المعبد', setup: { target: 'endwall', distance: 120, bow: 'yumi', drawWeight: 110, arrow: 'toshiya', strength: 130, windSpeed: 0, assist: 'mid' },
-    mech: { arena: 'toshiya', kneel: true }, arrows: 10, goal: count('reach', 6, 8, 10),
+    mech: { arena: 'toshiya', kneel: true }, arrows: 10, goal: count('reach', 8, 9, 10),
     tip: 'في معبد سانجوسانغين-دو بكيوتو يرمي الرماة على طول رواق 120 م وسقفه منخفض، فلا يجوز أن يعلو السهم. عام 1686 أوصل وادا دايهاتشيرو 8133 سهماً إلى نهايته في 24 ساعة. رمية مسطّحة وقوية.' },
   { title: 'الرماية الكورية', setup: { target: 'gwan', distance: 145, bow: 'korean', drawWeight: 50, arrow: 'bamboo', strength: 60, windSpeed: 2, gust: true },
-    mech: {}, arrows: 5, goal: count('hits', 2, 3, 5),
+    mech: {}, arrows: 5, goal: count('hits', 3, 4, 5),
     tip: 'الرماية الكورية التقليدية (غونغدو) ما زالت تُمارس اليوم على لوح يبعد 145 م. السهم يطير قرابة ثلاث ثوانٍ، فالريح هي خصمك الأكبر.' },
   { title: 'رماية الخيل', setup: { target: 'face', distance: 10, bow: 'hungarian', arrow: 'cane', windSpeed: 1 },
-    mech: { arena: 'horse', archerMove: { speed: 8, span: 30 }, freeYaw: true }, arrows: 6, goal: avg(4),
+    mech: { arena: 'horse', archerMove: { speed: 8, span: 30 }, freeYaw: true }, arrows: 6, goal: avg(5.5),
     tip: 'فرسك يعدو بسرعة 8 م/ث، والسهم يرث هذه السرعة. صوّب خلف الهدف قليلاً (عكس اتجاه الجري) وأطلق حين تحاذيه.' },
   { title: 'الرمية البارثية', setup: { target: 'face', distance: 10, bow: 'hungarian', arrow: 'cane', windSpeed: 1 },
-    mech: { arena: 'horse', archerMove: { speed: 7, span: 30 }, freeYaw: true, parthian: true }, arrows: 6, goal: avg(3),
+    mech: { arena: 'horse', archerMove: { speed: 7, span: 30 }, freeYaw: true, parthian: true }, arrows: 6, goal: avg(4.5),
     tip: 'اشتهر رماة الخيل البارثيون بالرمي إلى الخلف وهم يبتعدون. لا تُحسب الرمية إلا بعد تجاوز الهدف بخمسة أمتار: التفت وأطلق والفرس يبتعد.' },
   { title: 'الرمي المقوّس', setup: { target: 'clout', distance: 150, bow: 'arabic', arrow: 'cane', windSpeed: 3, gust: true },
-    mech: { arena: 'clout' }, arrows: 6, goal: count('avg', 2, 3, 4),
+    mech: { arena: 'clout' }, arrows: 6, goal: count('avg', 3, 4, 5),
     tip: 'الهدف راية على الأرض على بُعد 150 م خلف سور. هذه رماية «الكلاوت» (clout) التي ما زالت تُمارس (والسور هنا من اللعبة فقط)، وتشبه رمي الجيوش القديمة. الزاوية العالية تجعل الريح أشد أثراً.' },
-  { title: 'الطائر في العاصفة', setup: { target: 'bird', distance: 35, motion: 'crossing', targetSpeed: 8, windSpeed: 6, gust: true }, arrows: 8, goal: count('clean', 1, 2, 3),
+  { title: 'الطائر في العاصفة', setup: { target: 'bird', distance: 35, motion: 'crossing', targetSpeed: 8, windSpeed: 6, gust: true }, arrows: 8, goal: count('clean', 2, 3, 4),
     tip: 'طائر سريع وريح عاتية. تقدّم أمامه كثيراً، وعوّض الريح، وأطلق دون أن توقف القوس.' },
   { title: 'شقّ السهم', setup: { target: 'face', distance: 20, windSpeed: 0.5, gust: false, sway: true }, mech: { split: true }, arrows: 12, goal: count('split', 1, 2, 2),
     tip: 'أن يصيب سهمك مؤخرة سهم سابق فيشقّه: أسطورة شعبية لكنها ممكنة فيزيائياً، ونادرة جداً حتى عند الأبطال. لا يكفي الحظ: تحتاج سحباً وتصويباً متطابقين تماماً.' },
-  { title: 'السهام الخمسة', setup: { target: 'face', distance: 18, windSpeed: 0 }, mech: { timeLimit: 9 }, arrows: 5, goal: avg(6),
+  { title: 'السهام الخمسة', setup: { target: 'face', distance: 18, windSpeed: 0 }, mech: { timeLimit: 9 }, arrows: 5, goal: avg(7.5),
     tip: 'خمسة أسهم في تسع ثوانٍ، وبدقة. كتب الرماة العرب عن الرمي المتتابع السريع بالأسهم المحمولة في يد القوس.' },
   { title: 'ثلاثمئة متر', setup: { target: 'face', distance: 300, bow: 'turkish', drawWeight: 110, arrow: 'flight', strength: 120, windSpeed: 2, gust: true },
-    mech: { faceScale: 0.246 }, arrows: 12, goal: count('hits', 1, 2, 4),
+    mech: { faceScale: 0.246 }, arrows: 12, goal: count('hits', 2, 3, 5),
     tip: 'هدف قطره 30 سم على 300 م بقوس تقليدي: لم أجد من سجّل هذا. يجمع قوس الأوّلين مع قراءة الريح الحديثة. السهم يطير قرابة أربع ثوانٍ، فكل هبّة تهمّ.' },
   { title: 'الرامي الكامل', setup: { target: 'deer', motion: 'crossing', targetSpeed: 4, windSpeed: 3, gust: true, assist: 'expert' },
-    mech: { distRange: [35, 60], hideDistance: true, hideWind: true, windShift: true, obstacles: 6, archerMove: { speed: 1.4, span: 5 } }, arrows: 5, goal: count('clean', 2, 3, 4),
+    mech: { distRange: [35, 60], hideDistance: true, hideWind: true, windShift: true, obstacles: 6, archerMove: { speed: 1.4, span: 5 } }, arrows: 5, goal: count('clean', 3, 4, 5),
     tip: 'التحدي الأخير: تمشي، والغزال يعبر، والمسافة مجهولة، والريح تتقلّب بلا أرقام، والأشجار بينكما. من يجتازه أسطورة قوسر.' },
 ];
 
@@ -106,7 +106,14 @@ export const TIERS = [
   { id: 'p', name: 'الاحتراف', rank: 'نَبّال', lessons: PRO, xp: 200 },
   { id: 'l', name: 'الأساطير', rank: 'أسطورة قوسر', lessons: LEGEND, xp: 400 },
 ];
-TIERS.forEach((t) => t.lessons.forEach((l, i) => { l.key = `${t.id}${i + 1}`; l.n = i + 1; l.tier = t; }));
+// keys keep each lesson's original place (saved progress and the lesson videos use them);
+// the lessons are then shown from easiest to hardest
+const ORDER = { f: [1, 2, 3, 7, 6, 4, 5, 10, 9, 8, 12, 11], p: [3, 5, 7, 1, 4, 2, 6, 9, 10, 11, 8, 12], l: [2, 1, 3, 10, 5, 7, 6, 4, 8, 11, 9, 12] };
+TIERS.forEach((t) => {
+  t.lessons.forEach((l, i) => { l.key = `${t.id}${i + 1}`; l.tier = t; });
+  t.lessons = ORDER[t.id].map((k) => t.lessons[k - 1]);
+  t.lessons.forEach((l, i) => { l.n = i + 1; });
+});
 export const LESSONS = TIERS.flatMap((t) => t.lessons);
 export const lessonByKey = (k) => LESSONS.find((l) => l.key === k);
 
