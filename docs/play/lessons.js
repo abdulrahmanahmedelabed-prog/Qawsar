@@ -87,7 +87,7 @@ const LEGEND = [
   { title: 'الرمي المقوّس', setup: { target: 'clout', distance: 150, bow: 'arabic', arrow: 'cane', windSpeed: 3, gust: true },
     mech: { arena: 'clout' }, arrows: 6, goal: count('avg', 3, 4, 5),
     tip: 'الهدف راية على الأرض على بُعد 150 م خلف سور. هذه رماية «الكلاوت» (clout) التي ما زالت تُمارس (والسور هنا من اللعبة فقط)، وتشبه رمي الجيوش القديمة. الزاوية العالية تجعل الريح أشد أثراً.' },
-  { title: 'الطائر في العاصفة', setup: { target: 'bird', distance: 35, motion: 'crossing', targetSpeed: 8, windSpeed: 6, gust: true }, arrows: 8, goal: count('clean', 2, 3, 4),
+  { title: 'الطائر في العاصفة', setup: { target: 'bird', distance: 35, motion: 'crossing', targetSpeed: 6, windSpeed: 5, gust: true }, arrows: 8, goal: count('clean', 2, 3, 4),
     tip: 'طائر سريع وريح عاتية. تقدّم أمامه كثيراً، وعوّض الريح، وأطلق دون أن توقف القوس.' },
   { title: 'شقّ السهم', setup: { target: 'face', distance: 20, windSpeed: 0.5, gust: false, sway: true }, mech: { split: true }, arrows: 12, goal: count('split', 1, 2, 2),
     tip: 'أن يصيب سهمك مؤخرة سهم سابق فيشقّه: أسطورة شعبية لكنها ممكنة فيزيائياً، ونادرة جداً حتى عند الأبطال. لا يكفي الحظ: تحتاج سحباً وتصويباً متطابقين تماماً.' },
