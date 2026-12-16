@@ -886,7 +886,7 @@ function scoreShot(hit, energy, f) {
     } else if (zone === 'vital') {
       // any penetrating hit brings it down (the house rule), but say truly where the arrow went
       const where = { vital: 'في القلب والرئتين', body: 'في الجوف', rear: 'في الفخذ', graze: 'في الجنب', leg: 'في القائمة (الساق)', neck: 'في العنق', horn: 'في القرن', limb: 'في الجسم' }[hit.zone] || 'في القلب والرئتين';
-      pts = { vital: 10, body: 6, rear: 5, neck: 7, graze: 3, leg: 2, horn: 2, limb: 4 }[hit.zone] ?? 10; good = true; clean = hit.zone === 'vital';
+      pts = { vital: 10, body: 6, rear: 5, neck: 7, graze: 3, leg: 2, horn: 2, limb: 4 }[hit.zone] ?? 10; good = clean = true; // every kill counts in the lessons (the house rule); the points still reward the vitals
       text = flier(T.kind) && T.flying ? `أسقطت ${name} في الجو!` : `إصابة ${where}: سقط ${name}${hit.zone === 'vital' ? ' بعد عدْوٍ قصير' : ''}.${hit.zone !== 'vital' ? ' المقتل خلف الكتف أرحم وأضمن.' : ''}`;
       text += lawful; T.state = 'down'; T.timer = 3; T.flee = 0; sfx.chime(2);
     } else if (zone === 'head') {
@@ -2490,7 +2490,7 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
     yaw = y + g() * noise; pitch = p + g() * noise;
     return { yaw, pitch, t };
   },
-  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN } }),
+  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, tstate: T.state, flee: T.flee, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN } }),
   /** Test hook: stop the loop and render one frame from a given camera pose. */
   renderOnce(pos, look) { renderer.setAnimationLoop(null); archer.visible = true; camera.position.set(...pos); camera.lookAt(...look); renderer.render(scene, camera); },
   fakeDepth(d) {
