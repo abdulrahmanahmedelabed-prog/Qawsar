@@ -2468,6 +2468,29 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
+  /** Test hook: aim like a skilled archer — leads a moving target (vel, m/s), allows for the
+   *  rider's speed, wind and the paradox, then adds a human aiming error (noise, degrees). */
+  smartAim(vel = { x: 0, y: 0, z: 0 }, noise = 0, point = null) {
+    const o = T.obj; if (!o && !point) return null;
+    if (o) o.updateMatrixWorld(true);
+    const tp0 = point ? new THREE.Vector3(...point) : A ? o.localToWorld((A.hit.vital || A.hit.body).c.clone()) : o.getWorldPosition(new THREE.Vector3());
+    const b = bow(), a = arrow(), L = P.launch(b, a, maxDrawFor(b), env());
+    const params = P.flightParams(a, { ...env(), wind: windWorld(currentWind()) });
+    const O = { ...SHOT_ORIGIN }, rv = rider.speed ? rider.dir * rider.speed : 0;
+    const fly = (y, p, range) => { const s = P.initialState(O, P.aimVector(y, p), L.speed); s.vx += rv; while (-s.z < range && s.t < 20 && s.y > -5) { P.step(s, 1 / 240, params); s.t += 1 / 240; } return s; };
+    let y = yaw, p = pitch, t = 0.5;
+    for (let i = 0; i < 25; i++) {
+      const tp = tp0.clone().addScaledVector(new THREE.Vector3(vel.x, vel.y, vel.z), t);
+      if (i === 0) { y = Math.atan2(tp.x - O.x, -(tp.z - O.z)) / DEG; p = P.solvePitch(O, L.speed, params, -tp.z, tp.y) ?? 5; }
+      const s = fly(y, p, -tp.z), d = Math.max(1, Math.hypot(tp.x - O.x, tp.z - O.z)); t = s.t;
+      p -= (s.y - tp.y) / d / DEG; y -= (s.x - tp.x) / d / DEG;
+    }
+    y -= P.paradoxYaw(b, a, S.drawWeight, !!S.lefty, maxDrawFor(b));
+    const g = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    yaw = y + g() * noise; pitch = p + g() * noise;
+    return { yaw, pitch, t };
+  },
+  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN } }),
   /** Test hook: stop the loop and render one frame from a given camera pose. */
   renderOnce(pos, look) { renderer.setAnimationLoop(null); archer.visible = true; camera.position.set(...pos); camera.lookAt(...look); renderer.render(scene, camera); },
   fakeDepth(d) {
