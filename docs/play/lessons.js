@@ -87,7 +87,7 @@ const LEGEND = [
   { title: 'الرمي المقوّس', setup: { target: 'clout', distance: 150, bow: 'arabic', arrow: 'cane', windSpeed: 3, gust: true },
     mech: { arena: 'clout' }, arrows: 6, goal: count('avg', 3, 4, 5),
     tip: 'الهدف راية على الأرض على بُعد 150 م خلف سور. هذه رماية «الكلاوت» (clout) التي ما زالت تُمارس (والسور هنا من اللعبة فقط)، وتشبه رمي الجيوش القديمة. الزاوية العالية تجعل الريح أشد أثراً.' },
-  { title: 'الطائر في العاصفة', setup: { target: 'bird', distance: 35, motion: 'crossing', targetSpeed: 6, windSpeed: 5, gust: true }, arrows: 8, goal: count('clean', 1, 2, 3),
+  { title: 'الطائر في العاصفة', setup: { target: 'bird', distance: 35, motion: 'crossing', targetSpeed: 8, windSpeed: 6, gust: true }, arrows: 8, goal: count('clean', 2, 3, 4),
     tip: 'طائر سريع وريح عاتية. تقدّم أمامه كثيراً، وعوّض الريح، وأطلق دون أن توقف القوس.' },
   { title: 'شقّ السهم', setup: { target: 'face', distance: 20, windSpeed: 0.5, gust: false, sway: true }, mech: { split: true }, arrows: 12, goal: count('split', 1, 2, 2),
     tip: 'أن يصيب سهمك مؤخرة سهم سابق فيشقّه: أسطورة شعبية لكنها ممكنة فيزيائياً، ونادرة جداً حتى عند الأبطال. لا يكفي الحظ: تحتاج سحباً وتصويباً متطابقين تماماً.' },
@@ -97,7 +97,7 @@ const LEGEND = [
     mech: { faceScale: 0.246 }, arrows: 12, goal: count('hits', 1, 2, 4),
     tip: 'هدف قطره 30 سم على 300 م بقوس تقليدي: لم أجد من سجّل هذا. يجمع قوس الأوّلين مع قراءة الريح الحديثة. السهم يطير قرابة أربع ثوانٍ، فكل هبّة تهمّ.' },
   { title: 'الرامي الكامل', setup: { target: 'deer', motion: 'crossing', targetSpeed: 4, windSpeed: 3, gust: true, assist: 'expert' },
-    mech: { distRange: [35, 60], hideDistance: true, hideWind: true, windShift: true, obstacles: 6, archerMove: { speed: 1.4, span: 5 } }, arrows: 5, goal: count('clean', 1, 2, 3),
+    mech: { distRange: [35, 60], hideDistance: true, hideWind: true, windShift: true, obstacles: 6, archerMove: { speed: 1.4, span: 5 } }, arrows: 5, goal: count('clean', 2, 3, 4),
     tip: 'التحدي الأخير: تمشي، والغزال يعبر، والمسافة مجهولة، والريح تتقلّب بلا أرقام، والأشجار بينكما. من يجتازه أسطورة قوسر.' },
 ];
 

@@ -2490,7 +2490,7 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
     yaw = y + g() * noise; pitch = p + g() * noise;
     return { yaw, pitch, t };
   },
-  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, tstate: T.state, flee: T.flee, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN } }),
+  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, clock, tstate: T.state, flee: T.flee, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN } }),
   /** Test hook: stop the loop and render one frame from a given camera pose. */
   renderOnce(pos, look) { renderer.setAnimationLoop(null); archer.visible = true; camera.position.set(...pos); camera.lookAt(...look); renderer.render(scene, camera); },
   fakeDepth(d) {
