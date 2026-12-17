@@ -813,6 +813,7 @@ function land(hit) {
   const lineY = O.y + D.y * (dist / Math.max(1e-6, Math.hypot(D.x, D.z)));
   const drop = lineY - H.y;
 
+  lastHit = { kind: hit.kind, dx: hit.dx, dy: hit.dy, zone: hit.zone };
   const res = scoreShot(hit, impactEnergy, f);
   if (!store.get('onboarded', false)) setTimeout(() => finishOnboarding(true), 900);
   if (mech.perShot && lesson && lesson.shots < lesson.L.arrows) {
@@ -837,6 +838,7 @@ function land(hit) {
   if (daily && !daily.shot) dailyShot(res, hit, f, drift, dist);
 }
 
+let lastHit = null;
 function scoreShot(hit, energy, f) {
   let text = '', good = false, pts = 0, clean = false;
   const extra = { hit: false, reach: false, split: false, distance: 0 };
@@ -2474,10 +2476,10 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
     const o = T.obj; if (!o && !point) return null;
     if (o) o.updateMatrixWorld(true);
     const tp0 = point ? new THREE.Vector3(...point) : A ? o.localToWorld((A.hit.vital || A.hit.body).c.clone()) : o.getWorldPosition(new THREE.Vector3());
-    const b = bow(), a = arrow(), L = P.launch(b, a, maxDrawFor(b), env());
+    const b = bow(), a = arrow(), dr = phase === 'drawing' ? draw : maxDrawFor(b), L = P.launch(b, a, dr, env());
     const params = P.flightParams(a, { ...env(), wind: windWorld(currentWind()) });
     const O = { ...SHOT_ORIGIN }, rv = rider.speed ? rider.dir * rider.speed : 0;
-    const fly = (y, p, range) => { const s = P.initialState(O, P.aimVector(y, p), L.speed); s.vx += rv; while (-s.z < range && s.t < 20 && s.y > -5) { P.step(s, 1 / 240, params); s.t += 1 / 240; } return s; };
+    const fly = (y, p, range) => { const s = P.initialState(O, P.aimVector(y, p), L.speed); s.vx += rv; while (-s.z < range && s.t < 20 && s.y > -5) { P.step(s, 1 / 240, params); s.t += 1 / 240; } const k = s.vz < 0 ? (-s.z - range) / -s.vz : 0; s.x -= s.vx * k; s.y -= s.vy * k; s.t -= k; return s; };
     let y = yaw, p = pitch, t = 0.5;
     for (let i = 0; i < 25; i++) {
       const tp = tp0.clone().addScaledVector(new THREE.Vector3(vel.x, vel.y, vel.z), t);
@@ -2485,12 +2487,12 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
       const s = fly(y, p, -tp.z), d = Math.max(1, Math.hypot(tp.x - O.x, tp.z - O.z)); t = s.t;
       p -= (s.y - tp.y) / d / DEG; y -= (s.x - tp.x) / d / DEG;
     }
-    y -= P.paradoxYaw(b, a, S.drawWeight, !!S.lefty, maxDrawFor(b));
-    const g = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
-    yaw = y + g() * noise; pitch = p + g() * noise;
+    y -= P.paradoxYaw(b, a, S.drawWeight, !!S.lefty, dr);
+    const g =() => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    yaw = y - swayYaw + g() * noise; pitch = p - swayPitch + g() * noise; // a perfect archer aims through the hand sway
     return { yaw, pitch, t };
   },
-  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, clock, tstate: T.state, flee: T.flee, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN } }),
+  rider: () => ({ ...rider }), dbg: () => ({ lesson: lesson && { key: lesson.L.key, shots: lesson.shots }, kind: T.kind, dist: T.dist, clock, tstate: T.state, flee: T.flee, phase, draw, swayYaw, swayPitch, yaw, pitch, origin: { ...SHOT_ORIGIN }, lastHit }),
   /** Test hook: stop the loop and render one frame from a given camera pose. */
   renderOnce(pos, look) { renderer.setAnimationLoop(null); archer.visible = true; camera.position.set(...pos); camera.lookAt(...look); renderer.render(scene, camera); },
   fakeDepth(d) {
