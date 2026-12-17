@@ -263,4 +263,5 @@ export default [
   ['إرخاء الوتر بتدوير الجوال 90° أثناء السحب (الجوال فقط)', 'Let down by turning the phone 90° while drawing (phones only)'],
   ['التصويب بتحريك الجوال أثناء السحب بدل الإصبع (الجوال فقط)', 'Aim by moving the phone while drawing, not your finger (phones only)'],
   ['أبقِ إصبعك على الشاشة حتى يكتمل الشد، ثم ارفعه لتطلق', 'Keep your finger on the screen until the draw is full, then lift it to shoot'],
+  ['الميدان', 'Venue'], ['الساحة المفتوحة', 'Open field'], ['ساحة القلعة', 'Castle courtyard'], ['الواحة', 'Oasis'], ['سور القلعة', 'the castle wall'],
 ];

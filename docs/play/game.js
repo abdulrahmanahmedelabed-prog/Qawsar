@@ -11,6 +11,7 @@ import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlock
 import { drawCertificate, saveImage } from './certificate.js';
 import * as CH from './challenge.js';
 import { buildArena, buildSpecialTarget } from './arenas.js';
+import { VENUES, buildVenue } from './venues.js';
 import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
@@ -22,7 +23,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.34';
+const APP_VERSION = '0.9.35';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -99,7 +100,8 @@ scene.add(world);
 
 const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 
-// ground with a little colour noise
+// ground with a little colour noise (tinted by the venue through the material colour)
+let groundMesh = null;
 {
   const g = new THREE.PlaneGeometry(2600, 2600, 120, 120);
   g.rotateX(-Math.PI / 2);
@@ -111,7 +113,7 @@ const mat = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...ext
     cols.push(c.r, c.g, c.b);
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  const groundMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+  groundMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   groundMesh.receiveShadow = true;
   world.add(groundMesh);
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 170), mat('#b89a62'));
@@ -161,7 +163,8 @@ for (let d = 10; d <= 150; d += 10) {
   post.position.set(-4.4, 0.3, -d); markers.add(post);
   const l = labelSprite(String(d)); l.position.set(-4.4, 0.95, -d); markers.add(l);
 }
-// shrubs and rocks for depth cues
+// shrubs and rocks for depth cues (hidden in the castle and the oasis)
+const shrubs = new THREE.Group(); world.add(shrubs);
 {
   const shrub = new THREE.ConeGeometry(1, 2.2, 7);
   const rock = new THREE.DodecahedronGeometry(1);
@@ -172,7 +175,7 @@ for (let d = 10; d <= 150; d += 10) {
     const m = new THREE.Mesh(isRock ? rock : shrub, mat(isRock ? '#9c8a6c' : '#6f7d43'));
     const s = 0.4 + Math.random() * (isRock ? 0.8 : 1.4);
     m.scale.setScalar(s); m.position.set(x, isRock ? s * 0.4 : s * 1.1, z);
-    world.add(m);
+    shrubs.add(m);
   }
 }
 // wind socks
@@ -288,6 +291,7 @@ let A = null; // current animal: { obj, legs, wings, vital, hit, name, energy, .
 function resetTarget() {
   for (let i = stuck.length - 1; i >= 0; i--) if (stuck[i].parent !== scene) stuck.splice(i, 1);
   targetRoot.clear();
+  if (venue) targetRoot.add(venue.group);
   if (arena) targetRoot.add(arena.group); // keep the lesson's trees, hill and walls when a new target appears
   T.kind = S.target;
   A = null;
@@ -621,7 +625,7 @@ function testHit(p0w, p1w) {
   }
   // trees, walls, roofs, hills and the back wall, tested in the range's own frame
   const r0 = targetRoot.worldToLocal(p0w.clone()), r1 = targetRoot.worldToLocal(p1w.clone());
-  if (arena) for (const ob of arena.obstacles) {
+  for (const ob of [...(arena ? arena.obstacles : []), ...(venue ? venue.obstacles : [])]) {
     const q = ob.test(r0, r1);
     if (q) return { kind: ob.ground ? 'ground' : 'obstacle', name: ob.name, material: ob.material, point: targetRoot.localToWorld(q.clone()) };
   }
@@ -1178,6 +1182,8 @@ bindCheck('tasmiyaIn', 'tasmiya');
 bindSelect('backstopSel', 'backstop', Number);
 bindSelect('powerSel', 'power');
 bindSelect('lookSel', 'look');
+if (!VENUES[S.venue]) S.venue = 'open';
+bindSelect('venueSel', 'venue');
 if (!(Number(S.replaySpeed) > 0)) S.replaySpeed = 0.5; // older saved value ('auto' etc.)
 bindRange('replaySpeedIn', 'replaySpeedOut', 'replaySpeed');
 bindCheck('leftyIn', 'lefty');
@@ -1195,6 +1201,7 @@ bindRange('roomIn', 'roomOut', 'roomWidth');
 bindRange('strIn', 'strOut', 'strength');
 
 function onSettings(key) {
+  if (key === 'venue') applyVenue();
   if (key === 'bow') {
     const b = P.BOWS[S.bow];
     S.arrow = b.arrow; S.drawWeight = b.drawWeight;
@@ -1326,6 +1333,19 @@ function atmosphere() {
   if (skyDome) skyDome.visible = !dawn;
 }
 
+/** The venue's scenery (open field, castle, oasis). Lessons with their own arena, long ranges
+ *  or hills and trees keep the open field so nothing changes their conditions. */
+let venue = null, venueKind = null;
+function applyVenue() {
+  const want = (mech.arena || mech.obstacles || mech.elevation || mech.archerHeight || T.dist > 160 || !VENUES[S.venue]) ? 'open' : S.venue;
+  if (want === venueKind) return;
+  if (venue) { venue.group.removeFromParent(); venue.group.traverse((o) => o.geometry?.dispose()); }
+  venueKind = want; venue = buildVenue(want);
+  targetRoot.add(venue.group);
+  shrubs.visible = !venue.hideShrubs;
+  groundMesh.material.color.set(venue.ground || '#ffffff');
+}
+
 /** Switch special mechanics on or off. Builds the arena after the target is placed. */
 function applyMech(m) {
   if (arena) arena.group.removeFromParent();
@@ -1333,6 +1353,7 @@ function applyMech(m) {
   resetTarget();
   arena = buildArena(mech, { distance: T.dist });
   targetRoot.add(arena.group);
+  applyVenue();
   markers.visible = !mech.hideDistance;
   Object.assign(rider, { x: 0, dir: 1, speed: mech.archerMove?.speed || 0, span: mech.archerMove?.span || 0 });
   if (!mech.freeYaw) yaw = Math.max(-80, Math.min(80, yaw));
