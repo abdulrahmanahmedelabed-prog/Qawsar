@@ -260,6 +260,7 @@ export default [
   ['بطاقة الرامي: المسافة والريح والتجمّع (C)', "Archer's card: range, wind & grouping (C)"],
   ['تحقق من التحديث', 'Check for updates'],
   ['المبارزة وسباق الرماية', 'Duels & archery race'],
-  ['إرخاء الوتر بوضع الجوال مسطّحاً أثناء السحب (الجوال فقط)', 'Let down by laying the phone flat while drawing (phones only)'],
+  ['إرخاء الوتر بتدوير الجوال 90° أثناء السحب (الجوال فقط)', 'Let down by turning the phone 90° while drawing (phones only)'],
   ['التصويب بتحريك الجوال أثناء السحب بدل الإصبع (الجوال فقط)', 'Aim by moving the phone while drawing, not your finger (phones only)'],
+  ['أبقِ إصبعك على الشاشة حتى يكتمل الشد، ثم ارفعه لتطلق', 'Keep your finger on the screen until the draw is full, then lift it to shoot'],
 ];

@@ -22,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.32';
+const APP_VERSION = '0.9.33';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -570,7 +570,7 @@ function tasmiya() {
 }
 function releaseShot(originOverride, dirOverride) {
   if (phase !== 'drawing') return;
-  if (draw < 0.15) { phase = 'idle'; draw = 0; updateDrawUI(); return; } // let-down
+  if (draw < 0.15) { phase = 'idle'; draw = 0; updateDrawUI(); if (COARSE) showToast('أبقِ إصبعك على الشاشة حتى يكتمل الشد، ثم ارفعه لتطلق'); return; } // a quick tap: nothing drawn yet
   const b = bow(), a = arrow();
   let dir = dirOverride || P.aimVector(yaw + swayYaw, pitch + swayPitch);
   let w = currentWind(), shotDraw = draw;
@@ -1241,10 +1241,10 @@ function cancelDraw() {
   showToast('أرخيت الوتر دون إطلاق');
   updateDrawUI();
 }
-// Phones: laying the phone flat while drawing (like lowering the bow) lets down after half a second.
+// Phones: turning the phone about 90° while drawing (portrait ⇄ landscape) lets down.
 // Windows and other computers have no tilt sensor, so nothing changes there.
 const COARSE = matchMedia('(pointer: coarse)').matches;
-let flatSince = 0;
+let flatSince = 0, turnRef = null;
 // Aim by moving the phone: while drawing, turning and tilting the phone turns and tilts the bow.
 // The aim at the moment you start drawing is the centre; it uses the back camera's direction, so
 // portrait and landscape both work.
@@ -1266,12 +1266,18 @@ if (COARSE) addEventListener('deviceorientation', (e) => {
   if (!mech.freeYaw) yaw = Math.max(-80, Math.min(80, yaw));
 });
 if (COARSE) addEventListener('deviceorientation', (e) => {
-  if (!S.tiltLetdown || phase !== 'drawing' || e.beta == null) { flatSince = 0; return; }
-  const flat = Math.abs(e.beta) < 22 && Math.abs(e.gamma) < 22;
-  if (!flat) { flatSince = 0; return; }
+  // let down by turning the phone about 90° (portrait ⇄ landscape) while drawing
+  if (!S.tiltLetdown || phase !== 'drawing' || e.beta == null) { flatSince = 0; turnRef = null; return; }
+  const b = e.beta * DEG, g = (e.gamma || 0) * DEG;
+  const gx = Math.cos(b) * Math.sin(g), gy = Math.sin(b); // gravity in the screen plane
+  if (Math.hypot(gx, gy) < 0.5) { flatSince = 0; return; } // lying flat: the roll is meaningless
+  const roll = Math.atan2(gx, gy) / DEG;
+  if (turnRef == null) { turnRef = roll; return; }
+  const d = Math.abs(((roll - turnRef + 540) % 360) - 180);
+  if (d < 60) { flatSince = 0; return; }
   const now = performance.now();
   if (!flatSince) flatSince = now;
-  else if (now - flatSince > 500) { flatSince = 0; cancelDraw(); }
+  else if (now - flatSince > 250) { flatSince = 0; turnRef = null; cancelDraw(); }
 });
 $('letdownBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cancelDraw(); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && phase === 'drawing') { e.preventDefault(); cancelDraw(); } });
