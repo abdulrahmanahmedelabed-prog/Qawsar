@@ -2478,6 +2478,7 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
   occl: () => arWorld.occluder,
   /** Test hook: load a range setup (bow, arrow, distance, wind…) and list the bows. */
   setup(o) { Object.assign(S, o); syncControls(); applyMech({}); refreshSpecs(); lastDrawBuilt = -1; },
+  maxRange: () => P.maxRange(SHOT_ORIGIN, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), { ...env(), wind: { x: 0, y: 0, z: 0 } })).range,
   bows: () => Object.entries(P.BOWS).filter(([, b]) => !b.custom).map(([k, b]) => ({ k, arrow: b.arrow, dw: b.drawWeight })),
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
   /** Test hook: aim like a skilled archer — leads a moving target (vel, m/s), allows for the
