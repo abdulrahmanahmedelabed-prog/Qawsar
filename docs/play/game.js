@@ -22,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.31';
+const APP_VERSION = '0.9.32';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -2475,7 +2475,7 @@ window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return aren
   smartAim(vel = { x: 0, y: 0, z: 0 }, noise = 0, point = null) {
     const o = T.obj; if (!o && !point) return null;
     if (o) o.updateMatrixWorld(true);
-    const tp0 = point ? new THREE.Vector3(...point) : A ? o.localToWorld((A.hit.vital || A.hit.body).c.clone()) : o.getWorldPosition(new THREE.Vector3());
+    const tp0 = point ? new THREE.Vector3(...point) : A ? o.localToWorld((A.hit.vital || A.hit.body).c.clone()) : (T.kind === 'gwan' || T.kind === 'endwall') ? o.localToWorld(new THREE.Vector3(0, 1.4, 0)) : o.getWorldPosition(new THREE.Vector3());
     const b = bow(), a = arrow(), dr = phase === 'drawing' ? draw : maxDrawFor(b), L = P.launch(b, a, dr, env());
     const params = P.flightParams(a, { ...env(), wind: windWorld(currentWind()) });
     const O = { ...SHOT_ORIGIN }, rv = rider.speed ? rider.dir * rider.speed : 0;
