@@ -70,6 +70,7 @@
       <button id="cardBtn" class="btn primary">بطاقة الرامي: المسافة والريح والتجمّع (C)</button>
       <button id="hallBtn" class="btn">لوحة الشرف والتحدّي</button>
       <button id="trainerBtn" class="btn">قوسي الحقيقي (المدرّب)</button>
+      <button id="poseBtn" class="btn">تحليل وضعيتي بالكاميرا</button>
       <button id="scorebookBtn" class="btn">دفتر الرماية الحقيقية</button>
       <button id="labBtn" class="btn">مختبر الأقواس</button>
       <button id="guideBtn" class="btn">دليل التطبيق</button>
@@ -379,6 +380,20 @@
       <dl id="trainerShot" class="records"></dl>
       <p id="trainerTips" class="coach-tips"></p>
       <p id="trainerSummary" class="bow-note"></p>
+    </aside>
+
+    <aside id="posture" class="drawer posture" hidden>
+      <div class="drawer-head">
+        <h2>تحليل وضعية الرامي</h2>
+        <button id="closePosture" class="btn ghost" aria-label="إغلاق">✕</button>
+      </div>
+      <p class="bow-note">ضع الجوال واقفاً على ارتفاع الصدر، على بعد نحو 3 أمتار، بحيث يراك من الأمام وجسمك كله في الصورة، والسهم يتجه يميناً أو يساراً. اسحب وثبت ثانية: يقيّم الجوال ذراع القوس، ومرفق السحب، والكتفين، ونقطة الارتكاز، والرأس، والجذع، والقدمين.</p>
+      <p class="safety">⚠️ للسلامة: صوّر بقوس تدريب أو بلا سهم، أو اجعل الجوال جانباً بعيداً عن خط الرمي. ولا تطلق الوتر فارغاً أبداً.</p>
+      <div class="btn-row"><button id="poseStart" class="btn primary">ابدأ التحليل</button><button id="poseFlip" class="btn">بدّل الكاميرا</button></div>
+      <label><input type="checkbox" id="poseVoice" checked> نطق النتيجة</label>
+      <p id="poseStatus" class="trainer-status">جاهز. يعمل دون إنترنت، ولا يُسجَّل الفيديو ولا يُرسل.</p>
+      <div class="pose-view"><video id="poseVideo" playsinline muted hidden></video><canvas id="poseCanvas" class="pose-canvas" aria-label="صورة الكاميرا مع هيكل الجسم"></canvas><b id="poseScore" class="pose-score"></b></div>
+      <ul id="poseChecks" class="pose-checks"></ul>
     </aside>
 
     <div id="toast" class="toast" hidden></div>

@@ -88,3 +88,4 @@ git push origin v0.3.0
 الكود مفتوح المصدر برخصة [AGPL-3.0](LICENSE)، والمحتوى (نصوص الدروس والرسوم) برخصة [CC BY-NC-SA 4.0](LICENSE-CONTENT) غير التجارية، والاسم والشعار علامة محفوظة ([TRADEMARK.md](TRADEMARK.md)). التفاصيل في [COPYRIGHT.md](COPYRIGHT.md). الإصدارات حتى 0.5.2 كانت برخصة MIT. كل مساهمة مرحّب بها: تقارير الأخطاء، ومعايرة أرقام الأقواس بقياسات حقيقية، والنماذج والأصوات، والترجمة. افتح Issue أو Pull Request.
 
 مكتبة three.js مضمّنة في `docs/play/vendor` برخصتها (MIT).
+ومكتبة MediaPipe Tasks Vision ونموذج Pose Landmarker (Google) مضمّنان في `docs/play/pose` برخصتهما (Apache-2.0)، لتحليل وضعية الرامي دون إنترنت.

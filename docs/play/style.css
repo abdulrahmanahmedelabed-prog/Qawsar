@@ -258,3 +258,14 @@ footer a { word-break: break-all; }
 #zoomBtn.on { background: #f0c46a; color: #1b140a; }
 /* let down without shooting: reachable with a second finger while the first holds the draw */
 .letdown { position: fixed; z-index: 6; inset-inline-start: 12px; bottom: 50%; background: rgba(120,40,30,.92); color: #fff; border: 1px solid #e0664f; min-height: 52px; padding: 8px 16px; font-weight: 700; }
+
+/* posture analysis */
+.pose-view { position: relative; margin-top: 8px; }
+.pose-canvas { width: 100%; border-radius: 10px; background: #000; display: block; }
+.pose-score { position: absolute; top: 8px; inset-inline-start: 8px; background: rgba(0,0,0,.6); color: #f2b544; padding: 2px 10px; border-radius: 12px; font-size: 1.3em; }
+.pose-score:empty { display: none; }
+.pose-checks { list-style: none; padding: 0; margin: 8px 0; }
+.pose-checks li { padding: 6px 8px; border-radius: 8px; margin-bottom: 4px; background: rgba(255,255,255,.05); }
+.pose-checks li span { float: inline-end; opacity: .7; }
+.pose-checks li small { display: block; opacity: .85; margin-top: 2px; }
+.pose-checks li.ok b { color: #6fd08c; } .pose-checks li.warn b { color: #f2b544; } .pose-checks li.bad b { color: #ef6b5b; }

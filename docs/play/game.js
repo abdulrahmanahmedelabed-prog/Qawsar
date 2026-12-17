@@ -16,6 +16,7 @@ import { Effects, MATERIALS } from './effects.js';
 import { ARWorld, XR_FEATURES, DEPTH_INIT } from './arworld.js';
 import { ArcherRig } from './archer.js';
 import { initTrainerUI } from './trainerui.js';
+import { initPostureUI } from './posture.js';
 import { say, hasArabicVoice } from './speech.js';
 import { initLab } from './labui.js';
 import { initScorebook } from './scorebookui.js';
@@ -23,7 +24,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.36';
+const APP_VERSION = '0.9.37';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -2346,6 +2347,7 @@ addEventListener('resize', () => {
 });
 
 const bowTrainer = initTrainerUI({ $, sfx, showToast });
+initPostureUI({ say: (t) => say(t, { rate: 0.95 }), showToast });
 // direct links from the landing page: play/#lessons, #hall, #trainer, #ar, #settings
 function openFromHash() {
   const h = location.hash.slice(1);

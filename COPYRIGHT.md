@@ -13,6 +13,7 @@ Copyright © 2026 the Qawsar project owner. All rights reserved except as grante
 | المحتوى غير البرمجي: نصوص الدروس والنصائح والملاحظات التاريخية، وتصميم الشهادة، والرسوم والأيقونات / Non-code content: lesson and tip texts, historical notes, certificate design, graphics and icons | [CC BY-NC-SA 4.0](LICENSE-CONTENT) (غير تجاري / non-commercial) |
 | الاسم «قوسر / Qawsar» والشعار / Name and logo | علامة تجارية محفوظة، انظر [TRADEMARK.md](TRADEMARK.md) / Trademark, see TRADEMARK.md |
 | مكتبة three.js في `docs/play/vendor` | MIT، برخصتها الأصلية / MIT, under its own license |
+| MediaPipe Tasks Vision ونموذج Pose Landmarker في `docs/play/pose` (Google) | Apache-2.0، برخصتها الأصلية / Apache-2.0, under its own license |
 
 ### ماذا يعني هذا عملياً؟ · In practice
 - يحق لأي أحد استعمال قوسر وقراءة كوده ودراسته وتعديله مجاناً.
