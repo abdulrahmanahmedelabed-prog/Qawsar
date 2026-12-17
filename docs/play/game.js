@@ -2476,6 +2476,9 @@ function autoAim() {
 window.__qawsar = { get targetObj() { return T.obj; }, get arena() { return arena; }, S, P, finale, grandCertificate, get lesson() { return lesson; }, get phase() { return phase; }, startDraw, releaseShot, autoAim, set aim([y, p]) { yaw = y; pitch = p; }, aimNow: () => [+yaw.toFixed(2), +pitch.toFixed(2)], startLessonKey: (k) => startLesson(LESSONS.find((l) => l.key === k)), exitLesson, sceneCount: () => scene.children.length, solve: (range, y) => P.solvePitch({ ...SHOT_ORIGIN }, P.launch(bow(), arrow(), maxDrawFor(bow()), env()).speed, P.flightParams(arrow(), env()), range, y), setView,
   /** Simulate a phone depth map: every real surface `d` metres from the camera. */
   occl: () => arWorld.occluder,
+  /** Test hook: load a range setup (bow, arrow, distance, wind…) and list the bows. */
+  setup(o) { Object.assign(S, o); syncControls(); applyMech({}); refreshSpecs(); lastDrawBuilt = -1; },
+  bows: () => Object.entries(P.BOWS).filter(([, b]) => !b.custom).map(([k, b]) => ({ k, arrow: b.arrow, dw: b.drawWeight })),
   rig: () => archerRig, cam: () => camera, tdist: () => T.dist, trainer: () => bowTrainer,
   /** Test hook: aim like a skilled archer — leads a moving target (vel, m/s), allows for the
    *  rider's speed, wind and the paradox, then adds a human aiming error (noise, degrees). */
