@@ -22,7 +22,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.33';
+const APP_VERSION = '0.9.34';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1281,7 +1281,8 @@ if (COARSE) addEventListener('deviceorientation', (e) => {
 });
 $('letdownBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cancelDraw(); });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && phase === 'drawing') { e.preventDefault(); cancelDraw(); } });
-addEventListener('contextmenu', (e) => { if (phase === 'drawing') { e.preventDefault(); cancelDraw(); } });
+// right-click lets down on a computer; on a phone a long press fires contextmenu too, and that must not cancel the draw
+addEventListener('contextmenu', (e) => { if (phase !== 'drawing') return; e.preventDefault(); if (!COARSE && e.pointerType !== 'touch' && e.button === 2) cancelDraw(); });
 
 function updateHUD() {
   const w = currentWind();
