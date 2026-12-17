@@ -23,7 +23,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.35';
+const APP_VERSION = '0.9.36';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1908,14 +1908,24 @@ if (!store.get('onboarded', false)) $('onboard').hidden = false;
 $('skipOnboard').addEventListener('click', () => finishOnboarding(false));
 
 // power saving: lower resolution, no shadows, 30 fps (never inside a WebXR session)
-let lowBattery = false, powerOn = false, powerNoted = false;
+let lowBattery = false, powerOn = false, powerNoted = false, hotDevice = false;
+// Browsers cannot read the device temperature, but a hot phone throttles its processor: a frame
+// rate that stays low for ~8 s (not a single hiccup) is the sign, and "auto" then saves power too.
+let heatT = 0, heatN = 0;
+function watchHeat(ms) {
+  if (S.power !== 'auto' || powerOn || document.hidden || renderer.xr.isPresenting || ms > 500) { heatT = heatN = 0; return; }
+  heatT += ms; heatN++;
+  if (heatT < 8000) return;
+  const avg = heatT / heatN; heatT = heatN = 0;
+  if (avg > 45) { hotDevice = true; applyPower(); }
+}
 function applyPower(fromSettings) {
-  const on = S.power === 'on' || (S.power === 'auto' && lowBattery);
+  const on = S.power === 'on' || (S.power === 'auto' && (lowBattery || hotDevice));
   powerOn = on;
   renderer.setPixelRatio(on ? 1 : Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
   sun.castShadow = !on;
-  if (on && S.power === 'auto' && !powerNoted && !fromSettings) { powerNoted = true; showToast('البطارية منخفضة: فعّلنا توفير الطاقة. غيّره من الإعدادات المتقدمة', 6000); }
+  if (on && S.power === 'auto' && !powerNoted && !fromSettings) { powerNoted = true; showToast(lowBattery ? 'البطارية منخفضة: فعّلنا توفير الطاقة. غيّره من الإعدادات المتقدمة' : 'الجهاز يسخن أو يتباطأ: فعّلنا توفير الطاقة. غيّره من الإعدادات المتقدمة', 6000); }
 }
 navigator.getBattery?.().then((b) => {
   const upd = () => { lowBattery = b.level < 0.2 && !b.charging; applyPower(); };
@@ -2235,6 +2245,7 @@ let lastDrawn = 0;
 function loop(now) {
   if (powerOn && !renderer.xr.isPresenting && now - lastDrawn < 31) return; // ~30 fps when saving power
   lastDrawn = now;
+  watchHeat(now - last);
   const rdt = Math.min(0.05, (now - last) / 1000);
   last = now;
   clock += rdt;

@@ -82,7 +82,7 @@ export default [
   ['القوس الذهبي (مكافأة الأساطير)', 'Golden bow (legends reward)'],
   ['الطقس والهواء', 'Weather and air'], ['هبّات متقلّبة', 'Gusty'], ['الحرارة', 'Temperature'], ['الرطوبة', 'Humidity'], ['الارتفاع عن البحر', 'Altitude'],
   ['العرض والتحكم', 'Display and control'], ['اهتزاز اليد والتعب', 'Hand shake and fatigue'], ['حركة بطيئة أثناء الطيران', 'Slow motion in flight'], ['نافذة كاميرا السهم أثناء الطيران', 'Arrow-camera window in flight'],
-  ['توفير الطاقة', 'Power saving'], ['تلقائي (عند انخفاض البطارية)', 'Auto (when the battery is low)'], ['مفعّل دائماً', 'Always on'], ['متوقف', 'Off'],
+  ['توفير الطاقة', 'Power saving'], ['تلقائي (عند انخفاض البطارية أو سخونة الجهاز)', 'Auto (low battery or a hot device)'], ['مفعّل دائماً', 'Always on'], ['متوقف', 'Off'],
   ['الواقع المعزز', 'Augmented reality'], ['المكان', 'Place'], ['داخل غرفة (سقف وجدران)', 'Indoors (ceiling and walls)'], ['في الخارج (مكان مفتوح)', 'Outdoors (open space)'],
   ['ارتفاع السقف', 'Ceiling height'], ['عرض الغرفة', 'Room width'], ['حائط خلف الهدف', 'Wall behind the target'],
   ['لا يوجد (داخل الغرفة: 1 م)', 'None (indoors: 1 m)'], ['على بُعد 1 م خلف الهدف', '1 m behind the target'], ['على بُعد 3 م', '3 m behind'], ['على بُعد 6 م', '6 m behind'],
@@ -264,4 +264,5 @@ export default [
   ['التصويب بتحريك الجوال أثناء السحب بدل الإصبع (الجوال فقط)', 'Aim by moving the phone while drawing, not your finger (phones only)'],
   ['أبقِ إصبعك على الشاشة حتى يكتمل الشد، ثم ارفعه لتطلق', 'Keep your finger on the screen until the draw is full, then lift it to shoot'],
   ['الميدان', 'Venue'], ['الساحة المفتوحة', 'Open field'], ['ساحة القلعة', 'Castle courtyard'], ['الواحة', 'Oasis'], ['سور القلعة', 'the castle wall'],
+  ['الجهاز يسخن أو يتباطأ: فعّلنا توفير الطاقة. غيّره من الإعدادات المتقدمة', 'The device is hot or slowing down: power saving is on. Change it in the advanced settings'],
 ];
