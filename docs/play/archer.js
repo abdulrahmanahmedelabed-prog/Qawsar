@@ -365,19 +365,26 @@ export class ArcherRig {
         c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
         this.legs.add(c);
       };
+      // thighs grip the saddle, the knees point forward along the horse, the feet rest in the stirrups
       for (const z of [-1, 1]) {
-        const hip = new THREE.Vector3(0.02, 0.98, 0.09 * z), knee = new THREE.Vector3(0.2, 0.74, 0.3 * z), ankle = new THREE.Vector3(0.12, 0.38, 0.3 * z);
-        limb(hip, knee, 0.085, this.M.robe); limb(knee, ankle, 0.065, this.M.robe);
-        const boot = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.13, 4, 10), this.M.boot));
-        boot.rotation.z = Math.PI / 2; boot.position.set(0.17, 0.33, 0.3 * z); this.legs.add(boot);
+        const hip = new THREE.Vector3(0.0, 0.97, 0.11 * z), knee = new THREE.Vector3(0.26, 0.8, 0.33 * z), ankle = new THREE.Vector3(0.1, 0.44, 0.32 * z);
+        limb(hip, knee, 0.095, this.M.robe); limb(knee, ankle, 0.068, this.M.robe);
+        const boot = outlined(new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.14, 4, 10), this.M.boot));
+        boot.rotation.z = Math.PI / 2 - 0.25; boot.position.set(0.15, 0.42, 0.32 * z); this.legs.add(boot);
       }
-      // the skirt of the robe draped over the saddle
-      const skirt = lathe([[0.15, 1.02], [0.2, 0.92], [0.27, 0.8], [0.3, 0.74]], this.M.robe);
-      skirt.scale.set(0.9, 1, 1.25); this.legs.add(skirt);
+      // the robe parts over the saddle: a short flare at the waist
+      const skirt = lathe([[0.15, 1.06], [0.19, 0.98], [0.22, 0.92]], this.M.robe);
+      skirt.scale.set(1, 1, 1.15); this.legs.add(skirt);
       this.group.add(this.legs);
     }
     if (this.legs) this.legs.visible = !!on;
     this.robe.visible = !on; this.boots.forEach((b) => (b.visible = !on));
+  }
+
+  /** Riding direction along x (+1 or -1): the legs straddle the horse and point the way it runs. */
+  setRideDir(dir) {
+    if (!this.legs) return;
+    this.legs.rotation.y = (dir > 0) !== (this.group.scale.x > 0) ? Math.PI : 0;
   }
 
   _bowPoints(grip, dir, up, length, reflex, bend) {

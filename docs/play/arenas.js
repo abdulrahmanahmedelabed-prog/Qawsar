@@ -3,6 +3,7 @@
 // test(p0, p1) that returns the impact point if the arrow segment hits it.
 import * as THREE from 'three';
 import { tr, isAr } from './i18n/i18n.js';
+import { buildHorse } from './horse.js';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 
@@ -110,27 +111,13 @@ export function buildArena(mech, S) {
     for (let x = -36; x <= 36; x += 4) for (const z of [-2, 1.4]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1), lambert('#5b3f1f')); post.position.set(x, 0.5, z); group.add(post);
     }
-    // horse under the archer (seen in third person)
-    const horse = new THREE.Group();
-    const coat = lambert('#5a3a22');
-    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), coat); body.scale.set(0.95, 0.42, 0.34); body.position.y = 1.25; horse.add(body);
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.9, 8), coat); neck.position.set(0.85, 1.65, 0); neck.rotation.z = -0.7; horse.add(neck);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.22, 0.2), coat); head.position.set(1.25, 1.95, 0); head.rotation.z = -0.5; horse.add(head);
-    const legs = [];
-    for (const [lx, lz] of [[0.6, 0.16], [0.6, -0.16], [-0.6, 0.16], [-0.6, -0.16]]) {
-      const pivot = new THREE.Group(); pivot.position.set(lx, 1.05, lz); horse.add(pivot);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 1.05, 6), coat); leg.position.y = -0.52; pivot.add(leg);
-      legs.push(pivot);
-    }
-    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), lambert('#7a2f1c')); saddle.position.set(0, 1.66, 0); horse.add(saddle);
-    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.26, 0.7), lambert('#1f4f7a')); cloth.position.set(0, 1.55, 0); cloth.scale.set(1, 1, 1); horse.add(cloth);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.7, 6), lambert('#2a1a10')); tail.position.set(-1, 1.2, 0); tail.rotation.z = -2.6; horse.add(tail);
-    group.add(horse);
+    // an Arabian horse under the archer (seen in third person)
+    const horse = buildHorse();
+    group.add(horse.group);
     out.update = (x, dir, t, archerVisible) => {
-      horse.visible = archerVisible;
-      horse.position.set(x, 0, 0); // hooves on the ground; the archer sits in the saddle
-      horse.rotation.y = dir > 0 ? 0 : Math.PI;
-      legs.forEach((l, i) => { l.rotation.z = Math.sin(t * 9 + (i % 2 ? Math.PI : 0) + (i > 1 ? 0.8 : 0)) * 0.6; });
+      const dt = out._t == null ? 1 / 60 : Math.max(1e-3, Math.min(0.1, t - out._t)); out._t = t;
+      horse.update(x, dir, t, archerVisible, dt);
+      out.bob = horse.bob;
     };
   }
 

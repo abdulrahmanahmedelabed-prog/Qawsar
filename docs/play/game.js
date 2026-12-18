@@ -24,7 +24,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.38';
+const APP_VERSION = '0.9.39';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -1373,6 +1373,7 @@ function updateArcherPose(dt) {
   archerRig.setSeated(mech.arena === 'horse');
   archerRig.setQuiver(Math.min(6, quiverCount() - (phase === 'drawing' || (phase === 'flying' && !freeQuiver()) ? 1 : 0)));
   if (arena) arena.update(rider.x, rider.dir, clock, view !== 'fp');
+  if (mech.arena === 'horse') { archer.position.y = lift + (arena?.bob || 0); archerRig.setRideDir(rider.dir); } // the rider rises with the gait (visual only)
 }
 
 // ── master mode: after the whole plan, every lesson again under harder conditions
