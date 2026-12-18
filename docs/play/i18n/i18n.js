@@ -19,7 +19,7 @@ function detect() {
     const saved = localStorage.getItem('qawsar.lang');
     if (saved === 'ar' || LANGS[saved]) return saved;
   } catch { /* storage blocked */ }
-  return (navigator.language || 'ar').toLowerCase().startsWith('ar') ? 'ar' : 'en';
+  return ((typeof navigator !== 'undefined' && navigator.language) || 'ar').toLowerCase().startsWith('ar') ? 'ar' : 'en';
 }
 
 export const LANG = detect();
