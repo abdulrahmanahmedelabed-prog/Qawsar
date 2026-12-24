@@ -24,7 +24,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.39';
+const APP_VERSION = '0.9.40';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -258,6 +258,9 @@ function buildBackstop() {
 scene.add(targetRoot);
 const T = { kind: null, obj: null, dir: 1, state: 'alive', timer: 0, baseZ: -30, flee: 0, legs: [], wings: [], vital: null };
 
+// the face and its lines are pulled toward the camera in depth so they never flicker against the boss behind them
+const FACE_OFF = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+const LINE_OFF = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 };
 function buildFace(qirtas) {
   const g = new THREE.Group();
   const boss = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 0.35), mat('#c9b37a'));
@@ -267,18 +270,23 @@ function buildFace(qirtas) {
     const l = new THREE.Mesh(legGeo, mat('#5b3f1f')); l.position.set(sx, -0.55, -0.45); l.rotation.x = 0.25; g.add(l);
   }
   if (qirtas) {
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 48), mat('#e9dcc0')); disc.position.z = 0.002; g.add(disc);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.42, 48), mat('#6b4a24')); ring.position.z = 0.003; g.add(ring);
-    const c = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), mat('#2e2316')); c.position.z = 0.004; g.add(c);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 48), mat('#e9dcc0', FACE_OFF)); disc.position.z = 0.002; g.add(disc);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.42, 48), mat('#6b4a24', LINE_OFF)); ring.position.z = 0.003; g.add(ring);
+    const c = new THREE.Mesh(new THREE.CircleGeometry(0.1, 32), mat('#2e2316', LINE_OFF)); c.position.z = 0.004; g.add(c);
   } else {
     // World Archery 122 cm face: 10 rings, 6.1 cm each
     const colors = ['#f5f3ee', '#f5f3ee', '#1c1c1c', '#1c1c1c', '#2f8fd6', '#2f8fd6', '#d8382f', '#d8382f', '#f3d23a', '#f3d23a'];
+    // each ring is its own band (no stacked discs), so nothing fights for depth at long range or when zoomed in;
+    // thin dividing lines between the bands as on a real face
     for (let i = 0; i < 10; i++) {
-      const r = 0.61 - i * 0.061;
-      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 64), mat(colors[i]));
-      m.position.z = 0.001 + i * 0.0006; g.add(m);
+      const r = 0.61 - i * 0.061, inner = i === 9 ? 0.0305 : r - 0.061;
+      const m = new THREE.Mesh(new THREE.RingGeometry(inner, r, 96, 1), mat(colors[i], FACE_OFF));
+      m.position.z = 0.004; g.add(m);
+      const line = new THREE.Mesh(new THREE.RingGeometry(r - 0.0012, r, 96, 1), mat(i === 2 || i === 3 ? '#f5f3ee' : '#1c1c1c', LINE_OFF));
+      line.position.z = 0.0045; if (i) g.add(line);
     }
-    const x = new THREE.Mesh(new THREE.CircleGeometry(0.0305, 32), mat('#e6c22e')); x.position.z = 0.008; g.add(x);
+    const x = new THREE.Mesh(new THREE.CircleGeometry(0.0305, 48), mat('#e6c22e', FACE_OFF)); x.position.z = 0.004; g.add(x);
+    const xl = new THREE.Mesh(new THREE.RingGeometry(0.0293, 0.0305, 48, 1), mat('#1c1c1c', LINE_OFF)); xl.position.z = 0.0045; g.add(xl);
   }
   g.position.y = 1.3;
   return g;
