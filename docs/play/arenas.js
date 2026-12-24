@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { tr, isAr } from './i18n/i18n.js';
 import { layer } from './shapes.js';
+import { sidr } from './nature.js';
 import { buildHorse } from './horse.js';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -123,15 +124,13 @@ export function buildArena(mech, S) {
   }
 
   if (mech.obstacles) {
-    const trunk = lambert('#5d4128'), leaf = lambert('#5f7a35');
     let made = 0, guard = 0;
     const far = Math.max(14, (S.distance || 35) - 4);
     while (made < mech.obstacles && guard++ < 200) {
       const z = -(6 + Math.random() * (far - 6));
       const x = (Math.random() * 2 - 1) * 7;
       if (Math.abs(x) < 1.3) continue; // keep a narrow lane open
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.4, 7), trunk); tr.position.set(x, 1.7, z); group.add(tr);
-      const crown = new THREE.Mesh(new THREE.SphereGeometry(1.4, 10, 8), leaf); crown.scale.y = 0.6; crown.position.set(x, 3.9, z); group.add(crown);
+      const tree = sidr(made + 1); tree.position.set(x, 0, z); tree.rotation.y = Math.random() * 6.28; group.add(tree);
       const c = new THREE.Vector3(x, 3.9, z);
       obstacles.push({ name: 'شجرة', material: 'wood', test: (p0, p1) => segCylinder(p0, p1, x, z, 0.26, 3.4) || segSphere(p0, p1, c, 1.3) });
       made++;

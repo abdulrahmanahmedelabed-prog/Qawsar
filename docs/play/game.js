@@ -6,6 +6,7 @@ import { CameraAR, startWebXR, explainARError } from './ar.js';
 import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
 import { layer } from './shapes.js';
+import { desertScatter } from './nature.js';
 import { Sfx } from './audio.js';
 import { TIERS, LESSONS, starsFor, goalText, metricValue } from './lessons.js';
 import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed, DEV, goldenOpen, allDone, masterPassed, masterDone, masterStars } from './profile.js';
@@ -25,7 +26,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.43';
+const APP_VERSION = '0.9.44';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -166,20 +167,7 @@ for (let d = 10; d <= 150; d += 10) {
   const l = labelSprite(String(d)); l.position.set(-4.4, 0.95, -d); markers.add(l);
 }
 // shrubs and rocks for depth cues (hidden in the castle and the oasis)
-const shrubs = new THREE.Group(); world.add(shrubs);
-{
-  const shrub = new THREE.ConeGeometry(1, 2.2, 7);
-  const rock = new THREE.DodecahedronGeometry(1);
-  for (let i = 0; i < 160; i++) {
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const x = side * (9 + Math.random() * 120), z = -Math.random() * 380 + 20;
-    const isRock = Math.random() < 0.4;
-    const m = new THREE.Mesh(isRock ? rock : shrub, mat(isRock ? '#9c8a6c' : '#6f7d43'));
-    const s = 0.4 + Math.random() * (isRock ? 0.8 : 1.4);
-    m.scale.setScalar(s); m.position.set(x, isRock ? s * 0.4 : s * 1.1, z);
-    shrubs.add(m);
-  }
-}
+const shrubs = desertScatter(); world.add(shrubs);
 // wind socks
 const socks = [];
 function makeSock(x, z) {

@@ -4,6 +4,7 @@
 // badly stray arrow.
 import * as THREE from 'three';
 import { layer } from './shapes.js';
+import { beduinTent } from './nature.js';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 
@@ -168,9 +169,7 @@ function oasis() {
   }
   g.add(palms(places));
   // a Bedouin tent and a well
-  const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4, 2.6, 4, 1, true), lambert('#2e2620', { side: THREE.DoubleSide }));
-  tent.scale.set(1.6, 1, 1); tent.position.set(16, 1.3, -25); tent.rotation.y = Math.PI / 4; g.add(tent);
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), lambert('#9b2f24', layer(3))); rug.rotation.x = -Math.PI / 2; rug.position.set(14, 0.02, -21); g.add(rug);
+  const tent = beduinTent(); tent.position.set(16, 0, -25); tent.rotation.y = 0.8; g.add(tent); // its open side looks toward the archer and the lane
   const well = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.9, 16, 1, true), lambert('#a08a68', { side: THREE.DoubleSide })); well.position.set(12, 0.45, -8); g.add(well);
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2, 0.12), lambert('#6b4a24')); p.position.set(12 + s * 0.9, 1, -8); g.add(p); }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(2, 0.12, 0.12), lambert('#6b4a24')); beam.position.set(12, 2, -8); g.add(beam);
