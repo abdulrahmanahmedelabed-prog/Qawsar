@@ -25,7 +25,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.41';
+const APP_VERSION = '0.9.42';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });

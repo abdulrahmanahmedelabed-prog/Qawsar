@@ -61,23 +61,80 @@ function castle(obstacles) {
 }
 
 // ───────────────────────────── oasis ─────────────────────────────
-function palm(x, z, h) {
-  const g = new THREE.Group();
-  const bark = lambert('#7a5a38'), leaf = lambert('#4f7a2e', { side: THREE.DoubleSide });
-  const lean = (Math.random() - 0.5) * 0.25;
-  for (let i = 0; i < 8; i++) {
-    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.2 - i * 0.008, 0.24 - i * 0.008, h / 8, 7), bark);
-    seg.position.set(lean * i * h / 8, h / 16 + i * h / 8, 0); g.add(seg);
+/**
+ * One date palm, 8 m to the crown, as a single coloured geometry: a gently curved trunk ringed with old
+ * frond bases, arching fronds with narrow leaflets, a few dry ones hanging below, and bunches of dates.
+ */
+function palmGeometry(seed) {
+  let n = seed * 7919 + 17;
+  const rnd = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+  const pos = [], nor = [], col = [];
+  const c = new THREE.Color(), A = new THREE.Vector3(), B = new THREE.Vector3();
+  const tri = (pts, color, normals) => {
+    if (!normals) { A.subVectors(pts[1], pts[0]); B.subVectors(pts[2], pts[0]); const m = A.cross(B).normalize().clone(); normals = [m, m, m]; }
+    c.set(color); pts.forEach((p, i) => { pos.push(p.x, p.y, p.z); nor.push(normals[i].x, normals[i].y, normals[i].z); col.push(c.r, c.g, c.b); });
+  };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  // trunk: leans, then grows upright again
+  const lean = 0.3 + rnd() * 0.9, H = 8, axis = (k) => V(lean * Math.sin(k * Math.PI * 0.5), k * H, 0);
+  const rings = 22, R = 9;
+  const point = (i, j, out) => { const k = i / rings, p = axis(k), an = ((j + (i % 2) * 0.5) / R) * Math.PI * 2, r = (0.17 + 0.13 * Math.exp(-k * 14) + 0.03 * k) * out; return V(p.x + Math.cos(an) * r, p.y, p.z + Math.sin(an) * r); };
+  for (let i = 0; i < rings; i++) for (let j = 0; j < R; j++) { // each ring flares at its top, as the cut frond bases do
+    const a = point(i, j, 0.9), b = point(i, j + 1, 0.9);
+    const up = point(i + 1, j, 1.16), up2 = point(i + 1, j + 1, 1.16);
+    if (i % 2) { up.copy(point(i + 1, j + 1, 1.16)); up2.copy(point(i + 1, j + 2, 1.16)); }
+    const shade = ['#7d6244', '#6d5438', '#8a6e4e'][(i * 5 + j * 3 + (rnd() * 2 | 0)) % 3];
+    tri([a, up, b], shade); tri([b, up, up2], shade);
   }
-  const top = new THREE.Vector3(lean * h, h, 0);
-  for (let i = 0; i < 9; i++) {
-    const f = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.55), leaf);
-    f.geometry.translate(1.6, 0, 0);
-    f.position.copy(top); f.rotation.set(Math.PI / 2, 0.55, (i / 9) * Math.PI * 2); f.rotation.order = 'ZYX';
-    g.add(f);
+  const top = axis(1);
+  // fronds
+  const frond = (az, rise, L, droop, green, dry) => {
+    const dir = V(Math.cos(az), 0, Math.sin(az)), side = V(-Math.sin(az), 0, Math.cos(az));
+    const at = (k) => top.clone().addScaledVector(dir, L * k * (1 - 0.18 * k) * Math.cos(rise * 0.6)).add(V(0, L * (Math.sin(rise) * k - droop * k * k), 0));
+    const N = 19, w = 0.035;
+    for (let i = 0; i < 5; i++) { // midrib
+      const p = at(i / 5), q = at((i + 1) / 5), e = side.clone().multiplyScalar(w * (1 - i / 6));
+      tri([p.clone().sub(e), q.clone().sub(e), p.clone().add(e)], dry ? '#8d7448' : '#93a052'); tri([p.clone().add(e), q.clone().sub(e), q.clone().add(e)], dry ? '#8d7448' : '#93a052');
+    }
+    for (let i = 0; i < N; i++) for (const s of [-1, 1]) {
+      const k = 0.14 + 0.86 * (i / (N - 1)), p = at(k), q = at(Math.min(1, k + 0.03)), t = at(Math.min(1, k + 0.02)).sub(at(k - 0.02)).normalize();
+      const len = L * 0.21 * Math.sin(Math.PI * Math.min(1, 0.2 + 0.72 * k)) * (0.9 + rnd() * 0.2);
+      const tip = p.clone().addScaledVector(t, len * 0.75).addScaledVector(side, s * len * (dry ? 0.35 : 0.75)).add(V(0, dry ? -len * 0.3 : len * (0.22 - 0.5 * k), 0));
+      const up = V(0, 1, 0).addScaledVector(side, s * -0.35).addScaledVector(dir, 0.2).normalize();
+      tri([p, tip, q], green, [up, up, up]);
+    }
+  };
+  const greens = ['#5c8436', '#4e7830', '#6b9340', '#456d2c'];
+  for (let i = 0; i < 24; i++) { // young fronds stand up in the middle, older ones arch down and out
+    const k = i / 23;
+    frond(i * 2.39996 + rnd() * 0.2, 1.25 - 1.15 * k + rnd() * 0.1, 2.5 + 1.0 * Math.sin(Math.PI * (0.2 + 0.6 * k)) + rnd() * 0.3, 0.42 + 0.28 * k, greens[i % 4], false);
   }
-  const dates = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), lambert('#a5501f')); dates.position.copy(top).add(new THREE.Vector3(0, -0.4, 0.2)); g.add(dates);
-  g.position.set(x, 0, z); g.rotation.y = Math.random() * 6;
+  for (let i = 0; i < 5; i++) frond(i * 1.3 + rnd(), -0.75, 1.9 + rnd() * 0.4, 0.45, '#9a8050', true);
+  // bunches of dates hanging on their stalks
+  const fruit = new THREE.OctahedronGeometry(1, 1).toNonIndexed().attributes.position;
+  for (let b = 0; b < 4; b++) {
+    const az = b * 1.6 + rnd(), o = top.clone().add(V(Math.cos(az) * 0.42, -0.62, Math.sin(az) * 0.42));
+    const p0 = top.clone(), e = V(-Math.sin(az) * 0.02, 0, Math.cos(az) * 0.02);
+    tri([p0.clone().sub(e), o.clone().add(V(0, 0.2, 0)), p0.clone().add(e)], '#c98a2c');
+    for (let i = 0; i + 2 < fruit.count; i += 3) {
+      const P = [0, 1, 2].map((j) => V(fruit.getX(i + j), fruit.getY(i + j), fruit.getZ(i + j)));
+      tri(P.map((v) => o.clone().add(V(v.x * 0.15, v.y * 0.3, v.z * 0.15))), ['#a8541e', '#c06a24', '#8c4218'][(i / 3) % 3]);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+/** All the palms in a few draw calls: three different trees, repeated with their own size and turn. */
+function palms(places) {
+  const g = new THREE.Group(), m = lambert('#ffffff', { vertexColors: true, side: THREE.DoubleSide });
+  const o = new THREE.Object3D();
+  for (let k = 0; k < 3; k++) {
+    const mine = places.filter((_, i) => i % 3 === k); if (!mine.length) continue;
+    const im = new THREE.InstancedMesh(palmGeometry(k + 1), m, mine.length);
+    mine.forEach(([x, z, h], i) => { o.position.set(x, 0, z); o.rotation.y = Math.random() * 6.28; o.scale.setScalar(h / 8); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+    im.computeBoundingSphere(); g.add(im);
+  }
   return g;
 }
 function oasis() {
@@ -99,13 +156,17 @@ function oasis() {
     const m = new THREE.Mesh(new THREE.CircleGeometry(1.5 + Math.random() * 2, 10), grass);
     m.rotation.x = -Math.PI / 2; m.position.set(-30 + (Math.random() - 0.5) * 50, 0.012, -60 + (Math.random() - 0.5) * 34); g.add(m);
   }
-  // palm groves on both sides
-  for (let i = 0; i < 46; i++) {
+  // palm groves on both sides, clear of the lane, the pond, the tent and the well, and not inside one another
+  const places = [];
+  for (let i = 0, guard = 0; i < 46 && guard < 400; guard++) {
     const side = i < 30 ? -1 : 1;
-    const x = side * (8 + Math.random() * (side < 0 ? 40 : 25)), z = 5 - Math.random() * 170;
-    if (side < 0 && Math.hypot((x + 30) / 17, (z + 60) / 10) < 1.1) continue; // not in the pond
-    g.add(palm(x, z, 6 + Math.random() * 5));
+    const x = side * (9.5 + Math.random() * (side < 0 ? 38 : 24)), z = 5 - Math.random() * 170;
+    if (Math.hypot((x + 30) / 21, (z + 60) / 12.5) < 1) continue;
+    if (Math.hypot(x - 16, z + 25) < 8 || Math.hypot(x - 12, z + 8) < 4) continue;
+    if (places.some(([a, b]) => Math.hypot(a - x, b - z) < 3)) continue;
+    places.push([x, z, 6 + Math.random() * 5]); i++;
   }
+  g.add(palms(places));
   // a Bedouin tent and a well
   const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4, 2.6, 4, 1, true), lambert('#2e2620', { side: THREE.DoubleSide }));
   tent.scale.set(1.6, 1, 1); tent.position.set(16, 1.3, -25); tent.rotation.y = Math.PI / 4; g.add(tent);
