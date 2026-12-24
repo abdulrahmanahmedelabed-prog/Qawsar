@@ -3,6 +3,7 @@
 // physics and every lesson behave the same in any venue; only the castle's walls can stop a
 // badly stray arrow.
 import * as THREE from 'three';
+import { layer } from './shapes.js';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
 
@@ -27,7 +28,7 @@ function castle(obstacles) {
     }
     // arrow slits and buttresses
     for (let z = -10; z > Z1 + 5; z -= 20) {
-      const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.6), lambert('#2a2018'));
+      const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 1.6), lambert('#2a2018', layer(1)));
       slit.position.set(s * (W - 0.01), 5, z); slit.rotation.y = -s * Math.PI / 2; g.add(slit);
       const b = new THREE.Mesh(new THREE.BoxGeometry(1, H * 0.7, 2.2), dark); b.position.set(s * (W - 0.3), H * 0.35, z - 10); g.add(b);
     }
@@ -46,10 +47,10 @@ function castle(obstacles) {
   }
   // far wall with a gate behind the targets
   const back = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 4, H + 2, 2), stone); back.position.set(0, (H + 2) / 2, Z1); g.add(back);
-  const gate = new THREE.Mesh(new THREE.PlaneGeometry(5, 6), lambert('#4a3220')); gate.position.set(0, 3, Z1 + 1.01); g.add(gate);
+  const gate = new THREE.Mesh(new THREE.PlaneGeometry(5, 6), lambert('#4a3220', layer(1))); gate.position.set(0, 3, Z1 + 1.01); g.add(gate);
   const arch = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.35, 8, 20, Math.PI), dark); arch.position.set(0, 6, Z1 + 1.05); g.add(arch);
   // paved courtyard
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, len), lambert('#c9b48e'));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(2 * W, len), lambert('#c9b48e', layer(1)));
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.005, (Z0 + Z1) / 2); g.add(floor);
   // torches on the walls
   for (let z = -15; z > Z1; z -= 30) for (const s of [-1, 1]) {
@@ -82,9 +83,9 @@ function palm(x, z, h) {
 function oasis() {
   const g = new THREE.Group();
   // pond with reeds, off to the side of the lane
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshLambertMaterial({ color: '#3f8fa6', transparent: true, opacity: 0.9 }));
+  const pond = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshLambertMaterial({ color: '#3f8fa6', transparent: true, opacity: 0.9, ...layer(3) }));
   pond.rotation.x = -Math.PI / 2; pond.scale.set(16, 9, 1); pond.position.set(-30, 0.03, -60); g.add(pond);
-  const bank = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 40), lambert('#6f8a3a'));
+  const bank = new THREE.Mesh(new THREE.RingGeometry(1, 1.25, 40), lambert('#6f8a3a', layer(2)));
   bank.rotation.x = -Math.PI / 2; bank.scale.set(16, 9, 1); bank.position.set(-30, 0.02, -60); g.add(bank);
   const reed = lambert('#7d9a44');
   for (let i = 0; i < 60; i++) {
@@ -93,7 +94,7 @@ function oasis() {
     m.position.set(-30 + Math.cos(a) * 16 * r, 0.5, -60 + Math.sin(a) * 9 * r); g.add(m);
   }
   // grass patches near the water
-  const grass = lambert('#8ea152');
+  const grass = lambert('#8ea152', layer(1));
   for (let i = 0; i < 40; i++) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(1.5 + Math.random() * 2, 10), grass);
     m.rotation.x = -Math.PI / 2; m.position.set(-30 + (Math.random() - 0.5) * 50, 0.012, -60 + (Math.random() - 0.5) * 34); g.add(m);
@@ -108,7 +109,7 @@ function oasis() {
   // a Bedouin tent and a well
   const tent = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 4, 2.6, 4, 1, true), lambert('#2e2620', { side: THREE.DoubleSide }));
   tent.scale.set(1.6, 1, 1); tent.position.set(16, 1.3, -25); tent.rotation.y = Math.PI / 4; g.add(tent);
-  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), lambert('#9b2f24')); rug.rotation.x = -Math.PI / 2; rug.position.set(14, 0.02, -21); g.add(rug);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), lambert('#9b2f24', layer(3))); rug.rotation.x = -Math.PI / 2; rug.position.set(14, 0.02, -21); g.add(rug);
   const well = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.9, 16, 1, true), lambert('#a08a68', { side: THREE.DoubleSide })); well.position.set(12, 0.45, -8); g.add(well);
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2, 0.12), lambert('#6b4a24')); p.position.set(12 + s * 0.9, 1, -8); g.add(p); }
   const beam = new THREE.Mesh(new THREE.BoxGeometry(2, 0.12, 0.12), lambert('#6b4a24')); beam.position.set(12, 2, -8); g.add(beam);

@@ -5,6 +5,7 @@ import * as DU from './duel.js';
 import { CameraAR, startWebXR, explainARError } from './ar.js';
 import * as P from './physics.js';
 import { ANIMALS, animate } from './animals.js';
+import { layer } from './shapes.js';
 import { Sfx } from './audio.js';
 import { TIERS, LESSONS, starsFor, goalText, metricValue } from './lessons.js';
 import { Profiles, rankOf, xpOf, totalStars, tierDone, lessonUnlocked, bowUnlocked, unlockLabel, newlyUnlocked, BOW_UNLOCKS, GOLDEN_UNLOCK, passed, DEV, goldenOpen, allDone, masterPassed, masterDone, masterStars } from './profile.js';
@@ -24,7 +25,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.40';
+const APP_VERSION = '0.9.41';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -117,7 +118,7 @@ let groundMesh = null;
   groundMesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
   groundMesh.receiveShadow = true;
   world.add(groundMesh);
-  const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 170), mat('#b89a62'));
+  const lane = new THREE.Mesh(new THREE.PlaneGeometry(8, 170), mat('#b89a62', layer(2)));
   lane.rotation.x = -Math.PI / 2; lane.position.set(0, 0.01, -85);
   world.add(lane);
 }
@@ -259,8 +260,7 @@ scene.add(targetRoot);
 const T = { kind: null, obj: null, dir: 1, state: 'alive', timer: 0, baseZ: -30, flee: 0, legs: [], wings: [], vital: null };
 
 // the face and its lines are pulled toward the camera in depth so they never flicker against the boss behind them
-const FACE_OFF = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
-const LINE_OFF = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 };
+const FACE_OFF = layer(1), LINE_OFF = layer(2);
 function buildFace(qirtas) {
   const g = new THREE.Group();
   const boss = new THREE.Mesh(new THREE.BoxGeometry(1.35, 1.35, 0.35), mat('#c9b37a'));
@@ -299,6 +299,7 @@ let A = null; // current animal: { obj, legs, wings, vital, hit, name, energy, .
 
 function resetTarget() {
   for (let i = stuck.length - 1; i >= 0; i--) if (stuck[i].parent !== scene) stuck.splice(i, 1);
+  T.obj?.traverse((m) => { m.geometry?.dispose(); m.skeleton?.dispose(); }); // free the old target's memory (anything still in use is uploaded again)
   targetRoot.clear();
   if (venue) targetRoot.add(venue.group);
   if (arena) targetRoot.add(arena.group); // keep the lesson's trees, hill and walls when a new target appears

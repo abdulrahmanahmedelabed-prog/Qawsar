@@ -3,6 +3,7 @@
 // test(p0, p1) that returns the impact point if the arrow segment hits it.
 import * as THREE from 'three';
 import { tr, isAr } from './i18n/i18n.js';
+import { layer } from './shapes.js';
 import { buildHorse } from './horse.js';
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra });
@@ -43,18 +44,18 @@ export function buildSpecialTarget(kind) {
   if (kind === 'gwan') { // Korean target board, 2 m × 2.67 m
     const board = new THREE.Mesh(new THREE.BoxGeometry(2, 2.67, 0.12), lambert('#2b2b2b'));
     board.position.set(0, 1.335, -0.06); g.add(board);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.47), lambert('#f2ede2')); face.position.set(0, 1.335, 0.002); g.add(face);
-    const bull = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), lambert('#b3261e')); bull.position.set(0, 1.4, 0.004); g.add(bull);
-    const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.45), lambert('#1c1c1c')); inner.position.set(0, 1.4, 0.006); g.add(inner);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.47), lambert('#f2ede2', layer(1))); face.position.set(0, 1.335, 0.002); g.add(face);
+    const bull = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), lambert('#b3261e', layer(2))); bull.position.set(0, 1.4, 0.004); g.add(bull);
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.45), lambert('#1c1c1c', layer(3))); inner.position.set(0, 1.4, 0.006); g.add(inner);
   } else if (kind === 'endwall') { // far wall of the temple veranda
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5), lambert('#f3ead2')); wall.position.set(0, 2.5, 0); g.add(wall);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 40), lambert('#1c1c1c')); ring.position.set(0, 1.4, 0.01); g.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 40), lambert('#1c1c1c', layer(1))); ring.position.set(0, 1.4, 0.01); g.add(ring);
   } else if (kind === 'clout') { // flag on the ground with scoring rings
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.8), lambert('#ddd')); pole.position.y = 0.9; g.add(pole);
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.4), lambert('#d8382f', { side: THREE.DoubleSide })); flag.position.set(0.3, 1.6, 0); g.add(flag);
     const cols = ['#f3d23a', '#d8382f', '#2f8fd6', '#1c1c1c', '#f5f3ee'];
     for (let i = 0; i < 5; i++) {
-      const r = new THREE.Mesh(new THREE.RingGeometry(1.5 * (i + 1) - 0.12, 1.5 * (i + 1), 64), new THREE.MeshBasicMaterial({ color: cols[i] }));
+      const r = new THREE.Mesh(new THREE.RingGeometry(1.5 * (i + 1) - 0.12, 1.5 * (i + 1), 64), new THREE.MeshBasicMaterial({ color: cols[i], ...layer(4) }));
       r.rotation.x = -Math.PI / 2; r.position.y = 0.02; g.add(r);
     }
   }
@@ -88,7 +89,7 @@ export function buildArena(mech, S) {
 
   if (mech.arena === 'toshiya') {
     const wood = lambert('#7a4a26'), dark = lambert('#3a2414');
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 122), lambert('#9c6b3c'));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 122), lambert('#9c6b3c', layer(3)));
     floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.015, -60.5); group.add(floor);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(6, 0.4, 122), dark);
     roof.position.set(0, 5.2, -60.5); group.add(roof);
@@ -106,7 +107,7 @@ export function buildArena(mech, S) {
   }
 
   if (mech.arena === 'horse') {
-    const track = new THREE.Mesh(new THREE.PlaneGeometry(76, 3.2), lambert('#a07e4e'));
+    const track = new THREE.Mesh(new THREE.PlaneGeometry(76, 3.2), lambert('#a07e4e', layer(3)));
     track.rotation.x = -Math.PI / 2; track.position.set(0, 0.012, -0.3); group.add(track);
     for (let x = -36; x <= 36; x += 4) for (const z of [-2, 1.4]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1), lambert('#5b3f1f')); post.position.set(x, 0.5, z); group.add(post);
