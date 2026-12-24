@@ -9,6 +9,10 @@ import { tr } from './i18n/i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const POSE_CACHE = 'qawsar-pose-v1';
+// Where the two big model files are. The light Android build leaves them out and points this at the
+// website (mobile/light-web.cjs); they are then fetched once, on first use, and kept on the phone.
+const MODEL_BASE = new URL('./pose/', import.meta.url).href;
+const MODEL_REMOTE = !MODEL_BASE.startsWith(new URL('./', import.meta.url).href);
 
 // landmark indices
 const NOSE = 0, LEAR = 7, REAR = 8, LSH = 11, RSH = 12, LEL = 13, REL = 14, LWR = 15, RWR = 16, LHIP = 23, RHIP = 24, LANK = 27, RANK = 28;
@@ -88,8 +92,8 @@ async function loadModel(status) {
   status(tr('نحمّل نموذج تحليل الجسم (مرة واحدة، نحو 20 م.ب)…'));
   const { FilesetResolver, PoseLandmarker } = await import('./pose/vision_bundle.mjs');
   const base = new URL('./pose/', import.meta.url).href;
-  const fs = { wasmLoaderPath: await cachedURL(base + 'wasm/vision_wasm_internal.js'), wasmBinaryPath: await cachedURL(base + 'wasm/vision_wasm_internal.wasm') };
-  const model = await cachedURL(base + 'pose_landmarker_lite.task');
+  const fs = { wasmLoaderPath: await cachedURL(base + 'wasm/vision_wasm_internal.js'), wasmBinaryPath: await cachedURL(MODEL_BASE + 'wasm/vision_wasm_internal.wasm') };
+  const model = await cachedURL(MODEL_BASE + 'pose_landmarker_lite.task');
   const opts = (delegate) => ({ baseOptions: { modelAssetPath: model, delegate }, runningMode: 'VIDEO', numPoses: 1 });
   try { landmarker = await PoseLandmarker.createFromOptions(fs, opts('GPU')); }
   catch { landmarker = await PoseLandmarker.createFromOptions(fs, opts('CPU')); }
@@ -100,6 +104,7 @@ async function loadModel(status) {
 export function initPostureUI({ say, showToast } = {}) {
   const panel = $('posture'), video = $('poseVideo'), cv = $('poseCanvas'), ctx = cv.getContext('2d');
   const status = (t) => { $('poseStatus').textContent = t; };
+  if (MODEL_REMOTE) status(tr('النسخة الخفيفة: أول تحليل يحتاج الإنترنت لتنزيل النموذج (نحو 20 م.ب)، ثم يعمل دونه. لا يُسجَّل الفيديو ولا يُرسل.'));
   let stream = null, running = false, facing = 'environment', lastTs = 0, best = null, holdSince = 0, spoken = false;
 
   const stop = () => {
@@ -113,7 +118,7 @@ export function initPostureUI({ say, showToast } = {}) {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
     } catch { status(tr('لا يمكن فتح الكاميرا. اسمح للتطبيق باستخدامها ثم حاول مجدداً.')); return; }
     video.srcObject = stream; await video.play().catch(() => {});
-    try { await loadModel(status); } catch (e) { status(tr('تعذّر تحميل نموذج تحليل الجسم.')); stop(); return; }
+    try { await loadModel(status); } catch (e) { status(tr(MODEL_REMOTE ? 'تعذّر تنزيل نموذج تحليل الجسم. اتصل بالإنترنت لهذه المرة الأولى فقط، ثم حاول مجدداً.' : 'تعذّر تحميل نموذج تحليل الجسم.')); stop(); return; }
     running = true; best = null; spoken = false; $('poseStart').textContent = tr('أوقف');
     status(tr('قف بحيث يرى الجوال جسمك كله من الأمام، ثم اسحب القوس وثبت.'));
     requestAnimationFrame(tick);

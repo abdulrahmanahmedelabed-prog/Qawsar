@@ -10,6 +10,7 @@
 | المنصة | الرابط |
 |---|---|
 | Android (APK) | [Qawsar-android.apk](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk) |
+| Android, light (APK) | [Qawsar-android-light.apk](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android-light.apk) |
 | Windows (EXE، بلا تثبيت) | [Qawsar-windows.exe](https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe) |
 | المتصفح + الواقع المعزز | [abdulrahmanahmedelabed-prog.github.io/Qawsar/play](https://abdulrahmanahmedelabed-prog.github.io/Qawsar/play/) |
 | الإعلان | [https://www.youtube.com/watch?v=-nvO_7G4pmk](https://www.youtube.com/watch?v=-nvO_7G4pmk) · [English](https://www.youtube.com/watch?v=tLWinWzDdtk) |

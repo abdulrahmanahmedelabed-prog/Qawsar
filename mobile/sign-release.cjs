@@ -6,7 +6,7 @@
 //   GITHUB_RUN_NUMBER         becomes versionCode, so every build is newer
 const fs = require('fs');
 const path = 'android/app/build.gradle';
-const version = require('./package.json').version;
+const version = require('../package.json').version;
 let gradle = fs.readFileSync(path, 'utf8');
 if (!gradle.includes('// qawsar-signing')) {
   gradle += `

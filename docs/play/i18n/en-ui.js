@@ -274,6 +274,8 @@ export default [
   ['نطق النتيجة', 'Speak the result'],
   ['أوقف', 'Stop'],
   ['جاهز. يعمل دون إنترنت، ولا يُسجَّل الفيديو ولا يُرسل.', 'Ready. Works offline; no video is recorded or sent.'],
+  ['تعذّر تنزيل نموذج تحليل الجسم. اتصل بالإنترنت لهذه المرة الأولى فقط، ثم حاول مجدداً.', 'Could not download the body model. Connect to the internet for this first time only, then try again.'],
+  ['النسخة الخفيفة: أول تحليل يحتاج الإنترنت لتنزيل النموذج (نحو 20 م.ب)، ثم يعمل دونه. لا يُسجَّل الفيديو ولا يُرسل.', 'Light version: the first analysis needs the internet to download the model (about 20 MB), then it works offline. Video is never recorded or sent.'],
   ['نحمّل نموذج تحليل الجسم (مرة واحدة، نحو 20 م.ب)…', 'Loading the body model (once, about 20 MB)…'],
   ['لا يمكن فتح الكاميرا. اسمح للتطبيق باستخدامها ثم حاول مجدداً.', 'Cannot open the camera. Allow camera access and try again.'],
   ['تعذّر تحميل نموذج تحليل الجسم.', 'Could not load the body model.'],
