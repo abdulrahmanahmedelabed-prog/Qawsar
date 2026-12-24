@@ -5,6 +5,7 @@
 // footfall of a real gallop: the body rocks and rises, the neck nods, the mane and tail stream.
 // Local frame: the horse faces +x, the ground is y = 0, the saddle seat is at about y = 1.66.
 import * as THREE from 'three';
+import { loft } from './shapes.js';
 
 const lambert = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -56,15 +57,14 @@ export function buildHorse({ coat = '#7a4526', points = '#1d140e', blaze = true 
   neckG.add(vtube(curve([0, 0], [0.18, 0.28], [0.34, 0.52], [0.45, 0.66]), (u) => { const r = 0.21 - 0.11 * u; return [r * 1.15, r * 0.72]; }, C.coat, 20, 16));
   const headG = new THREE.Group(); headG.position.set(0.45, 0.66, 0); neckG.add(headG);
   // head: a broad cheek (jowl) under the poll, a long straight-to-dished face tapering to a soft muzzle
-  const face = curve([-0.07, 0.0], [0.03, -0.04], [0.12, -0.05], [0.27, -0.17], [0.39, -0.28], [0.45, -0.34]);
-  headG.add(vtube(face, (u) => {
+  const coatC = new THREE.Color(coat), white = new THREE.Color('#efe9de');
+  headG.add(loft([[-0.07, 0.0], [0.03, -0.04], [0.12, -0.05], [0.27, -0.17], [0.39, -0.28], [0.45, -0.34]], (u) => {
     const ry = 0.135 - 0.073 * smooth(0, 0.75, u) + 0.014 * smooth(0.8, 0.95, u) - 0.03 * smooth(0.95, 1, u);
     const rz = 0.088 - 0.034 * smooth(0, 0.7, u) + 0.012 * smooth(0.8, 0.95, u) - 0.02 * smooth(0.95, 1, u);
     return [ry, rz];
-  }, C.coat, 22, 16));
+  }, (p, n, u) => (blaze && n.y > 0 && u > 0.3 && u < 0.86 && Math.abs(p.z) < 0.019 - 0.012 * smooth(0.45, 0.86, u) ? white : coatC), { segs: 44, radial: 48 })); // the blaze is painted into the skin
   const muzzle = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), lambert('#4a2e1e')); muzzle.scale.set(0.068, 0.06, 0.056); muzzle.position.set(0.415, -0.33, 0); headG.add(muzzle);
   const lip = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), C.dark); lip.scale.set(0.045, 0.02, 0.04); lip.position.set(0.385, -0.37, 0); headG.add(lip);
-  if (blaze) { const bl = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.035), C.white); bl.position.set(0.26, -0.09, 0); bl.rotation.set(Math.PI / 2, 0, -0.72); bl.position.y += 0.06; headG.add(bl); }
   for (const z of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.14, 8), C.coat); ear.scale.set(1, 1, 0.6); ear.position.set(-0.04, 0.15, 0.045 * z); ear.rotation.set(0.18 * z, 0, -0.15); headG.add(ear);
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), C.eye); eye.position.set(0.1, -0.02, 0.078 * z); headG.add(eye);

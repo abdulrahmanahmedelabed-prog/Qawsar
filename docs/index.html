@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>قوسر — رماية القوس بفيزياء حقيقية</title>
 <meta name="description" content="قوسر: محاكي رماية بالواقع المعزز. أقواس عربية وتاريخية وحديثة، ورياح وحرارة ورطوبة حقيقية، وصيد غزلان وطيور، ومدرّب ذكي. يعمل دون إنترنت.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="قوسر — رماية القوس بفيزياء حقيقية">
+<meta property="og:description" content="أقواس عربية وتاريخية وحديثة، ورياح حقيقية، ورماية خيل وصيد. مجاني ويعمل دون إنترنت.">
+<meta property="og:image" content="https://abdulrahmanahmedelabed-prog.github.io/Qawsar/shots/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14110d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="play/icon-180.png">
@@ -89,6 +94,10 @@ td.y { color: var(--ok); font-weight: 700; } td.n { color: var(--bad); } td.p { 
 nav .lang { font-size: 14px; color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
 .by { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 .about .mail { font-weight: 700; font-size: 17px; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.shots figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.shots img { display: block; width: 100%; height: auto; }
+.shots figcaption { padding: 8px 14px 10px; font-size: 14px; color: var(--muted); }
 footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -103,7 +112,7 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
 
   <header class="hero">
     <div>
-      <span class="eyebrow">الإصدار 0.9.42 · 36 درساً بالفيديو · اصنع قوسك وثبّت جوالك · 6 أشكال للرامي · مختبر أقواس ودفتر تسجيل · عربي وإنجليزي · واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
+      <span class="eyebrow">الإصدار 0.9.43 · 36 درساً بالفيديو · اصنع قوسك وثبّت جوالك · 6 أشكال للرامي · مختبر أقواس ودفتر تسجيل · عربي وإنجليزي · واقع معزز · فيزياء حقيقية · بلا إنترنت</span>
       <h1>ارمِ كما رمى <em>الأوّلون</em>،<br>وتعلّم بعلم اليوم.</h1>
       <p class="lead">قوسر ميدان رماية في جيبك: أقواس عربية ومغولية وتركية ورومية وغيرها، وسهام تطير وفق قوانين الفيزياء مع الريح والحرارة، وأهداف ثابتة ومتحركة ورحلات صيد للغزلان والطيور. ومعك مدرّب ذكي يشرح لك سبب كل رمية.</p>
       <div class="cta">
@@ -122,6 +131,19 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
       <div class="stat" style="bottom:16px;inset-inline-start:16px"><b>«صوّب أمامه 2.7 م»</b>المدرّب، مع غزال يعبر</div>
     </div>
   </header>
+
+  <section id="shots">
+    <h2>شاهد الميدان</h2>
+    <p class="sub">لقطات من داخل التطبيق نفسه.</p>
+    <div class="shots">
+      <figure><img src="shots/range-ar.webp" width="960" height="540" loading="lazy" alt="شاشة الرماية في ساحة القلعة: القوس مسحوب والهدف في آخر الممر"><figcaption>شاشة الرماية في ساحة القلعة</figcaption></figure>
+      <figure><img src="shots/horse.webp" width="960" height="540" loading="lazy" alt="رامٍ على فرس عربي يعدو ويصوّب على الهدف"><figcaption>رماية الخيل على فرس عربي يعدو</figcaption></figure>
+      <figure><img src="shots/gazelle.webp" width="960" height="540" loading="lazy" alt="غزال الريم يعدو في الصحراء"><figcaption>غزال الريم في عدوه</figcaption></figure>
+      <figure><img src="shots/oasis.webp" width="960" height="540" loading="lazy" alt="رامٍ يصوّب في واحة بين النخيل"><figcaption>الواحة بنخيلها المثمر</figcaption></figure>
+      <figure><img src="shots/houbara.webp" width="960" height="540" loading="lazy" alt="طائر الحبارى قرب عين الماء"><figcaption>الحبارى قرب عين الماء</figcaption></figure>
+      <figure><img src="shots/hare.webp" width="960" height="540" loading="lazy" alt="أرنب بري في الصحراء"><figcaption>الأرنب البري</figcaption></figure>
+    </div>
+  </section>
 
   <section id="download">
     <h2>حمّل قوسر</h2>
@@ -306,7 +328,7 @@ footer { padding: 36px 0 48px; color: var(--muted); font-size: 14px; border-top:
     </div>
   </section>
 
-  <footer>قوسر 0.9.42 · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/CHANGELOG.md">سجل التغييرات</a> · <a href="mailto:abdulrahman.ahmed.elabed@gmail.com">abdulrahman.ahmed.elabed@gmail.com</a> · <a href="en/">English</a><br>الكود برخصة AGPL-3.0 · <a href="play/?lang=ar">الميدان</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">GitHub</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ</a><br>أرقام الأقواس تقديرات تعليمية.</footer>
+  <footer>قوسر 0.9.43 · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/blob/main/CHANGELOG.md">سجل التغييرات</a> · <a href="mailto:abdulrahman.ahmed.elabed@gmail.com">abdulrahman.ahmed.elabed@gmail.com</a> · <a href="en/">English</a><br>الكود برخصة AGPL-3.0 · <a href="play/?lang=ar">الميدان</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-android.apk">Android</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/releases/latest/download/Qawsar-windows.exe">Windows</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar">GitHub</a> · <a href="https://github.com/abdulrahmanahmedelabed-prog/Qawsar/issues/new">أبلغ عن خطأ</a><br>أرقام الأقواس تقديرات تعليمية.</footer>
 </div>
 <script type="module">
   import { BOWS, ARROWS, launch } from './play/physics.js';
