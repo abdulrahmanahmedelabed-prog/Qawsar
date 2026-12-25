@@ -26,7 +26,7 @@ import { buildCustom } from './lab.js';
 import { probeSensors, requestMotionPermission } from './sensors.js';
 import { dayNumber, dailyConditions, msUntilNext } from './daily.js';
 
-const APP_VERSION = '0.9.45';
+const APP_VERSION = '0.9.46';
 const $ = (id) => document.getElementById(id);
 // show unexpected errors instead of failing silently (helps when testing on a phone)
 addEventListener('error', (e) => { try { showToast(`خطأ: ${e.message}`); } catch { /* UI not ready */ } });
@@ -51,7 +51,15 @@ if (store.get('customInRange', false)) { const c = buildCustom(store.get('custom
 const S = { ...DEFAULTS, ...store.get('settings', {}) };
 if (!P.BOWS[S.bow]) S.bow = DEFAULTS.bow;
 if (!P.ARROWS[S.arrow]) S.arrow = P.BOWS[S.bow].arrow;
-const save = () => store.set('settings', S);
+// A lesson, duel or daily challenge borrows the settings for its own conditions. While one runs, what is
+// stored is the archer's own set, so its target or wind never leaks into free practice; a preference
+// changed meanwhile (wall, venue, look, sound…) goes into that set, so it holds after a retry and on exit.
+const CONDITIONS = new Set(['bow', 'arrow', 'drawWeight', 'target', 'distance', 'motion', 'targetSpeed', 'windSpeed', 'windFrom', 'gust', 'temperature', 'humidity', 'altitude']);
+const save = (key) => {
+  const run = lesson || challenge || daily;
+  if (key && run?.saved && !CONDITIONS.has(key) && !(lesson && key in lesson.L.setup)) run.saved[key] = S[key];
+  store.set('settings', run?.saved || S);
+};
 // first visit: an easy, calm first shot
 const FIRST_VISIT = !store.get('onboarded', false) && !store.get('settings', null);
 if (FIRST_VISIT) { S.distance = 15; S.windSpeed = 0; }
@@ -1144,18 +1152,18 @@ function bindRange(inId, outId, key, parse = Number) {
   syncers.push(() => { i.value = S[key]; $(outId).textContent = S[key]; });
   i.value = S[key];
   $(outId).textContent = S[key];
-  i.addEventListener('input', () => { S[key] = parse(i.value); $(outId).textContent = S[key]; save(); onSettings(key); });
+  i.addEventListener('input', () => { S[key] = parse(i.value); $(outId).textContent = S[key]; save(key); onSettings(key); });
 }
 function bindSelect(id, key, parse = (v) => v) {
   const s = $(id);
   syncers.push(() => { s.value = String(S[key]); });
   s.value = String(S[key]);
-  s.addEventListener('change', () => { S[key] = parse(s.value); save(); onSettings(key); });
+  s.addEventListener('change', () => { S[key] = parse(s.value); save(key); onSettings(key); });
 }
 function bindCheck(id, key) {
   const c = $(id); c.checked = S[key];
   syncers.push(() => { c.checked = S[key]; });
-  c.addEventListener('change', () => { S[key] = c.checked; save(); onSettings(key); });
+  c.addEventListener('change', () => { S[key] = c.checked; save(key); onSettings(key); });
 }
 
 bindSelect('bowSel', 'bow');
@@ -1191,7 +1199,7 @@ if (!matchMedia('(pointer: coarse)').matches) $('tiltIn').closest('label').hidde
 bindCheck('aimMotionIn', 'aimMotion');
 if (!matchMedia('(pointer: coarse)').matches) $('aimMotionIn').closest('label').hidden = true;
 $('aimMotionIn').addEventListener('change', async (e) => { // iPhone asks permission for the motion sensors
-  if (e.target.checked && !(await requestMotionPermission())) { e.target.checked = false; S.aimMotion = false; save(); showToast(isAr ? 'لم يُسمح بحساسات الحركة' : 'Motion sensors were not allowed'); }
+  if (e.target.checked && !(await requestMotionPermission())) { e.target.checked = false; S.aimMotion = false; save('aimMotion'); showToast(isAr ? 'لم يُسمح بحساسات الحركة' : 'Motion sensors were not allowed'); }
 });
 bindSelect('arPlaceSel', 'arPlace');
 bindRange('ceilIn', 'ceilOut', 'ceiling');
@@ -1335,7 +1343,8 @@ function atmosphere() {
  *  or hills and trees keep the open field so nothing changes their conditions. */
 let venue = null, venueKind = null;
 function applyVenue() {
-  const want = (mech.arena || mech.obstacles || mech.elevation || mech.archerHeight || T.dist > 160 || !VENUES[S.venue]) ? 'open' : S.venue;
+  const hunt = lesson && ANIMALS[S.target] && S.venue === 'castle'; // hunting lessons are out in the open, not between castle walls
+  const want = (hunt || mech.arena || mech.obstacles || mech.elevation || mech.archerHeight || T.dist > 160 || !VENUES[S.venue]) ? 'open' : S.venue;
   if (want === venueKind) return;
   if (venue) { venue.group.removeFromParent(); venue.group.traverse((o) => o.geometry?.dispose()); }
   venueKind = want; venue = buildVenue(want);
@@ -1474,7 +1483,8 @@ function startLesson(L) {
   if (lesson?.viewBefore) setView(lesson.viewBefore);
   const mm = masterMode && masterOpen();
   lesson = { L, master: mm, shots: 0, total: 0, clean: 0, hits: 0, reach: 0, split: 0, best: 0, impacts: [], saved, deadline: null, timeUp: false };
-  Object.assign(S, saved, DEFAULT_SETUP, mm ? hardenSetup(L.setup, L.mech) : L.setup);
+  Object.assign(S, saved, DEFAULT_SETUP, { backstop: 0 }, mm ? // a wall chosen for free practice does not follow into a lesson
+ hardenSetup(L.setup, L.mech) : L.setup);
   if (L.setup.bow && L.setup.drawWeight == null) S.drawWeight = P.BOWS[S.bow].drawWeight;
   if (L.setup.bow && !L.setup.arrow) S.arrow = P.BOWS[S.bow].arrow;
   syncControls();
@@ -1693,7 +1703,7 @@ function startChallenge(vs) {
     if (![...$('arrowSel').options].some((o) => o.value === 'vsCustom')) $('arrowSel').add(new Option(isAr ? 'سهم المتحدّي' : "Challenger's arrow", 'vsCustom'));
   }
   if (vs) Object.assign(S, { bow: vs.cb ? 'vsCustom' : vs.bow, drawWeight: vs.dw, arrow: vs.ca ? 'vsCustom' : vs.arrow, target: vs.tg, distance: vs.d, windSpeed: vs.windSpeed, windFrom: vs.windFrom, gust: vs.gust, temperature: vs.T, humidity: vs.H, altitude: vs.A });
-  Object.assign(S, { motion: 'static' });
+  Object.assign(S, { motion: 'static', backstop: 0 });
   if (!isFace(S.target)) S.target = 'face';
   syncControls(); applyMech({}); refreshSpecs();
   challenge = {
@@ -1846,7 +1856,7 @@ function startDaily(c) {
   const saved = { ...S };
   const b = P.BOWS[c.bow];
   Object.assign(S, { bow: c.bow, drawWeight: b.drawWeight, arrow: b.arrow, strength: Math.max(S.strength, b.drawWeight), target: c.target, distance: c.distance,
-    motion: 'static', windSpeed: c.windSpeed, windFrom: c.windFrom, gust: c.gust, temperature: c.temperature, humidity: c.humidity, altitude: 0 });
+    motion: 'static', backstop: 0, windSpeed: c.windSpeed, windFrom: c.windFrom, gust: c.gust, temperature: c.temperature, humidity: c.humidity, altitude: 0 });
   daily = { c, saved, shot: false };
   syncControls(); applyMech({}); refreshSpecs(); lastDrawBuilt = -1;
   $('settings').hidden = true; $('readout').hidden = true;
